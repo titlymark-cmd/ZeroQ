@@ -79,7 +79,7 @@ export function PublicRegistrationForm() {
     const supabase = createClient();
     const { error: otpError } = await supabase.auth.signInWithOtp({
       phone: guardianPhoneE164,
-      options: { shouldCreateUser: true },
+      options: { shouldCreateUser: true, data: { auth_purpose: "guardian_consent" } },
     });
     setSendingCode(false);
     if (otpError) { setError("We saved the learner record, but could not send the guardian code. Check that ZeroQ SMS verification is configured, then try again. " + otpError.message); return; }

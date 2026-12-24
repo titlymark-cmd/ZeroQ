@@ -6,7 +6,7 @@ import { addLearner, createDraftApplication, uploadApplicationDocument, submitAp
 import { requireUser } from "@/lib/supabase/require-user";
 import { createClient } from "@/lib/supabase/server";
 
-type Search = { error?: string; success?: string; application?: string; passwordUpdated?: string };
+type Search = { error?: string; success?: string; application?: string; passwordUpdated?: string; track?: string };
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<Search> }) {
   const [{ user, profile }, params, supabase] = await Promise.all([requireUser(), searchParams, createClient()]);
@@ -33,6 +33,11 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const { data: documents } = applicationIds.length
     ? await supabase.from("application_documents").select("id,application_id,document_type,status,original_filename,created_at").in("application_id",applicationIds).order("created_at",{ascending:false})
     : { data: [] as any[] };
+  const trackId = (params.track ?? "").trim().toUpperCase();
+  const validTrackId = /^ZQ-[A-Z0-9-]{4,32}$/.test(trackId);
+  const { data: trackingRows, error: trackingError } = validTrackId
+    ? await supabase.rpc("zeroq_track", { p_zeroq_id: trackId })
+    : { data: null, error: null };
 
   return <main className="min-h-screen bg-[#07100d] px-4 py-7 text-[#f4f4ed] sm:px-6">
     <div className="mx-auto max-w-6xl">
@@ -41,6 +46,19 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       {params.error && <p role="alert" className="mb-5 rounded-xl border border-red-400/20 bg-red-400/10 p-3 text-sm text-red-200">{params.error}</p>}
       {params.success && <p role="status" className="mb-5 rounded-xl border border-emerald-400/20 bg-emerald-400/10 p-3 text-sm text-emerald-200">{params.success}</p>}
       {params.passwordUpdated && <p className="mb-5 rounded-xl bg-emerald-400/10 p-3 text-sm text-emerald-200">Your password has been updated.</p>}
+      {params.track && <section className="mb-6 rounded-2xl border border-emerald-300/20 bg-emerald-300/[0.04] p-5">
+        <p className="text-xs font-semibold tracking-[.18em] text-emerald-300">APPLICATION TRACKING</p>
+        <h2 className="mt-2 text-lg font-semibold">Tracking {trackId || "learner"}</h2>
+        {!validTrackId ? <p className="mt-2 text-sm text-amber-200">Enter a valid ZeroQ ID to view its progress.</p>
+          : trackingError ? <p className="mt-2 text-sm text-red-200">We could not retrieve this record. Please try again.</p>
+          : Array.isArray(trackingRows) && trackingRows.length > 0 ? <div className="mt-4 grid gap-3 sm:grid-cols-2">{trackingRows.map((row: any, index: number) => <article key={row.application_number ?? index} className="rounded-xl border border-white/10 bg-black/20 p-4">
+            <b>{row.school ?? "School application"}</b>
+            <p className="mt-2 text-xs capitalize text-emerald-200">{String(row.status ?? "in progress").replaceAll("_", " ")}</p>
+            <p className="mt-1 text-xs text-white/45">{row.application_number ?? "Application reference pending"}</p>
+            {row.slot_starts_at && <p className="mt-2 text-xs text-white/60">Reporting: {new Date(row.slot_starts_at).toLocaleString("en-KE", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Nairobi" })}</p>}
+          </article>)}</div>
+          : <p className="mt-2 text-sm text-white/55">No application is linked to this ID in your account yet. Check the ID or sign in with the guardian account that created the learner profile.</p>}
+      </section>}
       <div className="grid gap-6 lg:grid-cols-[.85fr_1.15fr]">
         <section className="h-fit rounded-2xl border border-white/10 bg-white/[0.035] p-5">
           <h2 className="text-lg font-semibold">Add a learner</h2><p className="mt-1 text-sm text-white/50">Create a learner profile before starting an application.</p>

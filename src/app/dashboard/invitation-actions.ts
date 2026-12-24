@@ -62,14 +62,20 @@ export async function sendSchoolInvitation(formData: FormData) {
 
   const acceptPath = `/school-invitation/accept?invite=${invitation.id}`;
   const redirectTo = `${appUrl}/auth/callback?next=${encodeURIComponent(acceptPath)}`;
-  const { data: generated, error: linkError } = await admin.auth.admin.generateLink({
-    type: "invite",
-    email,
-    options: {
-      redirectTo,
-      data: { full_name: contactName, phone, account_type: "school_staff_invite" },
-    },
+  const linkOptions = {
+    redirectTo,
+    data: { full_name: contactName, phone, account_type: "school_staff_invite" },
+  };
+  let { data: generated, error: linkError } = await admin.auth.admin.generateLink({
+    type: "invite", email, options: linkOptions,
   });
+  // A representative may already have a ZeroQ account. In that case issue a one-time sign-in link,
+  // then the same invitation acceptance flow assigns the school-specific role.
+  if (linkError?.message.toLowerCase().includes("already") || linkError?.message.toLowerCase().includes("registered")) {
+    const existing = await admin.auth.admin.generateLink({ type: "magiclink", email, options: linkOptions });
+    generated = existing.data;
+    linkError = existing.error;
+  }
   if (linkError || !generated?.properties?.action_link) {
     await admin.from("school_invitations").update({ status: "failed", last_delivery_error: linkError?.message ?? "Invite link generation failed" }).eq("id", invitation.id);
     redirect(`/dashboard/staff?error=${encodeURIComponent(linkError?.message ?? "Could not generate the secure invitation link")}`);

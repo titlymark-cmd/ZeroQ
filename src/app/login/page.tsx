@@ -7,9 +7,9 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   return (
     <ParentAuthShell
       eyebrow="WELCOME BACK"
-      title="Your family’s admission journey."
-      description="Sign in to manage learner profiles, applications and reporting updates in one place."
-      footer={<>Secure access for platform administrators and approved school teams. <Link href="/">Back to ZeroQ</Link></>}
+      title="Your ZeroQ workspace."
+      description="Secure sign-in for the platform administrator and approved school teams."
+      footer={<>First-time platform setup? <Link href="/setup/first-admin">Activate the authorised admin account</Link> · <Link href="/">Back to ZeroQ</Link></>}
     >
       {params.error && <p role="alert" className="parent-auth-alert">{params.error}</p>}
       <form action={signIn} className="parent-auth-form">

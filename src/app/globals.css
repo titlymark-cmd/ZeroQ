@@ -451,3 +451,30 @@ p,small{font-weight:650}
 @media(max-width:360px){
  .tab-link{font-size:12px!important;letter-spacing:-.2px}
 }
+
+
+/* Landing page refinements: understated typewriter line, demo counters and a gentle hero drift */
+.queue-whisper{height:25px;max-width:390px;margin:15px 0 0 2px;overflow:hidden;color:#c4e8cb;font-family:'Plus Jakarta Sans',sans-serif;font-size:13px;font-weight:600;font-style:italic;letter-spacing:.12px;white-space:nowrap}
+.queue-whisper span{display:inline-block;overflow:hidden;width:0;max-width:100%;border-right:1px solid #9df0a8;animation:queue-type 6.5s steps(31,end) infinite}
+@keyframes queue-type{0%,8%{width:0}42%,62%{width:100%}78%,100%{width:0}}
+.platform-scale{width:min(1120px,calc(100% - 56px));margin:0 auto;padding:52px 0 34px}
+.scale-heading{text-align:center}
+.scale-heading h2{margin:12px 0 7px;font:900 clamp(28px,3.8vw,40px)/1.15 'Plus Jakarta Sans',sans-serif;letter-spacing:-1.7px}
+.scale-heading h2 em{font-style:normal;color:#8ff39e}
+.scale-heading p{margin:0;color:#92aa99;font-size:12px;font-weight:700}
+.scale-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:26px}
+.scale-stat{display:grid;justify-items:center;gap:7px;padding:22px 14px;border:1px solid #b9f3c126;border-radius:16px;background:linear-gradient(145deg,#10291b9c,#07170f);box-shadow:inset 0 1px #ffffff08}
+.scale-stat strong{color:#a5f3b0;font:900 clamp(27px,4vw,39px)/1 'Plus Jakarta Sans',sans-serif;letter-spacing:-1.5px;font-variant-numeric:tabular-nums}
+.scale-stat span{color:#b4c9b9;font-size:12px;font-weight:800;text-align:center}
+.hero-background{transform:scale(1.045)!important;animation:hero-drift 24s ease-in-out infinite alternate!important;will-change:background-position}
+@keyframes hero-drift{from{background-position:50% 42%}to{background-position:54% 48%}}
+@supports (animation-timeline: scroll()){.hero-background{animation:hero-drift 24s ease-in-out infinite alternate!important;animation-timeline:auto!important;animation-range:normal!important}}
+@media(max-width:700px){
+ .queue-whisper{font-size:12px;margin-top:12px;height:22px}
+ .platform-scale{width:calc(100% - 36px);padding:36px 0 18px}
+ .scale-grid{gap:8px;margin-top:19px}
+ .scale-stat{padding:17px 7px;border-radius:12px}
+ .scale-stat strong{font-size:clamp(20px,6vw,28px);letter-spacing:-1px}
+ .scale-stat span{font-size:10px;line-height:1.35}
+}
+@media(prefers-reduced-motion:reduce){.queue-whisper span{animation:none;width:100%;border:0}.hero-background{animation:none!important}}

@@ -11,7 +11,7 @@ button,a,input{font:inherit}button,a{ -webkit-tap-highlight-color:transparent}bu
 .brand-symbol{width:42px;height:42px;display:grid;place-items:center;border:1px solid #39d35355;border-radius:13px;color:var(--green);background:linear-gradient(145deg,#39d35320,#39d35306);box-shadow:inset 0 1px #ffffff12}
 .brand-word{font:800 21px 'Plus Jakarta Sans',sans-serif;letter-spacing:-1.1px;line-height:1;color:#f4faf5}
 .brand-word>span{color:var(--green)}
-.brand-word small{display:block;margin-top:5px;font:700 7px 'Nunito Sans',sans-serif;letter-spacing:1.55px;color:#8da897}
+.brand-wordmark{display:block;width:150px;height:auto;object-fit:contain}.brand-symbol img{width:34px;height:30px;object-fit:contain}.brand-word small{display:block;margin-top:5px;font:700 7px 'Nunito Sans',sans-serif;letter-spacing:1.55px;color:#8da897}
 .tab-nav{height:44px;padding:4px;display:flex;align-items:center;gap:3px;position:relative;border:1px solid #d9f5df19;background:#07180f;border-radius:14px;isolation:isolate}
 .tab-link{height:34px;min-width:88px;padding:0 19px;border:0;border-radius:10px;background:transparent;color:#9bb0a0;font-size:13px;font-weight:700;position:relative;z-index:1;transition:color .25s ease}
 .tab-link.active{color:#06170c}
@@ -39,7 +39,7 @@ button,a,input{font:inherit}button,a{ -webkit-tap-highlight-color:transparent}bu
 .hero-assurance{display:flex;align-items:center;gap:9px;margin-top:39px;color:#8fa897;font-size:11px;font-weight:700}
 .hero-assurance svg{color:var(--green)}
 .hero-art{height:420px;position:relative;overflow:hidden;border:1px solid #b5eec02a;border-radius:24px;background:#10251a;box-shadow:0 35px 80px #0007,inset 0 1px #ffffff14}
-.hero-art-image{position:absolute;inset:0;background-image:url('/images/admissions-queue.png');background-size:cover;background-position:center 42%;transform:scale(1.015)}
+.hero-art-image{position:absolute;inset:0;background-image:url('/images/admissions-queue.jpg');background-size:cover;background-position:center 42%;transform:scale(1.015)}
 .hero-art-shade{position:absolute;inset:0;background:linear-gradient(90deg,#04130d0c 0%,#04130d1c 45%,#04130d70 100%),linear-gradient(0deg,#04130df2 0%,transparent 55%)}
 .hero-art-caption{position:absolute;left:27px;bottom:28px;display:grid;gap:8px}
 .hero-art-caption span{font-size:9px;letter-spacing:1.8px;color:#b8f4c1;font-weight:800}
@@ -49,7 +49,7 @@ button,a,input{font:inherit}button,a{ -webkit-tap-highlight-color:transparent}bu
 .moving-track{display:flex;width:max-content;animation:marquee 29s linear infinite}
 .moving-strip:hover .moving-track{animation-play-state:paused}
 .moving-group{display:flex;align-items:center;gap:34px;padding-right:34px;white-space:nowrap}
-.moving-group span{font-size:10px;font-weight:800;letter-spacing:1.6px;color:#b6d9bd}
+.moving-logo-strip{display:block;width:210px;height:25px;object-fit:contain;flex:none}.moving-group span{font-size:10px;font-weight:800;letter-spacing:1.6px;color:#b6d9bd}
 .moving-group i{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 12px #39d353}
 @keyframes marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 .home-details{width:min(1200px,calc(100% - 64px));margin:auto;padding:76px 0 88px}
@@ -84,7 +84,7 @@ button,a,input{font:inherit}button,a{ -webkit-tap-highlight-color:transparent}bu
 .existing-account a{color:var(--green);font-weight:800}
 .site-footer{width:min(1200px,calc(100% - 64px));min-height:88px;margin:auto;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:20px}
 .footer-brand .brand-symbol{width:35px;height:35px;border-radius:11px}
-.footer-brand .brand-word{font-size:18px}
+.footer-brand .brand-word{font-size:18px}.footer-brand .brand-wordmark{width:145px}
 .site-footer>span,.site-footer>small{color:#809688;font-size:10px}
 @media(max-width:850px){.hero-section{gap:25px}.hero-copy h1{font-size:52px}.hero-art{height:370px}.form-screen{gap:45px}.form-intro h1{font-size:48px}}
 @media(max-width:640px){

@@ -18,7 +18,7 @@ export default function Home() {
     <main className="zeroq-shell">
       <header className="topbar">
         <Link className="brand" href="/" onClick={() => setTab("home")} aria-label="ZeroQ home">
-          <span className="brand-symbol"><GraduationCap size={24} strokeWidth={1.8} /></span>
+          <span className="brand-symbol"><img src="/images/zeroq-icon.webp" alt="" /></span>
           <span className="brand-word">Zero<span>Q</span><small>ADMISSIONS, MADE CLEAR</small></span>
         </Link>
         <nav className={"tab-nav " + (mobileMenu ? "is-open" : "")} aria-label="Main navigation">
@@ -58,6 +58,7 @@ export default function Home() {
           </section>
           <div className="moving-strip" aria-label="ZeroQ services"><div className="moving-track">
             {[0, 1].map((i) => <div className="moving-group" key={i}>
+              <img className="moving-logo-strip" src="/images/zeroq-strip.webp" alt="" />
               <span>CREATE A LEARNER PASSPORT</span><i /><span>EXPLORE SCHOOLS</span><i />
               <span>TRACK YOUR APPLICATION</span><i /><span>PREPARE FOR ADMISSION</span><i />
             </div>)}
@@ -103,8 +104,8 @@ export default function Home() {
 
       <footer className="site-footer">
         <Link className="brand footer-brand" href="/" onClick={() => setTab("home")}>
-          <span className="brand-symbol"><GraduationCap size={21} /></span>
-          <span className="brand-word">Zero<span>Q</span><small>ADMISSIONS, MADE CLEAR</small></span>
+          <span className="brand-symbol"><img src="/images/zeroq-icon.webp" alt="" /></span>
+          <span className="brand-word"><img className="brand-wordmark" src="/images/zeroq-wordmark.webp" alt="ZeroQ, powered by ElimuNova" /></span>
         </Link>
         <span>Designed for a smoother admission journey.</span><small>© 2026 ZeroQ · Powered by ElimuNova</small>
       </footer>

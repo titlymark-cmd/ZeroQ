@@ -7,6 +7,12 @@ import { requireRole } from "@/lib/supabase/require-user";
 
 const REVIEW_STATUSES = new Set(["under_review", "needs_correction", "accepted", "waitlisted", "rejected"]);
 
+function parseNairobiDateTime(value: string): number | null {
+  if (!value) return null;
+  const timestamp = Date.parse(`${value}:00+03:00`);
+  return Number.isFinite(timestamp) ? timestamp : null;
+}
+
 export async function reviewApplication(formData: FormData) {
   const { user } = await requireRole(["school_admin", "platform_admin"]);
   const applicationId = String(formData.get("applicationId") ?? "");
@@ -58,8 +64,8 @@ export async function createReportingSlot(formData: FormData) {
   const startsAt = String(formData.get("startsAt") ?? "");
   const endsAt = String(formData.get("endsAt") ?? "");
   const capacity = Number(formData.get("capacity"));
-  const start = Date.parse(startsAt);
-  const end = Date.parse(endsAt);
+  const start = parseNairobiDateTime(startsAt);
+  const end = parseNairobiDateTime(endsAt);
   if (!/^[0-9a-f-]{36}$/i.test(schoolId) || !Number.isFinite(start) || !Number.isFinite(end) ||
       start <= Date.now() || end <= start || !Number.isInteger(capacity) || capacity < 1 || capacity > 500) {
     redirect("/dashboard/staff?error=Enter%20a%20valid%20future%20slot%20and%20capacity");
@@ -155,10 +161,10 @@ export async function createAdmissionsPeriod(formData: FormData) {
   const academicYear = String(formData.get("academicYear") ?? "").trim();
   const opensAt = String(formData.get("opensAt") ?? "").trim();
   const closesAt = String(formData.get("closesAt") ?? "").trim();
-  const openTime = opensAt ? Date.parse(opensAt) : null;
-  const closeTime = closesAt ? Date.parse(closesAt) : null;
+  const openTime = parseNairobiDateTime(opensAt);
+  const closeTime = parseNairobiDateTime(closesAt);
   if (name.length < 3 || name.length > 120 || !/^20\d{2}$/.test(academicYear) ||
-      (opensAt && !Number.isFinite(openTime)) || (closesAt && !Number.isFinite(closeTime)) ||
+      (opensAt && openTime === null) || (closesAt && closeTime === null) ||
       (openTime !== null && closeTime !== null && closeTime <= openTime)) {
     redirect("/dashboard/staff?error=Enter%20a%20valid%20admissions%20period");
   }

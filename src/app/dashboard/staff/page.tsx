@@ -28,7 +28,7 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
   const isAdmin = profile.role === "platform_admin" || profile.role === "school_admin";
   const canScan = profile.role === "school_admin" || profile.role === "gate_officer";
 
-  const { data: applications } = schoolIds.length
+  const { data: applications } = schoolIds.length && profile.role !== "gate_officer"
     ? await supabase.from("applications")
       .select("id,school_id,learner_id,status,application_number,created_at,decision_note")
       .in("school_id", schoolIds).order("created_at", { ascending: false }).limit(100)
@@ -41,7 +41,7 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
   const { data: documents } = applicationIds.length
     ? await supabase.from("application_documents").select("id,application_id,document_type,status,original_filename,review_note").in("application_id", applicationIds)
     : { data: [] as any[] };
-  const { data: slots } = schoolIds.length
+  const { data: slots } = schoolIds.length && isAdmin
     ? await supabase.from("reporting_slots").select("id,school_id,starts_at,ends_at,capacity").in("school_id", schoolIds).order("starts_at")
     : { data: [] as any[] };
 

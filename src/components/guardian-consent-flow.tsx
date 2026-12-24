@@ -21,6 +21,7 @@ export function GuardianConsentFlow({ zeroqId, kjseaReference, onVerified }: {
   const [relationship,setRelationship]=useState("Parent");
   const [phone,setPhone]=useState("");
   const [phoneE164,setPhoneE164]=useState("");
+  const [intakeId,setIntakeId]=useState("");
   const [otp,setOtp]=useState("");
   const [otpSent,setOtpSent]=useState(false);
   const [accepted,setAccepted]=useState(false);
@@ -36,6 +37,7 @@ export function GuardianConsentFlow({ zeroqId, kjseaReference, onVerified }: {
       p_guardian_relationship:relationship,p_guardian_phone:phone,
     });
     if(saveError||!data?.id){setBusy(false);setError(saveError?.message||"Could not save guardian details.");return;}
+    setIntakeId(data.id);
     const normalized=toE164(phone);
     const {error:otpError}=await supabase.auth.signInWithOtp({phone:normalized,options:{shouldCreateUser:true}});
     setBusy(false);
@@ -50,7 +52,7 @@ export function GuardianConsentFlow({ zeroqId, kjseaReference, onVerified }: {
     const {error:verifyError}=await supabase.auth.verifyOtp({phone:phoneE164,token:otp,type:"sms"});
     if(verifyError){setBusy(false);setError("The code could not be verified. Check it and try again.");return;}
     const {data,error:consentError}=await supabase.rpc("zeroq_confirm_guardian_consent",{
-      p_intake_id:(await supabase.rpc("zeroq_public_track",{p_zeroq_id:zeroqId,p_kjsea_reference:kjseaReference})).data?.[0]?.id,
+      p_intake_id:intakeId,
       p_declaration_version:CONSENT_VERSION,
     });
     await supabase.auth.signOut();

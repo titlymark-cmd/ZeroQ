@@ -46,7 +46,7 @@ export function PublicRegistrationForm() {
     setForm({ learner_full_name:"", date_of_birth:"", kjsea_reference:"", junior_school:"", county:"", guardian_name:"", guardian_relationship:"Parent", guardian_phone:"", selected_school_id:"", boarding_preference:"Either", career_interests:"", guardian_consent:false });
   }
   return <section className="public-register-layout">
-    <div className="public-register-intro"><span className="eyebrow">LEARNER REGISTRATION</span><h2>Create a learner <em>passport.</em></h2><p>Enter the learner’s details. The selected school will review the information.</p><div className="register-note"><CheckCircle2 size={19}/><span>No parent email account is required at this stage.</span></div></div>
+    <div className="public-register-intro"><span className="eyebrow">LEARNER REGISTRATION</span><h2>Create a learner <em>passport.</em></h2><p>Enter the learner’s details. The selected school will review the information.</p></div>
     <form className="public-register-card" onSubmit={submit}>
       <div className="form-section-heading"><span>01</span><b>Learner details</b></div>
       <label>Full name as registered<input required minLength={3} maxLength={160} value={form.learner_full_name} onChange={e=>change("learner_full_name",e.target.value)} placeholder="Learner's full name"/></label>

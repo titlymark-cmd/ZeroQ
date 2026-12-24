@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { requireRole } from "@/lib/supabase/require-user";
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
 type TrackingRecord = {
@@ -24,13 +24,16 @@ const statusCopy: Record<string, { title: string; detail: string }> = {
 };
 
 export default async function TrackPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
-  const [{ user }, params] = await Promise.all([requireRole(["parent"]), searchParams]);
+  const [params, supabase] = await Promise.all([searchParams, createClient()]);
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login?next=/track");
+  const { data: profile, error: profileError } = await supabase.from("profiles").select("role").eq("id", user.id).single();
+  if (profileError || profile?.role !== "parent") redirect("/dashboard?error=Guardian%20access%20is%20required%20to%20track%20learners");
   const zeroqId = (params.zeroqId ?? "").trim().toUpperCase().slice(0, 40);
   let records: TrackingRecord[] = [];
   let lookupError = "";
 
   if (zeroqId) {
-    const supabase = await createClient();
     const { data, error } = await supabase.rpc("zeroq_track", { p_zeroq_id: zeroqId });
     if (error) lookupError = "We could not retrieve this learner's applications. Please try again.";
     else if (Array.isArray(data)) records = data as TrackingRecord[];

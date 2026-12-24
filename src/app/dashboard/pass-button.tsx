@@ -1,8 +1,9 @@
 "use client";
 
 import { useActionState } from "react";
-import { issueAdmissionPass, type PassActionState } from "@/app/dashboard/actions";
+import { issueAdmissionPass } from "@/app/dashboard/actions";
 
+type PassActionState = { token?: string; error?: string };
 const initialState: PassActionState = {};
 
 export function AdmissionPassButton({ applicationId }: { applicationId: string }) {

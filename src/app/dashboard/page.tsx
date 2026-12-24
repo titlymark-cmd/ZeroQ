@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { signOut } from "@/app/auth/actions";
 import { addLearner, createDraftApplication, uploadApplicationDocument, submitApplication } from "@/app/dashboard/actions";
 import { requireUser } from "@/lib/supabase/require-user";
@@ -9,13 +10,7 @@ type Search = { error?: string; success?: string; application?: string; password
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<Search> }) {
   const [{ user, profile }, params, supabase] = await Promise.all([requireUser(), searchParams, createClient()]);
 
-  if (profile.role !== "parent") {
-    const heading = profile.role === "platform_admin" ? "Platform operations" : "School workspace";
-    return <main className="min-h-screen bg-[#07100d] px-5 py-10 text-[#f4f4ed]"><div className="mx-auto max-w-5xl">
-      <header className="flex items-center justify-between"><Link href="/" className="font-semibold">zero<span className="text-emerald-300">q</span></Link><form action={signOut}><button className="rounded-lg border border-white/15 px-4 py-2 text-sm">Sign out</button></form></header>
-      <section className="mt-12 rounded-3xl border border-white/10 bg-white/[0.04] p-8"><p className="text-xs tracking-[.2em] text-emerald-300">{profile.role.replace("_"," ").toUpperCase()}</p><h1 className="mt-3 text-3xl font-semibold">{heading}</h1><p className="mt-3 max-w-xl text-white/60">Your account is authenticated. This workspace is being connected to school-specific admissions, staff permissions and operational reporting.</p><p className="mt-6 text-sm text-white/45">Signed in as {user.email}</p></section>
-    </div></main>;
-  }
+  if (profile.role !== "parent") redirect("/dashboard/staff");
 
   const [{ data: learners }, { data: schools }, { data: periods }] = await Promise.all([
     supabase.from("learners").select("id,first_name,middle_name,last_name,upi_number,county,created_at").order("created_at",{ascending:false}),

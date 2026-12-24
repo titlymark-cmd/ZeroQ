@@ -140,9 +140,7 @@ export async function submitApplication(formData: FormData) {
   redirect("/dashboard?success=Application%20submitted");
 }
 
-export type PassActionState = { token?: string; error?: string };
-
-export async function issueAdmissionPass(_previousState: PassActionState, formData: FormData): Promise<PassActionState> {
+export async function issueAdmissionPass(_previousState: { token?: string; error?: string }, formData: FormData): Promise<{ token?: string; error?: string }> {
   await requireRole(["parent"]);
   const applicationId = String(formData.get("applicationId") ?? "");
   if (!/^[0-9a-f-]{36}$/i.test(applicationId)) return { error: "Invalid application reference." };

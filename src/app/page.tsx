@@ -15,6 +15,7 @@ export default function Home() {
   const [applicationId,setApplicationId]=useState("");
   const [assessmentReference,setAssessmentReference]=useState("");
   const [tracking,setTracking]=useState(false);
+  const [startingApplication,setStartingApplication]=useState<string | null>(null);
   const [trackError,setTrackError]=useState("");
   const [trackRows,setTrackRows]=useState<any[]>([]);
   async function trackApplication(event:React.FormEvent<HTMLFormElement>) {
@@ -24,6 +25,14 @@ export default function Home() {
     setTracking(false);
     if(error||!Array.isArray(data)||!data.length){setTrackError("No matching record was found. Check the ZeroQ ID or contact the selected school.");return;}
     setTrackRows(data);
+  }
+  async function startAdmissionApplication(row:any) {
+    setStartingApplication(row.id);setTrackError("");
+    const supabase=createClient();
+    const {data,error}=await supabase.rpc("zeroq_start_intake_application",{p_zeroq_id:applicationId.trim().toUpperCase(),p_kjsea_reference:assessmentReference.trim()});
+    setStartingApplication(null);
+    if(error||!data?.id){setTrackError(error?.message || "We could not start the application. Please try again.");return;}
+    setTrackRows(rows=>rows.map(item=>item.id===row.id?{...item,application:{id:data.id,application_number:data.application_number,status:data.status}}:item));
   }
   const tabs: {id:Tab;label:string}[]=[{id:"home",label:"Home"},{id:"track",label:"Track"},{id:"register",label:"Register"},{id:"schools",label:"Schools"}];
   return <main className="zeroq-shell">
@@ -55,7 +64,7 @@ export default function Home() {
         </section>
       </>}
       {tab==="track"&&<section className="form-screen"><div className="form-intro"><div className="eyebrow">ADMISSION TRACKING</div><h1>Know where<br/><em>you stand.</em></h1><p>Enter the ZeroQ ID on your learner passport.</p><div className="form-trust"><ShieldCheck size={18}/>School updates appear as they are reviewed.</div></div>
-        <form className="form-card" onSubmit={trackApplication}><span className="form-step">LEARNER JOURNEY</span><h2>Track an application</h2><label htmlFor="application-id">ZeroQ ID</label><input id="application-id" required value={applicationId} onChange={e=>setApplicationId(e.target.value.toUpperCase())} placeholder="ZQ-2027-XXXXXXXXXX"/><label htmlFor="assessment-reference">KJSEA assessment reference</label><input id="assessment-reference" required value={assessmentReference} onChange={e=>setAssessmentReference(e.target.value)} placeholder="Your KJSEA reference"/><button className="button-primary full-button" disabled={tracking}>{tracking?"Checking…":"Track status"} <ArrowRight size={18}/></button>{trackError&&<p className="track-error" role="alert">{trackError}</p>}{trackRows.map((row,i)=><article className="track-result" key={row.id??i}><b>{row.school??"School application"}</b><span>{String(row.status??"pending").replaceAll("_"," ")}</span><small>Guardian consent: {String(row.guardian_consent_status??"not_started").replaceAll("_"," ")}</small>{row.guardian_exception_status==="requested"&&<small>School assistance requested for guardian verification.</small>}{row.guardian_consent_status!=="verified"&&row.guardian_exception_status!=="approved"&&<GuardianConsentFlow zeroqId={row.zeroq_id??applicationId} kjseaReference={assessmentReference} onVerified={()=>setTrackRows(rows=>rows.map(item=>item.id===row.id?{...item,guardian_consent_status:"verified",guardian_exception_status:"none"}:item))}/>}</article>)}<small>Use both details to protect the learner record. Need help? Contact your selected school.</small></form></section>}
+        <form className="form-card" onSubmit={trackApplication}><span className="form-step">LEARNER JOURNEY</span><h2>Track an application</h2><label htmlFor="application-id">ZeroQ ID</label><input id="application-id" required value={applicationId} onChange={e=>setApplicationId(e.target.value.toUpperCase())} placeholder="ZQ-2027-XXXXXXXXXX"/><label htmlFor="assessment-reference">KJSEA assessment reference</label><input id="assessment-reference" required value={assessmentReference} onChange={e=>setAssessmentReference(e.target.value)} placeholder="Your KJSEA reference"/><button className="button-primary full-button" disabled={tracking}>{tracking?"Checking…":"Track status"} <ArrowRight size={18}/></button>{trackError&&<p className="track-error" role="alert">{trackError}</p>}{trackRows.map((row,i)=><article className="track-result" key={row.id??i}><b>{row.school??"School application"}</b><span>{String(row.status??"pending").replaceAll("_"," ")}</span><small>Guardian consent: {String(row.guardian_consent_status??"not_started").replaceAll("_"," ")}</small>{row.guardian_exception_status==="requested"&&<small>School assistance requested for guardian verification.</small>}{row.guardian_consent_status!=="verified"&&row.guardian_exception_status!=="approved"&&<GuardianConsentFlow zeroqId={row.zeroq_id??applicationId} kjseaReference={assessmentReference} onVerified={()=>setTrackRows(rows=>rows.map(item=>item.id===row.id?{...item,guardian_consent_status:"verified",guardian_exception_status:"none"}:item))}/>}{row.application ? <div className="public-form-success"><b>Application {row.application.application_number}</b><span>Status: {String(row.application.status).replaceAll("_"," ")}</span></div> : row.status==="verified"&&(row.guardian_consent_status==="verified"||row.guardian_exception_status==="approved") ? <button type="button" className="button-primary full-button" disabled={startingApplication===row.id} onClick={()=>startAdmissionApplication(row)}>{startingApplication===row.id?"Starting application…":"Continue to admission application"} <ArrowRight size={18}/></button> : null}</article>)}<small>Use both details to protect the learner record. Need help? Contact your selected school.</small></form></section>}
       {tab==="register"&&<PublicRegistrationForm/>}
       {tab==="schools"&&<PublicSchoolsDirectory/>}
     </div>

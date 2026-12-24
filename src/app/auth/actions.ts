@@ -44,6 +44,10 @@ export async function signIn(formData: FormData) {
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) redirect(`/login?error=${encodeURIComponent("Email or password is incorrect")}`);
+
+  // Only the database-allowlisted owner can bootstrap the first platform admin.
+  const { data: bootstrapped, error: bootstrapError } = await supabase.rpc("zeroq_bootstrap_first_admin");
+  if (!bootstrapError && bootstrapped === true) redirect("/dashboard/staff");
   redirect(next);
 }
 

@@ -71,6 +71,10 @@ export default function Home() {
               <article><span className="benefit-icon"><Search /></span><b>Find a school</b><p>Explore schools and review useful information.</p></article>
               <article><span className="benefit-icon"><ShieldCheck /></span><b>Stay informed</b><p>Follow each step from one simple place.</p></article>
             </div>
+            <div className="reporting-feature">
+              <img src="/images/reporting-day.jpg" alt="Learners and families arriving with their belongings on school reporting day" />
+              <div><div className="eyebrow">FOR PARENTS & GUARDIANS</div><h3>Reporting day, made simpler.</h3><p>Keep learner details, documents and next steps together.</p><button className="button-quiet" onClick={() => setTab("register")}>Create a learner passport <ArrowRight size={16} /></button></div>
+            </div>
           </section>
         </>}
 

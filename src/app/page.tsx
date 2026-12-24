@@ -78,7 +78,7 @@ export default function Home() {
     <header className={`topbar${barScrolled?" topbar-scrolled":""}`}>
       <Link className="brand" href="/" onClick={()=>setTab("home")} aria-label="ZeroQ home"><span className="brand-symbol"><img src="/images/zeroq-icon.webp" alt=""/></span><span className="brand-word">Zero<span>Q</span><small>ADMISSIONS, MADE CLEAR</small></span></Link>
       <nav className="tab-nav" aria-label="Main navigation"><span className={"tab-indicator tab-"+tab}/>{tabs.map(item=><button key={item.id} className={"tab-link "+(tab===item.id?"active":"")} onClick={()=>setTab(item.id)} aria-current={tab===item.id?"page":undefined}>{item.label}</button>)}</nav>
-      <div className="top-actions"><Link className="staff-link" href="/login">School portal <ArrowUpRight size={16}/></Link></div>
+      <div className="top-actions"><Link className="staff-link" href="/login">Sign in <ArrowUpRight size={16}/></Link><Link className="staff-link school-join-link" href="/school-onboarding">School sign up</Link></div>
     </header>
 
     <div className="tab-content" key={tab}>

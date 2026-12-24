@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { signIn } from "@/app/auth/actions";
-import { ArrowRight, GraduationCap, ShieldCheck } from "lucide-react";
+import { ArrowRight, ShieldCheck } from "lucide-react";
 
 function BrandMark() {
   return <span className="login-brandmark" aria-hidden="true"><svg viewBox="0 0 64 64" width="34" height="34"><defs><linearGradient id="login-metal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#f4fff8"/><stop offset=".5" stopColor="#a9c8b5"/><stop offset="1" stopColor="#39d353"/></linearGradient></defs><path d="M32 12 54 24 32 36 10 24 32 12Z" fill="#101b15" stroke="#e7f5eb" strokeWidth="2"/><circle cx="31" cy="37" r="17" fill="none" stroke="url(#login-metal)" strokeWidth="5"/><path d="M42 49 54 58" stroke="#39d353" strokeWidth="6" strokeLinecap="round"/><path d="M54 24v9" stroke="#d9a441" strokeWidth="2" strokeLinecap="round"/></svg></span>;

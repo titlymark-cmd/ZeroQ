@@ -155,3 +155,31 @@ export async function issueAdmissionPass(_previousState: PassActionState, formDa
   revalidatePath("/dashboard");
   return { token: data };
 }
+
+export async function bookReportingSlot(formData: FormData) {
+  await requireRole(["parent"]);
+  const applicationId = String(formData.get("applicationId") ?? "");
+  const slotId = String(formData.get("slotId") ?? "");
+  if (![applicationId, slotId].every(v => /^[0-9a-f-]{36}$/i.test(v))) {
+    redirect("/dashboard?error=Choose%20a%20valid%20reporting%20slot");
+  }
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("zeroq_book_slot", {
+    p_application: applicationId,
+    p_slot: slotId,
+  });
+  if (error) redirect(`/dashboard?error=${encodeURIComponent(error.message)}`);
+  revalidatePath("/dashboard");
+  redirect("/dashboard?success=Reporting%20slot%20booked");
+}
+
+export async function cancelReportingSlot(formData: FormData) {
+  await requireRole(["parent"]);
+  const applicationId = String(formData.get("applicationId") ?? "");
+  if (!/^[0-9a-f-]{36}$/i.test(applicationId)) redirect("/dashboard?error=Invalid%20application");
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("zeroq_cancel_slot", { p_application: applicationId });
+  if (error) redirect(`/dashboard?error=${encodeURIComponent(error.message)}`);
+  revalidatePath("/dashboard");
+  redirect("/dashboard?success=Reporting%20slot%20cancelled");
+}

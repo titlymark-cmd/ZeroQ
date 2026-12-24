@@ -19,7 +19,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
   const [{ data: learners }, { data: schools }, { data: periods }] = await Promise.all([
     supabase.from("learners").select("id,first_name,middle_name,last_name,upi_number,county,created_at").order("created_at",{ascending:false}),
-    supabase.from("schools").select("id,name,county").eq("is_active",true).order("name"),
+    supabase.from("schools").select("id,name,county").eq("is_active",true).eq("verified",true).order("name"),
     supabase.from("admissions_periods").select("id,name,academic_year").eq("status","open").order("created_at",{ascending:false}),
   ]);
   const learnerIds = (learners ?? []).map(x => x.id);
@@ -47,6 +47,11 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             <div className="grid grid-cols-2 gap-3"><label className="text-xs text-white/65">Date of birth<input type="date" name="dateOfBirth" className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 text-sm text-white" /></label><label className="text-xs text-white/65">Gender<select name="gender" defaultValue="" className="mt-1 w-full rounded-lg border border-white/10 bg-[#101b16] px-3 py-2.5 text-sm text-white"><option value="">Select</option><option value="female">Female</option><option value="male">Male</option><option value="other">Other</option><option value="prefer_not_to_say">Prefer not to say</option></select></label></div>
             <label className="block text-xs text-white/65">UPI number (optional)<input name="upiNumber" maxLength={80} className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 text-sm text-white" /></label>
             <label className="block text-xs text-white/65">County<input name="county" maxLength={80} className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 text-sm text-white" /></label>
+            <label className="block text-xs text-white/65">KJSEA assessment reference (optional)<input name="kjseaReference" maxLength={80} className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 text-sm text-white" /></label>
+            <div className="grid grid-cols-2 gap-3"><label className="text-xs text-white/65">Guardian name<input name="guardianName" maxLength={100} className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 text-sm text-white" /></label><label className="text-xs text-white/65">Relationship<select name="guardianRelationship" defaultValue="" className="mt-1 w-full rounded-lg border border-white/10 bg-[#101b16] px-3 py-2.5 text-sm text-white"><option value="">Select</option><option>Parent</option><option>Guardian</option><option>Other</option></select></label></div>
+            <label className="block text-xs text-white/65">Guardian phone<input name="guardianPhone" type="tel" placeholder="07XXXXXXXX or +2547XXXXXXXX" className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 text-sm text-white" /></label>
+            <label className="block text-xs text-white/65">Boarding preference<select name="boardingPreference" defaultValue="" className="mt-1 w-full rounded-lg border border-white/10 bg-[#101b16] px-3 py-2.5 text-sm text-white"><option value="">Not selected</option><option>Boarding</option><option>Day</option><option>Either</option></select></label>
+            <label className="block text-xs text-white/65">Career interests (optional)<textarea name="careerInterests" maxLength={300} rows={2} className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 text-sm text-white" /></label>
             <label className="flex items-start gap-2 text-xs leading-5 text-white/60"><input required type="checkbox" name="consent" className="mt-1 accent-emerald-300" /><span>I confirm that I am the parent or authorised guardian and consent to ZeroQ processing this learner’s information for admissions purposes.</span></label>
             <button className="w-full rounded-lg bg-emerald-300 px-4 py-3 text-sm font-semibold text-[#07100d]">Save learner</button>
           </form>

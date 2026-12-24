@@ -37,7 +37,7 @@ export function PublicRegistrationForm() {
 
   useEffect(() => {
     const supabase = createClient();
-    supabase.from("schools").select("id,name,county,onboarding_status,is_active").eq("is_active",true).order("name")
+    supabase.from("schools").select("id,name,county,onboarding_status,is_active").eq("is_active",true).eq("verified",true).order("name")
       .then(({data}) => { setSchools((data ?? []) as School[]); setLoadingSchools(false); });
   }, []);
 

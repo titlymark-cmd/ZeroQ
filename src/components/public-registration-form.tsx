@@ -121,8 +121,8 @@ export function PublicRegistrationForm() {
       <div className="form-section-heading"><span>02</span><b>Parent / guardian</b></div>
       <p className="form-hint">A parent or recognised guardian must verify their phone and accept the admission declaration. They do not need to create or use a ZeroQ dashboard.</p>
       <div className="public-form-grid">
-        <label className="public-consent"><input type="radio" name="guardianMode" checked={guardianMode==="available"} onChange={()=>setGuardianMode("available")}/><span>Parent / guardian is available</span></label>
-        <label className="public-consent"><input type="radio" name="guardianMode" checked={guardianMode==="later"} onChange={()=>setGuardianMode("later")}/><span>I need help finding a guardian</span></label>
+        <label className="public-consent"><input type="radio" name="guardianMode" checked={guardianMode==="available"} disabled={!!intakeId} onChange={()=>setGuardianMode("available")}/><span>Parent / guardian is available</span></label>
+        <label className="public-consent"><input type="radio" name="guardianMode" checked={guardianMode==="later"} disabled={!!intakeId} onChange={()=>setGuardianMode("later")}/><span>I need help finding a guardian</span></label>
       </div>
       {guardianMode==="available" && <>
         <label>Guardian full name<input required minLength={3} maxLength={160} value={form.guardian_name} onChange={e=>change("guardian_name",e.target.value)} placeholder="Parent or guardian's full name"/></label>

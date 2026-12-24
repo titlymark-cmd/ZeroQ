@@ -227,13 +227,14 @@ export async function reviewGuardianException(formData: FormData) {
     redirect("/dashboard/staff?error=Provide%20a%20valid%20guardian%20exception%20decision%20and%20reason");
   }
   const supabase = await createClient();
-  const { error } = await supabase.from("learner_intakes").update({
+  const { data, error } = await supabase.from("learner_intakes").update({
     guardian_exception_status: decision,
     guardian_exception_note: note,
     guardian_exception_reviewed_by: user.id,
     guardian_exception_reviewed_at: new Date().toISOString(),
-  }).eq("id", intakeId).eq("guardian_consent", false).eq("guardian_exception_status", "requested");
+  }).eq("id", intakeId).eq("guardian_consent", false).eq("guardian_exception_status", "requested").select("id").maybeSingle();
   if (error) redirect(`/dashboard/staff?error=${encodeURIComponent(error.message)}`);
+  if (!data) redirect("/dashboard/staff?error=Guardian%20exception%20request%20not%20found%20or%20already%20reviewed");
   revalidatePath("/dashboard/staff");
   redirect(`/dashboard/staff?success=${decision === "approved" ? "Guardian%20exception%20approved" : "Guardian%20exception%20declined"}`);
 }

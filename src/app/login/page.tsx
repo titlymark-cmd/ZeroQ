@@ -5,7 +5,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const params = await searchParams;
   return <main className="min-h-screen grid place-items-center bg-[#07100d] px-5 py-10 text-[#f4f4ed]">
     <section className="w-full max-w-md rounded-3xl border border-white/10 bg-white/[0.04] p-8 shadow-2xl">
-      <Link href="/" className="text-sm font-semibold tracking-wide">zero<span className="text-emerald-300">q</span></Link>
+      <Link href="/" className="brand auth-brand" aria-label="ZeroQ home"><span className="brand-symbol"><img src="/images/zeroq-icon.webp" alt="" /></span><span className="brand-word">Zero<span>Q</span><small>ADMISSIONS, MADE CLEAR</small></span></Link>
       <p className="mt-8 text-xs font-semibold tracking-[.22em] text-emerald-300">WELCOME BACK</p>
       <h1 className="mt-3 text-3xl font-semibold">Sign in to ZeroQ</h1>
       <p className="mt-2 text-sm text-white/60">Continue your admissions journey.</p>

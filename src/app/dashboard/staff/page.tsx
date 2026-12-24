@@ -12,12 +12,18 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
     searchParams,
     createClient(),
   ]);
-  const { data: memberships } = await supabase.from("school_staff")
+  const { data: staffMemberships } = await supabase.from("school_staff")
     .select("school_id,role,schools(id,name,county)")
     .eq("user_id", user.id).eq("active", true);
-  const schoolIds = (memberships ?? []).map(m => m.school_id);
+  const { data: adminSchools } = profile.role === "platform_admin"
+    ? await supabase.from("schools").select("id,name,county").eq("is_active", true).order("name")
+    : { data: null };
+  const memberships = profile.role === "platform_admin"
+    ? (adminSchools ?? []).map(s => ({ school_id: s.id, role: "school_admin", schools: s }))
+    : (staffMemberships ?? []);
+  const schoolIds = memberships.map(m => m.school_id);
   const isAdmin = profile.role === "platform_admin" || profile.role === "school_admin";
-  const canScan = profile.role === "platform_admin" || profile.role === "school_admin" || profile.role === "gate_officer";
+  const canScan = profile.role === "school_admin" || profile.role === "gate_officer";
 
   const { data: applications } = schoolIds.length
     ? await supabase.from("applications")

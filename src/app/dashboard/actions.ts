@@ -1,0 +1,122 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { requireRole } from "@/lib/supabase/require-user";
+
+const MAX_FILE_SIZE = 10 * 1024 * 1024;
+const ALLOWED_TYPES = new Set(["application/pdf", "image/jpeg", "image/png"]);
+
+export async function addLearner(formData: FormData) {
+  const { user } = await requireRole(["parent"]);
+  const firstName = String(formData.get("firstName") ?? "").trim();
+  const middleName = String(formData.get("middleName") ?? "").trim();
+  const lastName = String(formData.get("lastName") ?? "").trim();
+  const dob = String(formData.get("dateOfBirth") ?? "").trim();
+  const gender = String(formData.get("gender") ?? "").trim();
+  const upi = String(formData.get("upiNumber") ?? "").trim();
+  const county = String(formData.get("county") ?? "").trim();
+
+  if (firstName.length < 2 || firstName.length > 80 || lastName.length < 2 || lastName.length > 80) {
+    redirect("/dashboard?error=Enter%20the%20learner%27s%20first%20and%20last%20names");
+  }
+  if (dob && !/^\d{4}-\d{2}-\d{2}$/.test(dob)) redirect("/dashboard?error=Invalid%20date%20of%20birth");
+  if (gender && !["female", "male", "other", "prefer_not_to_say"].includes(gender)) redirect("/dashboard?error=Invalid%20gender%20selection");
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("learners").insert({
+    parent_id: user.id,
+    first_name: firstName,
+    middle_name: middleName || null,
+    last_name: lastName,
+    date_of_birth: dob || null,
+    gender: gender || null,
+    upi_number: upi || null,
+    county: county || null,
+  });
+  if (error) redirect(`/dashboard?error=${encodeURIComponent(error.message)}`);
+  revalidatePath("/dashboard");
+  redirect("/dashboard?success=Learner%20profile%20saved");
+}
+
+export async function createDraftApplication(formData: FormData) {
+  await requireRole(["parent"]);
+  const learnerId = String(formData.get("learnerId") ?? "");
+  const schoolId = String(formData.get("schoolId") ?? "");
+  const periodId = String(formData.get("periodId") ?? "");
+  if (![learnerId, schoolId, periodId].every(v => /^[0-9a-f-]{36}$/i.test(v))) {
+    redirect("/dashboard?error=Choose%20a%20learner%2C%20school%20and%20admissions%20period");
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("applications").insert({
+    learner_id: learnerId,
+    school_id: schoolId,
+    admissions_period_id: periodId,
+    status: "draft",
+  }).select("id").single();
+
+  if (error) {
+    const message = error.code === "23505" ? "An application already exists for this learner, school and period" : error.message;
+    redirect(`/dashboard?error=${encodeURIComponent(message)}`);
+  }
+  revalidatePath("/dashboard");
+  redirect(`/dashboard?application=${data.id}`);
+}
+
+export async function uploadApplicationDocument(formData: FormData) {
+  await requireRole(["parent"]);
+  const applicationId = String(formData.get("applicationId") ?? "");
+  const documentType = String(formData.get("documentType") ?? "").trim();
+  const file = formData.get("file");
+  if (!/^[0-9a-f-]{36}$/i.test(applicationId) || !(file instanceof File) || file.size === 0) {
+    redirect("/dashboard?error=Choose%20a%20valid%20document");
+  }
+  if (file.size > MAX_FILE_SIZE || !ALLOWED_TYPES.has(file.type)) {
+    redirect("/dashboard?error=Documents%20must%20be%20PDF%2C%20JPG%20or%20PNG%20and%20under%2010MB");
+  }
+  if (!documentType || documentType.length > 80) redirect("/dashboard?error=Enter%20the%20document%20type");
+
+  const supabase = await createClient();
+  const { data: application, error: applicationError } = await supabase
+    .from("applications").select("id,status").eq("id", applicationId).single();
+  if (applicationError || !application || application.status !== "draft") {
+    redirect("/dashboard?error=This%20application%20cannot%20accept%20documents");
+  }
+
+  const cleanName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-100) || "document";
+  const storagePath = `${applicationId}/${crypto.randomUUID()}-${cleanName}`;
+  const { error: uploadError } = await supabase.storage.from("zeroq-documents").upload(storagePath, file, {
+    contentType: file.type,
+    cacheControl: "3600",
+    upsert: false,
+  });
+  if (uploadError) redirect(`/dashboard?error=${encodeURIComponent(uploadError.message)}`);
+
+  const { error: recordError } = await supabase.from("application_documents").insert({
+    application_id: applicationId,
+    document_type: documentType,
+    storage_path: storagePath,
+    original_filename: cleanName,
+    mime_type: file.type,
+    file_size_bytes: file.size,
+  });
+  if (recordError) {
+    await supabase.storage.from("zeroq-documents").remove([storagePath]);
+    redirect(`/dashboard?error=${encodeURIComponent(recordError.message)}`);
+  }
+  revalidatePath("/dashboard");
+  redirect("/dashboard?success=Document%20uploaded%20securely");
+}
+
+export async function submitApplication(formData: FormData) {
+  await requireRole(["parent"]);
+  const applicationId = String(formData.get("applicationId") ?? "");
+  if (!/^[0-9a-f-]{36}$/i.test(applicationId)) redirect("/dashboard?error=Invalid%20application");
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("submit_zeroq_application", { target_application: applicationId });
+  if (error) redirect(`/dashboard?error=${encodeURIComponent(error.message)}`);
+  revalidatePath("/dashboard");
+  redirect("/dashboard?success=Application%20submitted");
+}

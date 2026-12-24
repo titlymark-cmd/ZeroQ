@@ -32,6 +32,7 @@ alter table public.guardian_consent_records enable row level security;
 revoke all on public.guardian_consent_records from anon, authenticated;
 
 grant select on public.guardian_consent_records to authenticated;
+drop policy if exists "School admins and platform admins read guardian consent records" on public.guardian_consent_records;
 create policy "School admins and platform admins read guardian consent records"
 on public.guardian_consent_records for select to authenticated
 using (

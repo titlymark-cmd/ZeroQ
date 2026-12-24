@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, CheckCircle2, GraduationCap, Search, ShieldCheck } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -9,6 +9,37 @@ import { PublicSchoolsDirectory } from "@/components/public-schools";
 import { GuardianConsentFlow } from "@/components/guardian-consent-flow";
 
 type Tab = "home" | "track" | "register" | "schools";
+
+function AnimatedStat({ value, suffix = "", label }: { value: number; suffix?: string; label: string }) {
+  const [count, setCount] = useState(0);
+  const node = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const element = node.current;
+    if (!element) return;
+    let frame = 0;
+    let started = false;
+    let observer: IntersectionObserver | undefined;
+    const start = () => {
+      if (started) return;
+      started = true;
+      const duration = 1500;
+      const startAt = performance.now();
+      const tick = (now: number) => {
+        const progress = Math.min((now - startAt) / duration, 1);
+        setCount(Math.round(value * (1 - Math.pow(1 - progress, 3))));
+        if (progress < 1) frame = requestAnimationFrame(tick);
+      };
+      frame = requestAnimationFrame(tick);
+    };
+    observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) { start(); observer?.disconnect(); }
+    }, { threshold: 0.35 });
+    observer.observe(element);
+    return () => { observer?.disconnect(); cancelAnimationFrame(frame); };
+  }, [value]);
+  return <div className="scale-stat" ref={node}><strong>{count.toLocaleString("en-KE")}{suffix}</strong><span>{label}</span></div>;
+}
+
 
 export default function Home() {
   const [tab,setTab]=useState<Tab>("home");
@@ -52,12 +83,13 @@ export default function Home() {
             <h1>Your next chapter.<br/><em>Without the queues.</em></h1>
             <p className="hero-description">One clear journey from learner registration to school reporting.</p>
             <div className="hero-buttons"><button className="button-primary" onClick={()=>setTab("register")}>Register a learner <ArrowRight size={18}/></button><button className="button-quiet" onClick={()=>setTab("track")}>Track admission <ArrowRight size={17}/></button></div>
-            <div className="hero-assurance"><ShieldCheck size={18}/><span>Clear steps. School-led verification.</span></div>
+            <div className="hero-assurance"><ShieldCheck size={18}/><span>Clear steps. School-led verification.</span></div><p className="queue-whisper" aria-label="Say goodbye to the long queues"><span>say goodbye to the long queues</span></p>
           </div>
           <div className="hero-glass-note"><span className="hero-note-icon"><GraduationCap size={24}/></span><div><small>YOUR TRANSITION, ORGANIZED</small><b>Apply · Prepare · Report</b></div><span className="hero-note-check"><CheckCircle2 size={18}/></span></div>
         </section>
         <div className="brand-glass-card"><div className="brand-glass-mark"><img src="/images/zeroq-icon.webp" alt=""/></div><div className="brand-glass-word"><b>Zero<span>Q</span></b><small>POWERED BY ELIMUNOVA</small></div><div className="brand-glass-divider"/><p>Every learner.<br/><strong>One clear journey.</strong></p><span className="brand-glass-orbit" aria-hidden="true"/></div>
         <div className="moving-strip" aria-label="ZeroQ services"><div className="moving-track">{[0,1].map(i=><div className="moving-group" key={i}><img className="moving-logo-strip" src="/images/zeroq-strip.webp" alt=""/><span>LEARNER PASSPORTS</span><i/><span>EXPLORE SCHOOLS</span><i/><span>TRACK ADMISSIONS</span><i/><span>REPORT WITH CONFIDENCE</span><i/></div>)}</div></div>
+        <section className="platform-scale" aria-label="Illustrative ZeroQ platform figures"><div className="scale-heading"><span className="eyebrow">A CLEARER ADMISSIONS JOURNEY</span><h2>More access. <em>Less waiting.</em></h2><p>Illustrative demo figures — not live platform totals.</p></div><div className="scale-grid"><AnimatedStat value={1200} suffix="+" label="Schools in the network"/><AnimatedStat value={85000} suffix="+" label="Learners supported"/><AnimatedStat value={24000} suffix="+" label="Admissions processed"/></div></section>
         <section className="home-details"><div className="details-heading"><div className="eyebrow">ZEROQ ADMISSIONS</div><h2>From Grade 9 to <em>senior school.</em></h2><p>Everything starts with a learner profile.</p></div>
           <div className="benefit-grid"><article><span className="benefit-icon"><CheckCircle2/></span><b>Register once</b><p>Keep learner and guardian details together.</p></article><article><span className="benefit-icon"><Search/></span><b>Find a school</b><p>Filter schools by county, type and pathway.</p></article><article><span className="benefit-icon"><ShieldCheck/></span><b>School review</b><p>Schools verify details and update progress.</p></article></div>
           <div className="reporting-feature"><img src="/images/reporting-day.jpg" alt="Learners and families arriving for school reporting"/><div><div className="eyebrow">SCHOOL-LED ADMISSIONS</div><h3>Less waiting. More clarity.</h3><p>Schools review learner information and guide the next steps.</p><button className="button-quiet" onClick={()=>setTab("schools")}>Explore schools <ArrowRight size={17}/></button></div></div>

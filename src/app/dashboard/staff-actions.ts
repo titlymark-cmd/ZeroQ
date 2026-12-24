@@ -90,3 +90,23 @@ export async function scanAdmissionPass(formData: FormData) {
   revalidatePath("/dashboard/staff");
   redirect(`/dashboard/staff?scan=${encodeURIComponent(summary)}`);
 }
+
+export async function assignStaffToSchool(formData: FormData) {
+  await requireRole(["platform_admin"]);
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const schoolId = String(formData.get("schoolId") ?? "");
+  const role = String(formData.get("role") ?? "");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !/^[0-9a-f-]{36}$/i.test(schoolId) ||
+      !["school_admin", "teacher", "gate_officer"].includes(role)) {
+    redirect("/dashboard/staff?error=Enter%20a%20valid%20email%2C%20school%20and%20staff%20role");
+  }
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("assign_zeroq_staff", {
+    p_email: email,
+    p_school_id: schoolId,
+    p_role: role,
+  });
+  if (error) redirect(`/dashboard/staff?error=${encodeURIComponent(error.message)}`);
+  revalidatePath("/dashboard/staff");
+  redirect("/dashboard/staff?success=Staff%20assignment%20saved");
+}

@@ -355,3 +355,55 @@ button,a,input{font:inherit}button,a{ -webkit-tap-highlight-color:transparent}bu
 
 .issued-zeroq-id{display:block;margin:10px 0 4px;padding:12px;border:1px solid #39d35355;border-radius:10px;background:#06170e;color:#a5f3b0;font:900 20px 'Plus Jakarta Sans';letter-spacing:1px;text-align:center}
 .public-form-success span{display:block;font-size:12px;font-weight:700;margin-top:4px}
+
+
+/* ZeroQ readability and complete four-tab navigation */
+body{font-size:16px;font-weight:650;-webkit-font-smoothing: auto}
+p,small{font-weight:650}
+.tab-nav{display:flex;width:max-content;min-width:340px;justify-content:stretch;gap:3px}
+.tab-link{flex:1;min-width:0;padding:0 17px;font-size:15px;font-weight:900;white-space:nowrap}
+.tab-indicator{width:calc((100% - 8px - 9px)/4)}
+.tab-indicator.tab-track{transform:translateX(calc(100% + 4px))}
+.tab-indicator.tab-register{transform:translateX(calc(200% + 8px))}
+.tab-indicator.tab-schools{transform:translateX(calc(300% + 12px))}
+.hero-copy .eyebrow,.eyebrow{font-size:12px;font-weight:900;letter-spacing:1.6px}
+.hero-description,.form-intro>p,.details-heading>p,.benefit-grid p,.reporting-feature p{font-size:16px;font-weight:750;line-height:1.65}
+.hero-assurance,.form-trust{font-size:14px;font-weight:900}
+.button-primary,.button-quiet{font-size:15px;font-weight:900}
+.details-heading h2{font-weight:900}
+.benefit-grid b,.reporting-feature h3,.form-card h2{font-weight:900}
+.form-card label,.public-register-card label{font-size:15px;font-weight:900}
+.form-card input,.public-register-card input:not([type=checkbox]),.public-register-card select{font-size:16px;font-weight:750}
+.form-step,.form-section-heading b{font-size:13px;font-weight:900}
+.public-register-intro>p,.schools-heading p{font-size:17px;font-weight:750}
+.school-filters select,.school-search input{font-size:14px;font-weight:800}
+.school-card h3{font-size:19px;font-weight:900}
+.school-card>p{font-size:15px;font-weight:750;line-height:1.55}
+.school-card-bottom span,.school-card-bottom small,.school-status{font-size:12px;font-weight:900}
+.directory-note,.schools-results-line{font-size:14px;font-weight:800}
+.track-result{font-size:15px;font-weight:800}
+.site-footer>span,.site-footer>small{font-size:12px;font-weight:750}
+@media(max-width:700px){
+ .topbar{grid-template-columns:auto minmax(0,1fr);gap:9px;width:calc(100% - 20px)}
+ .tab-nav{width:100%;min-width:0;gap:2px;padding:3px}
+ .tab-link{flex:1;min-width:0;padding:0 3px;font-size:12px;font-weight:900}
+ .tab-indicator{width:calc((100% - 6px - 6px)/4)}
+ .tab-indicator.tab-track{transform:translateX(calc(100% + 2px))}
+ .tab-indicator.tab-register{transform:translateX(calc(200% + 4px))}
+ .tab-indicator.tab-schools{transform:translateX(calc(300% + 6px))}
+ .hero-description,.form-intro>p,.public-register-intro>p,.schools-heading p{font-size:16px;font-weight:800}
+ .hero-assurance{font-size:13px;font-weight:900}
+ .hero-copy h1{font-weight:900}
+ .public-register-card label{font-size:14px;font-weight:900}
+ .public-register-card input:not([type=checkbox]),.public-register-card select{font-size:16px;font-weight:750}
+ .school-card h3{font-size:18px}
+ .school-card>p{font-size:14px;font-weight:800}
+ .school-filters select,.school-search input{font-size:13px;font-weight:800}
+ .site-footer>span,.site-footer>small{font-size:11px;font-weight:800}
+}
+@media(max-width:360px){
+ .brand-word small{display:none}
+ .brand-symbol{width:30px;height:30px}
+ .brand-word{font-size:16px}
+ .tab-link{font-size:11px}
+}

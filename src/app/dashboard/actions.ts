@@ -139,3 +139,19 @@ export async function submitApplication(formData: FormData) {
   revalidatePath("/dashboard");
   redirect("/dashboard?success=Application%20submitted");
 }
+
+export type PassActionState = { token?: string; error?: string };
+
+export async function issueAdmissionPass(_previousState: PassActionState, formData: FormData): Promise<PassActionState> {
+  await requireRole(["parent"]);
+  const applicationId = String(formData.get("applicationId") ?? "");
+  if (!/^[0-9a-f-]{36}$/i.test(applicationId)) return { error: "Invalid application reference." };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("zeroq_get_pass", { p_application: applicationId });
+  if (error) return { error: error.message };
+  if (typeof data !== "string" || !data) return { error: "The admission pass could not be issued." };
+
+  revalidatePath("/dashboard");
+  return { token: data };
+}

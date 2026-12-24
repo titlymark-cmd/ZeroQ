@@ -18,7 +18,7 @@ create table if not exists public.learner_intakes (
   county text not null check (char_length(county) between 2 and 80),
   guardian_name text not null check (char_length(guardian_name) between 3 and 160),
   guardian_relationship text not null check (guardian_relationship in ('Parent','Guardian','Other')),
-  guardian_phone text not null check (guardian_phone ~ '^(\\+254|0)[0-9]{9}$'),
+  guardian_phone text not null check (guardian_phone ~ '^(\+254|0)[0-9]{9}$'),
   selected_school_id uuid references public.schools(id) on delete set null,
   boarding_preference text not null check (boarding_preference in ('Boarding','Day','Either')),
   career_interests text,

@@ -113,6 +113,7 @@ export async function assignStaffToSchool(formData: FormData) {
     p_role: role,
   });
   if (error) redirect(`/dashboard/staff?error=${encodeURIComponent(error.message)}`);
+  await supabase.from("schools").update({ onboarding_status: "registered" }).eq("id", schoolId);
   revalidatePath("/dashboard/staff");
   redirect("/dashboard/staff?success=Staff%20assignment%20saved");
 }
@@ -136,7 +137,7 @@ export async function createSchool(formData: FormData) {
   const supabase = await createClient();
   const { error } = await supabase.from("schools").insert({
     name, county, gender_type: genderType, boarding_type: boardingType,
-    pathways, capacity, is_active: true, verified: false,
+    pathways, capacity, is_active: true, verified: false, onboarding_status: "pending",
   });
   if (error) redirect(`/dashboard/staff?error=${encodeURIComponent(error.message)}`);
   revalidatePath("/dashboard/staff");
@@ -192,4 +193,26 @@ export async function setAdmissionsPeriodStatus(formData: FormData) {
   if (error) redirect(`/dashboard/staff?error=${encodeURIComponent(error.message)}`);
   revalidatePath("/dashboard/staff");
   redirect("/dashboard/staff?success=Admissions%20period%20updated");
+}
+
+const INTAKE_STATUSES = new Set(["pending","verified","needs_correction","rejected"]);
+export async function reviewLearnerIntake(formData: FormData) {
+  const { user } = await requireRole(["school_admin","platform_admin"]);
+  const intakeId = String(formData.get("intakeId") ?? "");
+  const status = String(formData.get("status") ?? "");
+  const note = String(formData.get("note") ?? "").trim();
+  if (!/^[0-9a-f-]{36}$/i.test(intakeId) || !INTAKE_STATUSES.has(status) || note.length > 500) {
+    redirect("/dashboard/staff?error=Invalid%20learner%20review");
+  }
+  const supabase = await createClient();
+  const { error } = await supabase.from("learner_intakes").update({
+    status, school_review_note: note || null, reviewed_by: user.id, reviewed_at: new Date().toISOString(),
+  }).eq("id", intakeId);
+  if (error) redirect(`/dashboard/staff?error=${encodeURIComponent(error.message)}`);
+  await supabase.from("audit_logs").insert({
+    actor_id: user.id, action: "learner_intake_reviewed", entity_type: "learner_intake",
+    entity_id: intakeId, metadata: { status },
+  });
+  revalidatePath("/dashboard/staff");
+  redirect("/dashboard/staff?success=Learner%20registration%20review%20saved");
 }

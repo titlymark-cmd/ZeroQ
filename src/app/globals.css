@@ -28,7 +28,7 @@ footer{border-top:1px solid var(--line);background:#031009}.footerinner{min-heig
 .home-hero{min-height:calc(100vh - 154px)}
 .home-hero .hero-inner{min-height:calc(100vh - 154px);padding-top:40px;padding-bottom:60px}
 .home-hero .hero-copy{max-width:720px}
-.home-hero .hero h1{margin-top:22px}
+.home-hero h1{margin-top:22px}
 .home-hero .lead{max-width:440px;font-size:16px}
 .home-trust{display:flex;align-items:center;gap:9px;margin-top:32px;color:#91ad9a;font-size:11px}
 .home-trust svg{color:#39D353}

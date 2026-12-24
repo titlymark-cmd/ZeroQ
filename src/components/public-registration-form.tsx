@@ -38,8 +38,7 @@ export function PublicRegistrationForm() {
     const supabase = createClient();
     supabase.from("schools").select("id,name,county,onboarding_status,is_active").eq("is_active",true).order("name")
       .then(({data}) => { setSchools((data ?? []) as School[]); setLoadingSchools(false); });
-    return undefined;
-  });
+  }, []);
 
   const change = (key: string, value: string) => setForm(current => ({...current,[key]:value}));
 

@@ -9,7 +9,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
       eyebrow="GET STARTED"
       title="Create your guardian account."
       description="Use your own details. You can add and manage more than one learner from this account."
-      footer={<>Already have an account? <Link href="/login">Sign in</Link></>}
+      footer={<>Already have an account? <Link href="/login">Sign in</Link> · <Link href="/school-onboarding">School staff?</Link></>}
     >
       {params.error && <p role="alert" className="parent-auth-alert">{params.error}</p>}
       <form action={signUp} className="parent-auth-form">

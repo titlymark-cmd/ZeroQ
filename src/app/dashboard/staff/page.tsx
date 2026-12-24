@@ -36,7 +36,7 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
   const { data: learnerIntakes } = profile.role === "platform_admin"
     ? await supabase.from("learner_intakes").select("id,zeroq_id,learner_full_name,date_of_birth,kjsea_reference,junior_school,county,guardian_name,guardian_relationship,guardian_phone,boarding_preference,career_interests,status,school_review_note,selected_school_id,created_at,guardian_consent,guardian_consent_status,guardian_exception_status,guardian_exception_note").order("created_at",{ascending:false}).limit(100)
     : schoolIds.length && profile.role === "school_admin"
-      ? await supabase.from("learner_intakes").select("id,learner_full_name,date_of_birth,kjsea_reference,junior_school,county,guardian_name,guardian_relationship,guardian_phone,boarding_preference,career_interests,status,school_review_note,selected_school_id,created_at").in("selected_school_id",schoolIds).order("created_at",{ascending:false}).limit(100)
+      ? await supabase.from("learner_intakes").select("id,learner_full_name,date_of_birth,kjsea_reference,junior_school,county,guardian_name,guardian_relationship,guardian_phone,boarding_preference,career_interests,status,school_review_note,selected_school_id,created_at,guardian_consent,guardian_consent_status,guardian_exception_status,guardian_exception_note").in("selected_school_id",schoolIds).order("created_at",{ascending:false}).limit(100)
       : { data: [] as any[] };
   const learnerIds = [...new Set((applications ?? []).map(a => a.learner_id))];
   const { data: learners } = learnerIds.length

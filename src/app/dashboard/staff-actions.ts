@@ -205,6 +205,13 @@ export async function reviewLearnerIntake(formData: FormData) {
     redirect("/dashboard/staff?error=Invalid%20learner%20review");
   }
   const supabase = await createClient();
+  if (status === "verified") {
+    const { data: intake, error: intakeError } = await supabase.from("learner_intakes").select("guardian_consent,guardian_exception_status").eq("id", intakeId).single();
+    if (intakeError || !intake) redirect("/dashboard/staff?error=Learner%20registration%20not%20found");
+    if (!intake.guardian_consent && intake.guardian_exception_status !== "approved") {
+      redirect("/dashboard/staff?error=Guardian%20consent%20or%20an%20approved%20school%20exception%20is%20required%20before%20verification");
+    }
+  }
   const { error } = await supabase.from("learner_intakes").update({
     status, school_review_note: note || null, reviewed_by: user.id, reviewed_at: new Date().toISOString(),
   }).eq("id", intakeId);

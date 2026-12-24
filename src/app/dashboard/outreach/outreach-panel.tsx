@@ -8,7 +8,7 @@ const initialMessage = "Dear {{school_name}},\n\nLong admission queues, crowded 
 
 export function SchoolOutreachPanel({ initialContacts, totalCount }: { initialContacts: Contact[]; totalCount: number }) {
   const [contacts, setContacts] = useState(initialContacts);
-  const [count, setCount] = useState(totalCount);
+  const count = totalCount;
   const [vcard, setVcard] = useState("");
   const [message, setMessage] = useState(initialMessage);
   const [authorised, setAuthorised] = useState(false);
@@ -18,7 +18,7 @@ export function SchoolOutreachPanel({ initialContacts, totalCount }: { initialCo
   const eligible = contacts.filter(c => !c.opted_out && c.sms_status !== "accepted");
   const preview = useMemo(() => {
     const sample = contacts.find(c => !c.opted_out);
-    return sample ? message.replace(/{{\\s*school_name\\s*}}/g, sample.school_name) : message.replace(/{{\\s*school_name\\s*}}/g, "[School Name]");
+    return sample ? message.replace(/{{\s*school_name\s*}}/g, sample.school_name) : message.replace(/{{\s*school_name\s*}}/g, "[School Name]");
   }, [contacts, message]);
   const doImport = () => startTransition(async () => {
     setNotice(""); setErrors([]);

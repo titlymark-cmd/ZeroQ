@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { signOut } from "@/app/auth/actions";
+import { AdmissionPassButton } from "@/app/dashboard/pass-button";
 import { addLearner, createDraftApplication, uploadApplicationDocument, submitApplication } from "@/app/dashboard/actions";
 import { requireUser } from "@/lib/supabase/require-user";
 import { createClient } from "@/lib/supabase/server";
@@ -13,7 +14,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   if (profile.role !== "parent") redirect("/dashboard/staff");
 
   const [{ data: learners }, { data: schools }, { data: periods }] = await Promise.all([
-    supabase.from("learners").select("id,first_name,middle_name,last_name,upi_number,county,created_at").order("created_at",{ascending:false}),
+    supabase.from("learners").select("id,first_name,middle_name,last_name,upi_number,county,zeroq_id,created_at").order("created_at",{ascending:false}),
     supabase.from("schools").select("id,name,county").eq("is_active",true).eq("verified",true).order("name"),
     supabase.from("admissions_periods").select("id,name,academic_year").eq("status","open").order("created_at",{ascending:false}),
   ]);
@@ -53,7 +54,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         </section>
         <section className="space-y-5">
           <div className="rounded-2xl border border-white/10 bg-white/[0.035] p-5"><div className="flex items-center justify-between"><h2 className="text-lg font-semibold">Learner profiles</h2><span className="text-xs text-white/45">{learners?.length ?? 0} saved</span></div>
-            {!learners?.length ? <p className="mt-5 text-sm text-white/50">No learners added yet. Add a learner to begin.</p> : <div className="mt-4 divide-y divide-white/10">{learners.map(learner=><div key={learner.id} className="py-3"><b>{learner.first_name} {learner.middle_name ?? ""} {learner.last_name}</b><p className="mt-1 text-xs text-white/45">{learner.upi_number ? `UPI: ${learner.upi_number} · ` : ""}{learner.county ?? "County not added"}</p></div>)}</div>}
+            {!learners?.length ? <p className="mt-5 text-sm text-white/50">No learners added yet. Add a learner to begin.</p> : <div className="mt-4 divide-y divide-white/10">{learners.map(learner=><div key={learner.id} className="py-3"><b>{learner.first_name} {learner.middle_name ?? ""} {learner.last_name}</b><p className="mt-1 text-xs text-white/45">{learner.upi_number ? `UPI: ${learner.upi_number} · ` : ""}{learner.county ?? "County not added"}{learner.zeroq_id ? ` · ${learner.zeroq_id}` : ""}</p></div>)}</div>}
           </div>
           <div className="rounded-2xl border border-white/10 bg-white/[0.035] p-5"><h2 className="text-lg font-semibold">Start an application</h2><p className="mt-1 text-sm text-white/50">Choose a learner, an active admissions period and a participating school.</p>
             {!learners?.length || !schools?.length || !periods?.length ? <p className="mt-4 rounded-xl bg-black/20 p-4 text-sm text-white/50">{!learners?.length ? "Add a learner first." : !schools?.length ? "No participating schools have been published yet." : "There is no open admissions period at the moment."}</p> : <form action={createDraftApplication} className="mt-4 grid gap-3 sm:grid-cols-3"><select required name="learnerId" className="rounded-lg border border-white/10 bg-[#101b16] px-3 py-3 text-sm"><option value="">Select learner</option>{learners.map(l=><option key={l.id} value={l.id}>{l.first_name} {l.last_name}</option>)}</select><select required name="schoolId" className="rounded-lg border border-white/10 bg-[#101b16] px-3 py-3 text-sm"><option value="">Select school</option>{schools.map(s=><option key={s.id} value={s.id}>{s.name}{s.county ? ` · ${s.county}` : ""}</option>)}</select><select required name="periodId" className="rounded-lg border border-white/10 bg-[#101b16] px-3 py-3 text-sm"><option value="">Admissions period</option>{periods.map(p=><option key={p.id} value={p.id}>{p.name} · {p.academic_year}</option>)}</select><button className="rounded-lg bg-emerald-300 px-4 py-3 text-sm font-semibold text-[#07100d] sm:col-span-3">Create draft application</button></form>}
@@ -62,6 +63,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             {!applications?.length ? <p className="mt-4 text-sm text-white/50">No applications yet.</p> : <div className="mt-4 space-y-4">{applications.map(app=>{const learner=learners?.find(l=>l.id===app.learner_id);const docs=(documents??[]).filter(d=>d.application_id===app.id);return <article key={app.id} className="rounded-xl border border-white/10 bg-black/20 p-4"><div className="flex flex-wrap items-start justify-between gap-2"><div><b>{learner?.first_name} {learner?.last_name}</b><p className="mt-1 text-xs text-white/50">{(app.schools as any)?.name ?? "School"} · {(app.admissions_periods as any)?.academic_year ?? "Admissions"}</p></div><span className="rounded-full bg-white/10 px-3 py-1 text-xs capitalize text-emerald-200">{app.status.replace("_"," ")}</span></div><p className="mt-3 text-xs text-white/45">{app.application_number ?? "Draft · Not submitted"} · {docs.length} document(s)</p>
               {app.status==="draft" && <div className="mt-4 grid gap-3 md:grid-cols-2"><form action={uploadApplicationDocument} encType="multipart/form-data" className="space-y-2"><input type="hidden" name="applicationId" value={app.id}/><input required name="documentType" placeholder="Document type e.g. assessment report" className="w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-xs text-white"/><input required type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" className="w-full text-xs text-white/60"/><button className="rounded-lg border border-white/15 px-3 py-2 text-xs hover:border-emerald-300">Upload document</button></form><form action={submitApplication} className="flex items-end"><input type="hidden" name="applicationId" value={app.id}/><button disabled={!docs.length} className="w-full rounded-lg bg-emerald-300 px-3 py-2.5 text-xs font-semibold text-[#07100d] disabled:cursor-not-allowed disabled:opacity-40">Submit application</button></form></div>}
               {docs.length>0 && <ul className="mt-3 space-y-1">{docs.map(d=><li key={d.id} className="text-xs text-white/55">{d.document_type} · {d.status}</li>)}</ul>}
+              {app.status==="accepted" && docs.length>0 && docs.every(d=>d.status==="verified") && <AdmissionPassButton applicationId={app.id} />}
             </article>})}</div>}
           </div>
         </section>

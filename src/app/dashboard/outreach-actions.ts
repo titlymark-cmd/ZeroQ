@@ -11,10 +11,10 @@ function adminDb() {
 }
 
 function normalizePhone(value: string) {
-  const cleaned = value.replace(/[\\s()-]/g, "");
-  if (/^0[17]\\d{8}$/.test(cleaned)) return `+254${cleaned.slice(1)}`;
-  if (/^254[17]\\d{8}$/.test(cleaned)) return `+${cleaned}`;
-  if (/^\\+254[17]\\d{8}$/.test(cleaned)) return cleaned;
+  const cleaned = value.replace(/[\s()-]/g, "");
+  if (/^0[17]\d{8}$/.test(cleaned)) return `+254${cleaned.slice(1)}`;
+  if (/^254[17]\d{8}$/.test(cleaned)) return `+${cleaned}`;
+  if (/^\+254[17]\d{8}$/.test(cleaned)) return cleaned;
   return null;
 }
 
@@ -25,14 +25,14 @@ export async function importSchoolContacts(raw: string) {
   const rows: { school_name: string; phone: string; category: string; verification_status: string }[] = [];
   let invalid = 0;
   for (const block of blocks) {
-    const nameLine = block.match(/^\\s*FN(?:;[^:]*)?:(.*)$/im)?.[1]?.trim();
-    const phoneLine = block.match(/^\\s*TEL(?:;[^:]*)?:(.*)$/im)?.[1]?.trim();
+    const nameLine = block.match(/^\s*FN(?:;[^:]*)?:(.*)$/im)?.[1]?.trim();
+    const phoneLine = block.match(/^\s*TEL(?:;[^:]*)?:(.*)$/im)?.[1]?.trim();
     if (!nameLine || !phoneLine) { invalid++; continue; }
-    const schoolName = nameLine.replace(/\\\\,/g, ",").replace(/\\\\;/g, ";").replace(/\\\\n/gi, " ").replace(/\\s+/g, " ").trim();
+    const schoolName = nameLine.replace(/\\,/g, ",").replace(/\\;/g, ";").replace(/\\n/gi, " ").replace(/\s+/g, " ").trim();
     const phone = normalizePhone(phoneLine);
     if (!phone || schoolName.length < 2 || schoolName.length > 180) { invalid++; continue; }
-    const category = /\\bC1\\b/i.test(schoolName) ? "C1 National" : /\\bC2\\b/i.test(schoolName) ? "C2 Extra County" : "Unclassified";
-    const cleanName = schoolName.replace(/\\s+C[12]\\s+(National|Extra County).*$/i, "").trim();
+    const category = /\bC1\b/i.test(schoolName) ? "C1 National" : /\bC2\b/i.test(schoolName) ? "C2 Extra County" : "Unclassified";
+    const cleanName = schoolName.replace(/\s+C[12]\s+(National|Extra County).*$/i, "").trim();
     rows.push({ school_name: cleanName, phone, category, verification_status: "pending" });
   }
   if (!rows.length) return { ok: false, message: "No valid vCards found. Each contact needs FN and TEL fields." };
@@ -69,7 +69,7 @@ export async function sendSchoolOutreach(messageTemplate: string, confirmed: boo
   let failed = 0;
   const errors: string[] = [];
   for (const contact of contacts) {
-    const message = template.replace(/{{\\s*school_name\\s*}}/g, contact.school_name);
+    const message = template.replace(/{{\s*school_name\s*}}/g, contact.school_name);
     try {
       const response = await fetch("https://api.mobilesasa.com/v1/send/message", {
         method: "POST",

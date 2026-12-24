@@ -1,20 +1,113 @@
 "use client";
+
 import { useState } from "react";
-import { ArrowRight, ArrowUpRight, BadgeCheck, BookOpen, Check, ChevronRight, ClipboardCheck, Clock3, GraduationCap, LockKeyhole, Menu, ScanLine, ShieldCheck, Sparkles, Users, X } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, ArrowUpRight, CheckCircle2, ChevronRight, GraduationCap, Menu, Search, ShieldCheck, Sparkles, X } from "lucide-react";
+
+type Tab = "home" | "track" | "register";
 
 export default function Home() {
- const [modal,setModal] = useState<"apply"|"track"|null>(null);
- const [menu,setMenu] = useState(false);
- const ModalIcon = modal === "apply" ? ClipboardCheck : ShieldCheck;
- return <main>
-  <nav className="nav wrap"><a className="brand" href="#"><span className="brandmark"><GraduationCap size={23}/></span><span>zero<span className="green">q</span><small>ADMISSIONS, MADE CLEAR.</small></span></a><div className={"navlinks "+(menu?"show":"")}><a href="#how">How it works</a><a href="#schools">For schools</a><a href="#security">Security</a></div><div className="navright"><button className="navlogin" onClick={()=>setModal("track")}>Track application</button><button className="navcta" onClick={()=>setModal("apply")}>Get started <ArrowUpRight size={16}/></button><button className="menubtn" onClick={()=>setMenu(!menu)} aria-label="Toggle menu">{menu?<X/>:<Menu/>}</button></div></nav>
-  <section className="hero wrap"><div className="hero-copy"><div className="eyebrow"><span className="pulse"/> SENIOR SCHOOL ADMISSIONS, REIMAGINED</div><h1>Your next chapter<br/>starts <em>here.</em></h1><p className="lead">A simpler, more transparent way to navigate senior school admissions. Apply with confidence. Track every step. Know what comes next.</p><div className="hero-actions"><button className="primary" onClick={()=>setModal("apply")}>Start your application <ArrowRight size={18}/></button><button className="textbtn" onClick={()=>document.getElementById("how")?.scrollIntoView({behavior:"smooth"})}>Explore how it works <ChevronRight size={17}/></button></div><div className="trustline"><div className="avatars"><span>G</span><span>S</span><span>A</span></div><p><b>Clear. Guided. Secure.</b><br/>Built around the learner journey.</p></div></div>
-  <div className="hero-visual"><div className="orb orb1"/><div className="orb orb2"/><div className="appcard"><div className="apphead"><div><span className="tinylabel">LEARNER PORTAL</span><h3>Application overview</h3></div><span className="status"><i/> In progress</span></div><div className="profile"><div className="profileicon"><GraduationCap/></div><div><b>Your admission journey</b><small>One step at a time. You're on track.</small></div></div><div className="progressrow"><span>Application progress</span><b>65%</b></div><div className="progress"><i/></div><div className="steps"><div className="step done"><span><Check size={14}/></span><div><b>Personal details</b><small>Completed</small></div><BadgeCheck size={17}/></div><div className="step done"><span><Check size={14}/></span><div><b>School preferences</b><small>Completed</small></div><BadgeCheck size={17}/></div><div className="step active"><span>3</span><div><b>Document verification</b><small>In review</small></div><Clock3 size={17}/></div><div className="step"><span>4</span><div><b>Admission decision</b><small>Coming up next</small></div></div></div><div className="cardfoot"><LockKeyhole size={14}/> Your information stays protected</div></div><div className="floatbadge verify"><span><ShieldCheck size={17}/></span><div><b>Verified securely</b><small>Documents protected</small></div></div><div className="floatbadge slot"><span><ScanLine size={17}/></span><div><b>Less waiting</b><small>Organised admission flow</small></div></div></div></section>
-  <section className="stats wrap"><div><b>01</b><span>One guided application</span></div><div><b>02</b><span>Clear progress updates</span></div><div><b>03</b><span>Secure document handling</span></div><div><b>04</b><span>Better school coordination</span></div></section>
-  <section className="section wrap" id="how"><div className="sectionintro"><div className="eyebrow">A CLEARER WAY FORWARD</div><h2>From application<br/>to <em>admission.</em></h2><p>Every step has a place. No guesswork, no unnecessary back-and-forth.</p></div><div className="featuregrid"><article className="feature"><span className="featureicon"><ClipboardCheck/></span><small>01 / APPLY</small><h3>One guided application</h3><p>Submit learner details and school preferences through a clear, structured process.</p><a onClick={()=>setModal("apply")}>Start here <ArrowUpRight size={15}/></a></article><article className="feature"><span className="featureicon"><ScanLine/></span><small>02 / VERIFY</small><h3>Documents, organised</h3><p>Keep required information together and make verification easier to follow.</p><a href="#security">How we protect data <ArrowUpRight size={15}/></a></article><article className="feature"><span className="featureicon"><Clock3/></span><small>03 / TRACK</small><h3>Know where you stand</h3><p>Follow your application progress and understand what needs attention next.</p><a onClick={()=>setModal("track")}>Track progress <ArrowUpRight size={15}/></a></article></div></section>
-  <section className="schoolband" id="schools"><div className="wrap schoolinner"><div><div className="eyebrow">FOR SCHOOLS & ADMISSIONS TEAMS</div><h2>Less admin friction.<br/><em>More room to focus.</em></h2><p>A coordinated view of applications, learner records and admission workflows—designed to help teams stay organised.</p></div><div className="schoolpoints"><div><Users/><span><b>One organised view</b><small>Keep applications easy to follow.</small></span></div><div><BookOpen/><span><b>Clearer workflows</b><small>Support consistent review steps.</small></span></div><div><Sparkles/><span><b>Thoughtful by design</b><small>Built for a better learner experience.</small></span></div></div></div></section>
-  <section className="security wrap" id="security"><div className="securityicon"><ShieldCheck size={34}/></div><div><div className="eyebrow">PRIVACY IS NOT AN AFTERTHOUGHT</div><h2>Your information deserves<br/><em>careful handling.</em></h2><p>ZeroQ is being designed around responsible access, clear verification steps and careful handling of learner information.</p></div><div className="securitytag"><LockKeyhole size={17}/> Security-first approach</div></section>
-  <footer><div className="wrap footerinner"><a className="brand" href="#"><span className="brandmark"><GraduationCap size={23}/></span><span>zero<span className="green">q</span><small>ADMISSIONS, MADE CLEAR.</small></span></a><p>Making the next step feel simpler.</p><span>© 2026 ZeroQ</span></div></footer>
-  {modal && <div className="overlay" onClick={()=>setModal(null)}><div className="modal" onClick={e=>e.stopPropagation()}><button className="close" onClick={()=>setModal(null)}><X/></button><div className="modalicon"><ModalIcon/></div><div className="eyebrow">ZEROQ LEARNER PORTAL</div><h2>{modal==="apply"?"Applications are coming soon.":"Application tracking"}</h2><p>{modal==="apply"?"We're preparing the learner application journey. The preview currently demonstrates the interface; application submission is not connected yet.":"Application tracking will be available once the admissions service is connected. This preview does not contain live application records."}</p><button className="primary full" onClick={()=>setModal(null)}>Got it <Check size={17}/></button><small className="modalnote">Preview environment · No learner data is collected</small></div></div>}
- </main>;
+  const [tab, setTab] = useState<Tab>("home");
+  const [mobileMenu, setMobileMenu] = useState(false);
+  const [applicationId, setApplicationId] = useState("");
+  const tabs: { id: Tab; label: string }[] = [
+    { id: "home", label: "Home" }, { id: "track", label: "Track" }, { id: "register", label: "Register" },
+  ];
+
+  return (
+    <main className="zeroq-shell">
+      <header className="topbar">
+        <Link className="brand" href="/" onClick={() => setTab("home")} aria-label="ZeroQ home">
+          <span className="brand-symbol"><GraduationCap size={24} strokeWidth={1.8} /></span>
+          <span className="brand-word">Zero<span>Q</span><small>ADMISSIONS, MADE CLEAR</small></span>
+        </Link>
+        <nav className={"tab-nav " + (mobileMenu ? "is-open" : "")} aria-label="Main navigation">
+          <span className={"tab-indicator tab-" + tab} aria-hidden="true" />
+          {tabs.map((item) => (
+            <button key={item.id} className={"tab-link " + (tab === item.id ? "active" : "")}
+              onClick={() => { setTab(item.id); setMobileMenu(false); }}
+              aria-current={tab === item.id ? "page" : undefined}>{item.label}</button>
+          ))}
+        </nav>
+        <div className="top-actions">
+          <Link className="staff-link" href="/login">School portal <ArrowUpRight size={15} /></Link>
+          <button className="mobile-toggle" onClick={() => setMobileMenu(!mobileMenu)} aria-label="Toggle navigation">
+            {mobileMenu ? <X size={20} /> : <Menu size={20} />}
+          </button>
+        </div>
+      </header>
+
+      <div className="tab-content" key={tab}>
+        {tab === "home" && <>
+          <section className="hero-section">
+            <div className="hero-copy">
+              <div className="eyebrow"><span className="eyebrow-dot" /> SENIOR SCHOOL ADMISSIONS</div>
+              <h1>Your next chapter.<br /><em>Without the queues.</em></h1>
+              <p className="hero-description">A clearer way to apply, follow your admission and prepare for the next step.</p>
+              <div className="hero-buttons">
+                <button className="button-primary" onClick={() => setTab("register")}>Create learner passport <ArrowRight size={17} /></button>
+                <button className="button-quiet" onClick={() => setTab("track")}>Track an application <ChevronRight size={17} /></button>
+              </div>
+              <div className="hero-assurance"><ShieldCheck size={17} /><span>Simple. Guided. Secure.</span></div>
+            </div>
+            <div className="hero-art" role="img" aria-label="Learners and families preparing for school admission">
+              <div className="hero-art-image" /><div className="hero-art-shade" />
+              <div className="hero-art-caption"><span>THE NEXT STEP, MADE SIMPLE</span><b>One journey. Clear steps.</b></div>
+              <div className="hero-stamp"><GraduationCap size={22} /><span>ZEROQ</span></div>
+            </div>
+          </section>
+          <div className="moving-strip" aria-label="ZeroQ services"><div className="moving-track">
+            {[0, 1].map((i) => <div className="moving-group" key={i}>
+              <span>CREATE A LEARNER PASSPORT</span><i /><span>EXPLORE SCHOOLS</span><i />
+              <span>TRACK YOUR APPLICATION</span><i /><span>PREPARE FOR ADMISSION</span><i />
+            </div>)}
+          </div></div>
+          <section className="home-details">
+            <div className="details-heading"><div className="eyebrow">A BETTER ADMISSION EXPERIENCE</div>
+              <h2>Everything in <em>one place.</em></h2><p>Less paperwork. Clearer updates. A smoother start.</p></div>
+            <div className="benefit-grid">
+              <article><span className="benefit-icon"><CheckCircle2 /></span><b>Apply once</b><p>Keep learner details and school choices together.</p></article>
+              <article><span className="benefit-icon"><Search /></span><b>Find a school</b><p>Explore schools and review useful information.</p></article>
+              <article><span className="benefit-icon"><ShieldCheck /></span><b>Stay informed</b><p>Follow each step from one simple place.</p></article>
+            </div>
+          </section>
+        </>}
+
+        {tab === "track" && <section className="form-screen">
+          <div className="form-intro"><div className="eyebrow">YOUR ADMISSION JOURNEY</div>
+            <h1>Know where<br /><em>you stand.</em></h1>
+            <p>Enter your ZeroQ ID to continue tracking your application.</p>
+            <div className="form-trust"><ShieldCheck size={17} /> Your details stay protected.</div></div>
+          <div className="form-card"><span className="form-step">APPLICATION TRACKING</span>
+            <h2>Track your application</h2><p>Use the ID on your learner passport.</p>
+            <label htmlFor="application-id">ZeroQ ID</label>
+            <input id="application-id" value={applicationId} onChange={(e) => setApplicationId(e.target.value.toUpperCase())} placeholder="e.g. ZQ-2027-1234" />
+            <Link className="button-primary full-button" href={applicationId.trim() ? "/login?application=" + encodeURIComponent(applicationId.trim()) : "/login"}>Continue <ArrowRight size={17} /></Link>
+            <small>Need help? Contact your school administrator.</small></div>
+        </section>}
+
+        {tab === "register" && <section className="form-screen">
+          <div className="form-intro"><div className="eyebrow">START HERE</div>
+            <h1>One small step.<br /><em>A new beginning.</em></h1>
+            <p>Create a learner passport to begin your admission journey.</p>
+            <div className="form-trust"><Sparkles size={17} /> A guided process, step by step.</div></div>
+          <div className="form-card register-card"><span className="form-step">LEARNER PASSPORT</span>
+            <h2>Ready to begin?</h2><p>Set up your account to create and manage a learner passport.</p>
+            <div className="register-points"><div><CheckCircle2 size={17} /><span>Learner details in one place</span></div>
+              <div><CheckCircle2 size={17} /><span>School preferences made clear</span></div>
+              <div><CheckCircle2 size={17} /><span>Application progress you can follow</span></div></div>
+            <Link className="button-primary full-button" href="/register">Create learner passport <ArrowRight size={17} /></Link>
+            <div className="existing-account">Already registered? <Link href="/login">Sign in</Link></div></div>
+        </section>}
+      </div>
+
+      <footer className="site-footer">
+        <Link className="brand footer-brand" href="/" onClick={() => setTab("home")}>
+          <span className="brand-symbol"><GraduationCap size={21} /></span>
+          <span className="brand-word">Zero<span>Q</span><small>ADMISSIONS, MADE CLEAR</small></span>
+        </Link>
+        <span>Designed for a smoother admission journey.</span><small>© 2026 ZeroQ · Powered by ElimuNova</small>
+      </footer>
+    </main>
+  );
 }

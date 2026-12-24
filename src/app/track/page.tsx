@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
 type TrackingRecord = {

@@ -31,6 +31,30 @@ create index if not exists guardian_consent_records_intake_idx
 alter table public.guardian_consent_records enable row level security;
 revoke all on public.guardian_consent_records from anon, authenticated;
 
+grant select on public.guardian_consent_records to authenticated;
+create policy "School admins and platform admins read guardian consent records"
+on public.guardian_consent_records for select to authenticated
+using (
+  exists (
+    select 1 from public.learner_intakes li
+    where li.id = guardian_consent_records.intake_id
+      and (
+        exists (
+          select 1 from public.school_staff ss
+          where ss.user_id = (select auth.uid())
+            and ss.active = true
+            and ss.role = 'school_admin'::public.app_role
+            and ss.school_id = li.selected_school_id
+        )
+        or exists (
+          select 1 from public.profiles p
+          where p.id = (select auth.uid())
+            and p.role = 'platform_admin'::public.app_role
+        )
+      )
+  )
+);
+
 create or replace function public.zeroq_register_learner(
   p_full_name text,p_date_of_birth date,p_kjsea_reference text,p_junior_school text,p_county text,
   p_guardian_name text,p_guardian_relationship text,p_guardian_phone text,p_selected_school_id uuid,

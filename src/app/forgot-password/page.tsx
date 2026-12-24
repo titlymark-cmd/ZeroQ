@@ -8,7 +8,7 @@ export default async function ForgotPasswordPage({ searchParams }: { searchParam
     <ParentAuthShell
       eyebrow="ACCOUNT RECOVERY"
       title="Reset your password."
-      description="Enter the email address linked to your guardian account. We’ll send a secure reset link if an account exists."
+      description="Enter the email address linked to your ZeroQ account. We’ll send a secure reset link if an account exists."
       footer={<>Remembered your password? <Link href="/login">Back to sign in</Link></>}
     >
       {params.sent && <p role="status" className="parent-auth-success">If that account exists, a reset link has been sent.</p>}

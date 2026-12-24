@@ -173,3 +173,181 @@ button,a,input{font:inherit}button,a{ -webkit-tap-highlight-color:transparent}bu
 .parent-portal button.bg-emerald-300{background:linear-gradient(135deg,#b9f3c1,#39d353)!important;color:#06200e!important}
 .parent-portal footer{border-color:var(--line)!important;color:#829989!important}
 @media(max-width:640px){.parent-portal{padding:18px 14px!important}.parent-portal .portal-intro{padding-top:28px;padding-bottom:20px}.parent-portal .portal-panel{padding:16px!important}.parent-portal .portal-header{gap:12px}.parent-portal .portal-header>div{gap:8px}}
+
+
+/* Public ZeroQ refresh: bolder type, cinematic hero and school discovery */
+.zeroq-shell{background:#04130d}
+.topbar{width:min(1280px,calc(100% - 56px));height:88px}
+.tab-nav{gap:4px}
+.tab-link{min-width:78px;padding:0 18px;font-size:15px;font-weight:800;letter-spacing:-.15px}
+.tab-indicator{width:calc((100% - 8px - 9px)/4)}
+.tab-indicator.tab-track{transform:translateX(calc(100% + 4px))}
+.tab-indicator.tab-register{transform:translateX(calc(200% + 8px))}
+.tab-indicator.tab-schools{transform:translateX(calc(300% + 12px))}
+.hero-section{position:relative;isolation:isolate;width:100%;min-height:650px;padding:105px max(7vw,28px) 120px;display:flex;align-items:center;overflow:hidden}
+.hero-background{position:absolute;z-index:-2;inset:-4% 0;background-image:url('/images/admissions-queue.jpg');background-size:cover;background-position:center 42%;transform:scale(1.015);will-change:transform}
+.hero-overlay{position:absolute;z-index:-1;inset:0;background:linear-gradient(90deg,rgba(2,14,8,.94) 0%,rgba(2,14,8,.78) 38%,rgba(2,14,8,.28) 76%,rgba(2,14,8,.52) 100%),linear-gradient(0deg,#04130d 0%,rgba(4,19,13,.05) 42%,rgba(4,19,13,.35) 100%)}
+@keyframes hero-zoom{from{transform:scale(1.015)}to{transform:scale(1.22)}}
+@supports (animation-timeline: scroll()){
+ .hero-background{animation:hero-zoom linear both;animation-timeline:scroll(root block);animation-range:0px 720px}
+}
+.hero-copy{width:min(760px,78vw);padding:0 0 0 max(1vw,0px)}
+.hero-copy h1{font-size:clamp(54px,7.2vw,88px);line-height:1.03;letter-spacing:-4.5px;margin:25px 0 20px;text-shadow:0 3px 30px #0008}
+.hero-copy h1 em{color:#8ff39e}
+.hero-description{max-width:550px;color:#f0f8f1;font-size:20px;line-height:1.55;font-weight:700;text-shadow:0 2px 14px #0009}
+.hero-buttons{margin-top:34px;gap:18px}
+.button-primary{padding:16px 22px;font-size:15px;font-weight:900;border-radius:12px}
+.button-quiet{font-size:15px;font-weight:800;color:#f1fff3}
+.hero-assurance{margin-top:32px;font-size:14px;font-weight:800;color:#e0f1e3}
+.hero-glass-note{position:absolute;right:max(7vw,28px);bottom:72px;display:flex;align-items:center;gap:13px;padding:15px 19px;border:1px solid #d9ffe04d;border-radius:16px;background:linear-gradient(135deg,#071b11c9,#07140fc7);backdrop-filter:blur(18px);box-shadow:0 18px 55px #0008,inset 0 1px #fff2}
+.hero-note-icon{width:43px;height:43px;display:grid;place-items:center;border-radius:12px;background:#39d35320;color:#8ff39e}
+.hero-glass-note>div{display:grid;gap:5px}.hero-glass-note small{font-size:9px;letter-spacing:1.3px;font-weight:900;color:#9beaa8}.hero-glass-note b{font:800 15px 'Plus Jakarta Sans'}
+.hero-note-check{color:#79e98d}
+.brand-glass-card{position:relative;z-index:4;width:min(450px,calc(100% - 36px));min-height:104px;margin:-48px auto 0;padding:17px 22px;display:flex;align-items:center;gap:14px;border:1px solid #b9f3c155;border-radius:20px;background:linear-gradient(135deg,rgba(17,49,29,.92),rgba(4,20,12,.88));backdrop-filter:blur(22px);box-shadow:0 22px 65px #0009,inset 0 1px #ffffff20;overflow:hidden}
+.brand-glass-mark{width:54px;height:54px;display:grid;place-items:center;border-radius:15px;border:1px solid #6be27b55;background:linear-gradient(145deg,#39d35325,#39d35308);flex:none}
+.brand-glass-mark img{width:44px;height:40px;object-fit:contain}
+.brand-glass-word{display:grid;gap:4px;flex:none}
+.brand-glass-word b{font:900 29px/.95 'Plus Jakarta Sans';letter-spacing:-1.8px}.brand-glass-word b span{color:#39d353}
+.brand-glass-word small{font-size:8px;letter-spacing:1.2px;color:#a6c9ad;font-weight:900}
+.brand-glass-divider{height:45px;width:1px;background:#c6e9cb38;margin:0 6px}
+.brand-glass-card>p{font-size:12px;line-height:1.45;color:#c5d9c9;margin:0;position:relative;z-index:1}.brand-glass-card>p strong{color:#9cf2a8;font-size:14px}
+.brand-glass-orbit{position:absolute;width:170px;height:170px;border:1px solid #39d35325;border-radius:50%;right:-55px;top:-90px;box-shadow:0 0 0 15px #39d35308,0 0 0 31px #39d35306}
+.moving-strip{position:relative;z-index:2;margin-top:-18px;padding-top:20px;height:69px;background:linear-gradient(90deg,#071b11,#0b2818,#071b11);border-color:#39d35344}
+.moving-group{gap:40px}.moving-group span{font-size:12px;font-weight:900;letter-spacing:1.8px;color:#d3f1d8}
+.moving-logo-strip{width:190px;height:28px}
+.home-details{padding-top:90px}
+.details-heading h2{font-size:clamp(32px,4vw,46px);font-weight:900}
+.details-heading>p{font-size:16px;font-weight:700}
+.benefit-grid article{padding:26px;min-height:170px}
+.benefit-grid b{font-size:17px;font-weight:900}
+.benefit-grid p{font-size:15px;line-height:1.6;font-weight:600}
+.benefit-icon{width:43px;height:43px}.benefit-icon svg{width:22px;height:22px}
+.reporting-feature h3{font-size:25px}.reporting-feature p{font-size:15px;font-weight:600}
+.form-screen{width:min(1120px,calc(100% - 56px));gap:70px}
+.form-intro h1{font-size:clamp(50px,5.5vw,68px);font-weight:900}
+.form-intro>p{font-size:18px;font-weight:700;line-height:1.6}
+.form-trust{font-size:14px;font-weight:800}
+.form-card{padding:34px}
+.form-card h2{font-size:27px;font-weight:900}
+.form-card label{font-size:14px;font-weight:900}
+.form-card input{height:52px;font-size:16px;font-weight:700}
+.form-card>small{font-size:12px}
+.site-footer>span,.site-footer>small{font-size:12px;font-weight:700}
+
+/* Learner registration */
+.public-register-layout{width:min(1120px,calc(100% - 56px));margin:0 auto;padding:72px 0 90px;display:grid;grid-template-columns:.78fr 1.22fr;gap:68px;align-items:start}
+.public-register-intro{position:sticky;top:35px;padding-top:28px}
+.public-register-intro h2,.schools-heading h2{font:900 clamp(38px,4.5vw,58px)/1.08 'Plus Jakarta Sans';letter-spacing:-2.8px;margin:18px 0 14px}
+.public-register-intro h2 em,.schools-heading h2 em{font-style:normal;color:#39d353}
+.public-register-intro>p,.schools-heading p{font-size:17px;line-height:1.65;font-weight:700;color:#b9cbbd}
+.register-note{display:flex;gap:11px;align-items:center;margin-top:30px;padding:15px;border:1px solid #39d35333;border-radius:13px;background:#39d3530c;color:#b9e9c0;font-size:13px;font-weight:800}
+.register-note svg{flex:none;color:#39d353}
+.public-register-card{display:grid;gap:17px;padding:30px;border:1px solid #c0e9c52b;border-radius:22px;background:linear-gradient(145deg,#10291b,#07170f);box-shadow:0 24px 70px #0006}
+.form-section-heading{display:flex;align-items:center;gap:12px;padding-bottom:8px;border-bottom:1px solid #d7f0dc18;margin-top:6px}
+.form-section-heading span{width:29px;height:29px;display:grid;place-items:center;border-radius:9px;background:#39d35320;color:#8ff39e;font-size:12px;font-weight:900}
+.form-section-heading b{font:900 17px 'Plus Jakarta Sans'}
+.public-register-card label{display:grid;gap:8px;color:#dcebe0;font-size:14px;font-weight:900}
+.public-register-card input:not([type=checkbox]),.public-register-card select{width:100%;height:51px;padding:0 14px;border:1px solid #c4e6cb2b;border-radius:10px;background:#06170e;color:#f1f8f2;font-size:15px;font-weight:700;outline:none}
+.public-register-card input:focus,.public-register-card select:focus{border-color:#39d353;box-shadow:0 0 0 3px #39d35318}
+.public-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.public-consent{display:flex!important;align-items:flex-start;gap:11px;font-size:12px!important;line-height:1.5;font-weight:700!important;color:#afc4b4!important}
+.public-consent input{width:18px;height:18px;accent-color:#39d353;flex:none;margin-top:1px}
+.form-hint{font-size:12px;color:#91a998;font-weight:700;margin:0}
+.public-form-error,.public-form-success{padding:12px 14px;border-radius:10px;font-size:13px;font-weight:800;margin:0}
+.public-form-error{background:#7f1d1d35;color:#fecaca}.public-form-success{background:#39d35318;color:#b9f3c1}
+.button-primary:disabled{opacity:.65;cursor:wait}
+.spin{animation:spin .9s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.track-error{color:#fecaca;font-size:13px;font-weight:800}
+.track-result{display:grid;gap:6px;margin-top:12px;padding:13px;border:1px solid #39d35333;border-radius:11px;background:#39d3530d}
+.track-result span{text-transform:capitalize;color:#a5f3b0;font-weight:900}.track-result small{color:#a4b9a8}
+
+/* School directory and registration status */
+.schools-directory{width:min(1200px,calc(100% - 56px));margin:0 auto;padding:70px 0 90px}
+.schools-heading{display:flex;align-items:end;justify-content:space-between;gap:24px;margin-bottom:28px}
+.schools-heading h2{margin:15px 0 8px}
+.schools-heading p{margin:0}
+.schools-count{display:grid;justify-items:end;font:900 35px 'Plus Jakarta Sans';color:#8ff39e}.schools-count small{font:800 11px 'Nunito Sans';color:#93aa99}
+.school-filters{display:grid;grid-template-columns:1.5fr repeat(5,1fr);gap:10px;padding:15px;border:1px solid #c0e9c526;border-radius:17px;background:linear-gradient(145deg,#10291b,#07170f)}
+.school-filters select,.school-search{min-width:0;height:48px;padding:0 12px;border:1px solid #c4e6cb2b;border-radius:10px;background:#06170e;color:#e8f5ea;font-size:13px;font-weight:800}
+.school-search{display:flex;align-items:center;gap:9px;color:#91e99f}
+.school-search input{width:100%;min-width:0;border:0!important;outline:0;background:transparent!important;color:#eff8f0;font-size:14px;font-weight:700}
+.school-search input::placeholder{color:#718879}
+.schools-results-line{display:flex;justify-content:space-between;align-items:center;margin:17px 2px;color:#a5b9aa;font-size:13px;font-weight:800}
+.schools-results-line>span{display:flex;align-items:center;gap:8px}
+.schools-results-line button{border:0;background:none;color:#8ff39e;font-size:13px;font-weight:900}
+.schools-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.school-card{padding:19px;border:1px solid #c0e9c526;border-radius:16px;background:linear-gradient(145deg,#10291b,#07170f);box-shadow:0 12px 35px #0003}
+.school-card-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.school-monogram{width:42px;height:42px;display:grid;place-items:center;border-radius:12px;background:#39d35319;border:1px solid #39d35333;color:#a5f3b0;font:900 13px 'Plus Jakarta Sans'}
+.school-status{padding:6px 9px;border-radius:999px;font-size:10px;font-weight:900;white-space:nowrap}
+.status-registered{background:#39d35320;color:#9af0a6;border:1px solid #39d35340}
+.status-pending{background:#d6a84a18;color:#f1d28a;border:1px solid #d6a84a40}
+.status-not_registered{background:#ffffff0b;color:#b4c2b8;border:1px solid #ffffff20}
+.school-card h3{font:900 17px 'Plus Jakarta Sans';margin:16px 0 7px}
+.school-card>p{font-size:13px;line-height:1.5;font-weight:700;color:#a9bdad;margin:0;min-height:39px}
+.school-card-bottom{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-top:16px;padding-top:12px;border-top:1px solid #ffffff13}
+.school-card-bottom span{font-size:11px;font-weight:900;color:#a5efaf}.school-card-bottom small{font-size:10px;color:#91a498;font-weight:700}
+.schools-empty{padding:35px;text-align:center;border:1px dashed #ffffff30;border-radius:15px;color:#aabeb0;font-weight:800}
+.directory-note{margin:19px 0 0;color:#839a89;font-size:12px;font-weight:700;line-height:1.6}
+
+@media(max-width:1000px){
+ .school-filters{grid-template-columns:repeat(3,1fr)}.school-search{grid-column:span 3}.schools-grid{grid-template-columns:repeat(2,1fr)}
+ .hero-glass-note{right:28px;bottom:42px}
+}
+@media(max-width:700px){
+ .topbar{width:calc(100% - 24px);height:74px;grid-template-columns:auto 1fr;gap:10px}
+ .brand{gap:7px}.brand-symbol{width:34px;height:34px}.brand-symbol img{width:29px;height:27px}.brand-word{font-size:18px}.brand-word small{font-size:5.5px;letter-spacing:1px}
+ .tab-nav{justify-self:end;height:40px;gap:1px;padding:3px}
+ .tab-link{min-width:0;height:32px;padding:0 10px;font-size:12px}
+ .tab-indicator{top:3px;left:3px;height:32px;width:calc((100% - 6px - 3px)/4)}
+ .tab-indicator.tab-track{transform:translateX(calc(100% + 1px))}
+ .tab-indicator.tab-register{transform:translateX(calc(200% + 2px))}
+ .tab-indicator.tab-schools{transform:translateX(calc(300% + 3px))}
+ .staff-link{display:none}
+ .hero-section{min-height:680px;padding:85px 24px 135px;align-items:center}
+ .hero-background{background-position:58% center}
+ .hero-overlay{background:linear-gradient(90deg,rgba(2,14,8,.91),rgba(2,14,8,.63) 68%,rgba(2,14,8,.4)),linear-gradient(0deg,#04130d 0%,transparent 48%,rgba(4,19,13,.2))}
+ .hero-copy{width:100%;padding:0}
+ .hero-copy h1{font-size:clamp(45px,11vw,66px);letter-spacing:-2.8px;margin:20px 0 16px}
+ .hero-description{font-size:17px;line-height:1.5;max-width:420px}
+ .hero-buttons{display:grid;grid-template-columns:1fr;align-items:stretch;gap:7px;margin-top:25px;max-width:330px}
+ .hero-buttons .button-primary{width:100%;min-height:52px;font-size:14px}
+ .hero-buttons .button-quiet{justify-content:center}
+ .hero-assurance{font-size:12px;margin-top:20px}
+ .hero-glass-note{left:24px;right:auto;bottom:55px;padding:11px 13px;gap:10px}
+ .hero-note-icon{width:37px;height:37px}.hero-glass-note b{font-size:13px}
+ .brand-glass-card{margin:-42px auto 0;min-height:88px;padding:13px 15px;gap:10px;border-radius:16px}
+ .brand-glass-mark{width:44px;height:44px}.brand-glass-mark img{width:36px;height:34px}
+ .brand-glass-word b{font-size:24px}.brand-glass-word small{font-size:6.5px}
+ .brand-glass-divider{height:38px;margin:0 2px}.brand-glass-card>p{font-size:10px}.brand-glass-card>p strong{font-size:11px}
+ .moving-strip{height:58px;margin-top:-15px;padding-top:17px}.moving-group{gap:23px}.moving-group span{font-size:10px;letter-spacing:1.1px}
+ .moving-logo-strip{width:140px;height:21px}
+ .home-details{width:calc(100% - 36px);padding:55px 0 62px}
+ .details-heading h2{font-size:30px}.details-heading>p{font-size:14px}
+ .benefit-grid{grid-template-columns:1fr;gap:10px;margin-top:23px}
+ .benefit-grid article{min-height:0;padding:17px;display:grid;grid-template-columns:42px 1fr;column-gap:12px;align-items:center}
+ .benefit-icon{grid-row:span 2;margin:0}.benefit-grid b{font-size:15px}.benefit-grid p{font-size:13px;margin-top:3px}
+ .reporting-feature{grid-template-columns:1fr;gap:15px;margin-top:18px;padding:12px}.reporting-feature img{height:165px}.reporting-feature h3{font-size:20px}.reporting-feature p{font-size:13px}
+ .form-screen{width:calc(100% - 36px);padding:55px 0;grid-template-columns:1fr;gap:23px}
+ .form-intro h1{font-size:49px}.form-intro>p{font-size:15px}.form-card{padding:23px}.form-card h2{font-size:23px}
+ .public-register-layout{width:calc(100% - 36px);padding:50px 0 65px;grid-template-columns:1fr;gap:20px}
+ .public-register-intro{position:static;padding-top:0}.public-register-intro h2,.schools-heading h2{font-size:38px;letter-spacing:-1.8px;margin:13px 0 8px}
+ .public-register-intro>p,.schools-heading p{font-size:14px}
+ .register-note{margin-top:15px;font-size:12px}
+ .public-register-card{padding:19px;gap:14px;border-radius:17px}
+ .form-section-heading b{font-size:15px}
+ .public-register-card label{font-size:13px}
+ .public-form-grid{grid-template-columns:1fr;gap:13px}
+ .public-register-card input:not([type=checkbox]),.public-register-card select{height:48px;font-size:14px}
+ .schools-directory{width:calc(100% - 36px);padding:50px 0 65px}
+ .schools-heading{align-items:start}.schools-count{font-size:27px}.schools-count small{font-size:9px}
+ .school-filters{grid-template-columns:1fr 1fr;padding:11px;gap:8px}.school-search{grid-column:span 2}
+ .school-filters select,.school-search{height:45px;font-size:11px;padding:0 9px}
+ .school-search input{font-size:12px}
+ .schools-grid{grid-template-columns:1fr;gap:10px}
+ .school-card{padding:16px}.school-card h3{font-size:16px}
+ .schools-results-line{font-size:11px}.schools-results-line button{font-size:11px}
+ .site-footer{width:calc(100% - 36px);padding:18px 0;min-height:0;display:grid;grid-template-columns:1fr auto;gap:13px}
+ .site-footer>span{grid-column:1/-1;grid-row:2}.site-footer>small{font-size:9px;text-align:right}
+}
+@media(prefers-reduced-motion:reduce){.hero-background{animation:none!important;transform:scale(1.03)!important}}

@@ -17,6 +17,12 @@ export async function addLearner(formData: FormData) {
   const gender = String(formData.get("gender") ?? "").trim();
   const upi = String(formData.get("upiNumber") ?? "").trim();
   const county = String(formData.get("county") ?? "").trim();
+  const kjseaReference = String(formData.get("kjseaReference") ?? "").trim();
+  const guardianName = String(formData.get("guardianName") ?? "").trim();
+  const guardianRelationship = String(formData.get("guardianRelationship") ?? "").trim();
+  const guardianPhone = String(formData.get("guardianPhone") ?? "").trim();
+  const boardingPreference = String(formData.get("boardingPreference") ?? "").trim();
+  const careerInterests = String(formData.get("careerInterests") ?? "").trim();
   const consent = formData.get("consent") === "on";
   if (!consent) redirect("/dashboard?error=Parent%2Fguardian%20consent%20is%20required");
 
@@ -25,6 +31,10 @@ export async function addLearner(formData: FormData) {
   }
   if (dob && !/^\d{4}-\d{2}-\d{2}$/.test(dob)) redirect("/dashboard?error=Invalid%20date%20of%20birth");
   if (gender && !["female", "male", "other", "prefer_not_to_say"].includes(gender)) redirect("/dashboard?error=Invalid%20gender%20selection");
+  if (guardianRelationship && !["Parent", "Guardian", "Other"].includes(guardianRelationship)) redirect("/dashboard?error=Invalid%20guardian%20relationship");
+  if (guardianPhone && !/^(\\+254|0)[0-9]{9}$/.test(guardianPhone)) redirect("/dashboard?error=Enter%20a%20valid%20Kenyan%20guardian%20phone");
+  if (boardingPreference && !["Boarding", "Day", "Either"].includes(boardingPreference)) redirect("/dashboard?error=Invalid%20boarding%20preference");
+  if (careerInterests.length > 300) redirect("/dashboard?error=Career%20interests%20must%20be%20300%20characters%20or%20less");
 
   const supabase = await createClient();
   const { error } = await supabase.from("learners").insert({
@@ -37,6 +47,12 @@ export async function addLearner(formData: FormData) {
     upi_number: upi || null,
     county: county || null,
     consent_at: new Date().toISOString(),
+    kjsea_reference: kjseaReference || null,
+    guardian_name: guardianName || null,
+    guardian_relationship: guardianRelationship || null,
+    guardian_phone: guardianPhone || null,
+    boarding_preference: boardingPreference || null,
+    career_interests: careerInterests || null,
   });
   if (error) redirect(`/dashboard?error=${encodeURIComponent(error.message)}`);
   revalidatePath("/dashboard");

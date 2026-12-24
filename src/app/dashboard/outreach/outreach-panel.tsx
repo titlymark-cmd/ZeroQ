@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { importSchoolContacts, sendSchoolOutreach } from "./outreach-actions";
+import { importSchoolContacts, sendSchoolOutreach } from "../outreach-actions";
 
 type Contact = { id:string; school_name:string; phone:string; category:string; verification_status:string; sms_status:string; opted_out:boolean };
 const initialMessage = "Dear {{school_name}},\n\nLong admission queues, crowded offices and piles of paperwork cost schools valuable time and resources.\n\nZeroQ by ElimuNova helps parents submit supplementary admission documents online while schools receive, verify and manage applications through a dedicated dashboard.\n\nJoin our 2027 Founding Schools Pilot and enjoy FREE access for one complete admissions cycle, with no setup or subscription fees.\n\nInterested in a free demonstration? Call 0798180082.\n\nZEROQ | Powered by ElimuNova";

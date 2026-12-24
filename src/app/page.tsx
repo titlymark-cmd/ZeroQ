@@ -43,6 +43,8 @@ function AnimatedStat({ value, suffix = "", label }: { value: number; suffix?: s
 
 export default function Home() {
   const [tab,setTab]=useState<Tab>("home");
+  const [barScrolled,setBarScrolled]=useState(false);
+  useEffect(()=>{const onScroll=()=>setBarScrolled(window.scrollY>12);onScroll();window.addEventListener("scroll",onScroll,{passive:true});return()=>window.removeEventListener("scroll",onScroll);},[]);
   const [applicationId,setApplicationId]=useState("");
   const [assessmentReference,setAssessmentReference]=useState("");
   const [tracking,setTracking]=useState(false);
@@ -67,7 +69,7 @@ export default function Home() {
   }
   const tabs: {id:Tab;label:string}[]=[{id:"home",label:"Home"},{id:"track",label:"Track"},{id:"register",label:"Register"},{id:"schools",label:"Schools"}];
   return <main className="zeroq-shell">
-    <header className="topbar">
+    <header className={`topbar${barScrolled?" topbar-scrolled":""}`}>
       <Link className="brand" href="/" onClick={()=>setTab("home")} aria-label="ZeroQ home"><span className="brand-symbol"><img src="/images/zeroq-icon.webp" alt=""/></span><span className="brand-word">Zero<span>Q</span><small>ADMISSIONS, MADE CLEAR</small></span></Link>
       <nav className="tab-nav" aria-label="Main navigation"><span className={"tab-indicator tab-"+tab}/>{tabs.map(item=><button key={item.id} className={"tab-link "+(tab===item.id?"active":"")} onClick={()=>setTab(item.id)} aria-current={tab===item.id?"page":undefined}>{item.label}</button>)}</nav>
       <div className="top-actions"><Link className="staff-link" href="/login">School portal <ArrowUpRight size={16}/></Link></div>

@@ -82,7 +82,7 @@ export default function Home() {
             <h2>Track your application</h2><p>Use the ID on your learner passport.</p>
             <label htmlFor="application-id">ZeroQ ID</label>
             <input id="application-id" value={applicationId} onChange={(e) => setApplicationId(e.target.value.toUpperCase())} placeholder="e.g. ZQ-2027-1234" />
-            <Link className="button-primary full-button" href={applicationId.trim() ? "/login?application=" + encodeURIComponent(applicationId.trim()) : "/login"}>Continue <ArrowRight size={17} /></Link>
+            <Link className="button-primary full-button" href={applicationId.trim() ? "/login?next=" + encodeURIComponent("/dashboard?track=" + applicationId.trim()) : "/login"}>Continue <ArrowRight size={17} /></Link>
             <small>Need help? Contact your school administrator.</small></div>
         </section>}
 

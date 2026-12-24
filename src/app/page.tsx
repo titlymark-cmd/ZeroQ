@@ -1,20 +1,38 @@
 "use client";
-import { useState } from "react";
-import { ArrowRight, ArrowUpRight, BadgeCheck, BookOpen, Check, ChevronRight, ClipboardCheck, Clock3, GraduationCap, LockKeyhole, Menu, ScanLine, ShieldCheck, Sparkles, Users, X } from "lucide-react";
+
+import { ArrowRight, GraduationCap, ShieldCheck } from "lucide-react";
+
+function BrandMark() {
+  return <span className="brandmark" aria-hidden="true"><svg viewBox="0 0 64 64" focusable="false"><defs><linearGradient id="zeroq-metal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#f4fff8"/><stop offset=".48" stopColor="#a9c8b5"/><stop offset="1" stopColor="#39d353"/></linearGradient></defs><path d="M32 12 54 24 32 36 10 24 32 12Z" fill="#101b15" stroke="#e7f5eb" strokeWidth="2"/><path d="M17 27v9c9 7 21 7 30 0v-9" fill="none" stroke="#39d353" strokeWidth="2"/><circle cx="31" cy="37" r="17" fill="none" stroke="url(#zeroq-metal)" strokeWidth="5"/><path d="M42 49 54 58" stroke="#39d353" strokeWidth="6" strokeLinecap="round"/><path d="M8 43c8-15 31-27 49-16" fill="none" stroke="#39d353" strokeWidth="2.5" strokeLinecap="round"/><path d="M53 21l5 5-7 1" fill="none" stroke="#b8ffd0" strokeWidth="2"/><path d="M54 24v9" stroke="#d9a441" strokeWidth="2" strokeLinecap="round"/></svg></span>;
+}
 
 export default function Home() {
- const [modal,setModal] = useState<"apply"|"track"|null>(null);
- const [menu,setMenu] = useState(false);
- const ModalIcon = modal === "apply" ? ClipboardCheck : ShieldCheck;
- return <main>
-  <nav className="nav wrap"><a className="brand" href="#"><span className="brandmark"><GraduationCap size={23}/></span><span>zero<span className="green">q</span><small>ADMISSIONS, MADE CLEAR.</small></span></a><div className={"navlinks "+(menu?"show":"")}><a href="#how">How it works</a><a href="#schools">For schools</a><a href="#security">Security</a></div><div className="navright"><button className="navlogin" onClick={()=>setModal("track")}>Track application</button><button className="navcta" onClick={()=>setModal("apply")}>Get started <ArrowUpRight size={16}/></button><button className="menubtn" onClick={()=>setMenu(!menu)} aria-label="Toggle menu">{menu?<X/>:<Menu/>}</button></div></nav>
-  <section className="hero wrap"><div className="hero-copy"><div className="eyebrow"><span className="pulse"/> SENIOR SCHOOL ADMISSIONS, REIMAGINED</div><h1>Your next chapter<br/>starts <em>here.</em></h1><p className="lead">A simpler, more transparent way to navigate senior school admissions. Apply with confidence. Track every step. Know what comes next.</p><div className="hero-actions"><button className="primary" onClick={()=>setModal("apply")}>Start your application <ArrowRight size={18}/></button><button className="textbtn" onClick={()=>document.getElementById("how")?.scrollIntoView({behavior:"smooth"})}>Explore how it works <ChevronRight size={17}/></button></div><div className="trustline"><div className="avatars"><span>G</span><span>S</span><span>A</span></div><p><b>Clear. Guided. Secure.</b><br/>Built around the learner journey.</p></div></div>
-  <div className="hero-visual"><div className="orb orb1"/><div className="orb orb2"/><div className="appcard"><div className="apphead"><div><span className="tinylabel">LEARNER PORTAL</span><h3>Application overview</h3></div><span className="status"><i/> In progress</span></div><div className="profile"><div className="profileicon"><GraduationCap/></div><div><b>Your admission journey</b><small>One step at a time. You're on track.</small></div></div><div className="progressrow"><span>Application progress</span><b>65%</b></div><div className="progress"><i/></div><div className="steps"><div className="step done"><span><Check size={14}/></span><div><b>Personal details</b><small>Completed</small></div><BadgeCheck size={17}/></div><div className="step done"><span><Check size={14}/></span><div><b>School preferences</b><small>Completed</small></div><BadgeCheck size={17}/></div><div className="step active"><span>3</span><div><b>Document verification</b><small>In review</small></div><Clock3 size={17}/></div><div className="step"><span>4</span><div><b>Admission decision</b><small>Coming up next</small></div></div></div><div className="cardfoot"><LockKeyhole size={14}/> Your information stays protected</div></div><div className="floatbadge verify"><span><ShieldCheck size={17}/></span><div><b>Verified securely</b><small>Documents protected</small></div></div><div className="floatbadge slot"><span><ScanLine size={17}/></span><div><b>Less waiting</b><small>Organised admission flow</small></div></div></div></section>
-  <section className="stats wrap"><div><b>01</b><span>One guided application</span></div><div><b>02</b><span>Clear progress updates</span></div><div><b>03</b><span>Secure document handling</span></div><div><b>04</b><span>Better school coordination</span></div></section>
-  <section className="section wrap" id="how"><div className="sectionintro"><div className="eyebrow">A CLEARER WAY FORWARD</div><h2>From application<br/>to <em>admission.</em></h2><p>Every step has a place. No guesswork, no unnecessary back-and-forth.</p></div><div className="featuregrid"><article className="feature"><span className="featureicon"><ClipboardCheck/></span><small>01 / APPLY</small><h3>One guided application</h3><p>Submit learner details and school preferences through a clear, structured process.</p><a onClick={()=>setModal("apply")}>Start here <ArrowUpRight size={15}/></a></article><article className="feature"><span className="featureicon"><ScanLine/></span><small>02 / VERIFY</small><h3>Documents, organised</h3><p>Keep required information together and make verification easier to follow.</p><a href="#security">How we protect data <ArrowUpRight size={15}/></a></article><article className="feature"><span className="featureicon"><Clock3/></span><small>03 / TRACK</small><h3>Know where you stand</h3><p>Follow your application progress and understand what needs attention next.</p><a onClick={()=>setModal("track")}>Track progress <ArrowUpRight size={15}/></a></article></div></section>
-  <section className="schoolband" id="schools"><div className="wrap schoolinner"><div><div className="eyebrow">FOR SCHOOLS & ADMISSIONS TEAMS</div><h2>Less admin friction.<br/><em>More room to focus.</em></h2><p>A coordinated view of applications, learner records and admission workflows—designed to help teams stay organised.</p></div><div className="schoolpoints"><div><Users/><span><b>One organised view</b><small>Keep applications easy to follow.</small></span></div><div><BookOpen/><span><b>Clearer workflows</b><small>Support consistent review steps.</small></span></div><div><Sparkles/><span><b>Thoughtful by design</b><small>Built for a better learner experience.</small></span></div></div></div></section>
-  <section className="security wrap" id="security"><div className="securityicon"><ShieldCheck size={34}/></div><div><div className="eyebrow">PRIVACY IS NOT AN AFTERTHOUGHT</div><h2>Your information deserves<br/><em>careful handling.</em></h2><p>ZeroQ is being designed around responsible access, clear verification steps and careful handling of learner information.</p></div><div className="securitytag"><LockKeyhole size={17}/> Security-first approach</div></section>
-  <footer><div className="wrap footerinner"><a className="brand" href="#"><span className="brandmark"><GraduationCap size={23}/></span><span>zero<span className="green">q</span><small>ADMISSIONS, MADE CLEAR.</small></span></a><p>Making the next step feel simpler.</p><span>© 2026 ZeroQ</span></div></footer>
-  {modal && <div className="overlay" onClick={()=>setModal(null)}><div className="modal" onClick={e=>e.stopPropagation()}><button className="close" onClick={()=>setModal(null)}><X/></button><div className="modalicon"><ModalIcon/></div><div className="eyebrow">ZEROQ LEARNER PORTAL</div><h2>{modal==="apply"?"Applications are coming soon.":"Application tracking"}</h2><p>{modal==="apply"?"We're preparing the learner application journey. The preview currently demonstrates the interface; application submission is not connected yet.":"Application tracking will be available once the admissions service is connected. This preview does not contain live application records."}</p><button className="primary full" onClick={()=>setModal(null)}>Got it <Check size={17}/></button><small className="modalnote">Preview environment · No learner data is collected</small></div></div>}
- </main>;
+  return <main className="home-page">
+    <nav className="nav wrap">
+      <a className="brand" href="/" aria-label="ZeroQ home"><BrandMark/><span className="brandword">Zero<span>Q</span><small>POWERED BY ELIMUNOVA</small></span></a>
+      <div className="navlinks home-tabs">
+        <a className="active" href="/">Home</a>
+        <a href="/track">Track</a>
+        <a href="/register">Register</a>
+      </div>
+      <a className="nav-login-link" href="/login">Parent login <ArrowRight size={15}/></a>
+    </nav>
+    <section className="hero home-hero">
+      <div className="hero-glow glow-a"/><div className="hero-glow glow-b"/>
+      <div className="wrap hero-inner">
+        <div className="hero-copy">
+          <div className="eyebrow"><span className="pulse"/> KENYA · 2027 ADMISSIONS</div>
+          <h1>Your next chapter.<br/><em>Without the queues.</em></h1>
+          <p className="lead">Register once. Follow every step. Report with confidence.</p>
+          <div className="hero-actions">
+            <a className="primary" href="/register">Register a learner <ArrowRight size={17}/></a>
+            <a className="textbtn" href="/track">Track admission <ArrowRight size={16}/></a>
+          </div>
+          <div className="home-trust"><ShieldCheck size={16}/> A simpler admissions journey for learners and parents.</div>
+        </div>
+        <div className="hero-photo-caption"><span className="pulse"/> A clearer way from registration to reporting day</div>
+      </div>
+    </section>
+    <footer className="home-footer"><span>ZeroQ · Powered by ElimuNova</span><span>Admissions, made clearer.</span></footer>
+  </main>;
 }

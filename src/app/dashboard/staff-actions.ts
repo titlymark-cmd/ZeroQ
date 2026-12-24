@@ -110,3 +110,80 @@ export async function assignStaffToSchool(formData: FormData) {
   revalidatePath("/dashboard/staff");
   redirect("/dashboard/staff?success=Staff%20assignment%20saved");
 }
+
+export async function createSchool(formData: FormData) {
+  await requireRole(["platform_admin"]);
+  const name = String(formData.get("name") ?? "").trim();
+  const county = String(formData.get("county") ?? "").trim();
+  const genderType = String(formData.get("genderType") ?? "");
+  const boardingType = String(formData.get("boardingType") ?? "");
+  const capacity = Number(formData.get("capacity"));
+  const pathways = formData.getAll("pathways").map(v => String(v));
+  const allowedPathways = new Set(["STEM", "Social Sciences", "Arts and Sports Science"]);
+  if (name.length < 3 || name.length > 160 || county.length < 2 || county.length > 80 ||
+      !["Boys", "Girls", "Mixed"].includes(genderType) ||
+      !["Day", "Boarding", "Day and boarding"].includes(boardingType) ||
+      !Number.isInteger(capacity) || capacity < 1 || capacity > 10000 ||
+      pathways.length === 0 || pathways.some(v => !allowedPathways.has(v))) {
+    redirect("/dashboard/staff?error=Check%20the%20school%20details%20and%20select%20at%20least%20one%20pathway");
+  }
+  const supabase = await createClient();
+  const { error } = await supabase.from("schools").insert({
+    name, county, gender_type: genderType, boarding_type: boardingType,
+    pathways, capacity, is_active: true, verified: false,
+  });
+  if (error) redirect(`/dashboard/staff?error=${encodeURIComponent(error.message)}`);
+  revalidatePath("/dashboard/staff");
+  redirect("/dashboard/staff?success=School%20record%20created%20pending%20verification");
+}
+
+export async function setSchoolVerification(formData: FormData) {
+  await requireRole(["platform_admin"]);
+  const schoolId = String(formData.get("schoolId") ?? "");
+  const verified = String(formData.get("verified") ?? "") === "true";
+  if (!/^[0-9a-f-]{36}$/i.test(schoolId)) redirect("/dashboard/staff?error=Invalid%20school");
+  const supabase = await createClient();
+  const { error } = await supabase.from("schools").update({ verified }).eq("id", schoolId);
+  if (error) redirect(`/dashboard/staff?error=${encodeURIComponent(error.message)}`);
+  revalidatePath("/dashboard/staff");
+  redirect(`/dashboard/staff?success=${verified ? "School%20verified" : "School%20verification%20revoked"}`);
+}
+
+export async function createAdmissionsPeriod(formData: FormData) {
+  await requireRole(["platform_admin"]);
+  const name = String(formData.get("name") ?? "").trim();
+  const academicYear = String(formData.get("academicYear") ?? "").trim();
+  const opensAt = String(formData.get("opensAt") ?? "").trim();
+  const closesAt = String(formData.get("closesAt") ?? "").trim();
+  const openTime = opensAt ? Date.parse(opensAt) : null;
+  const closeTime = closesAt ? Date.parse(closesAt) : null;
+  if (name.length < 3 || name.length > 120 || !/^20\d{2}$/.test(academicYear) ||
+      (opensAt && !Number.isFinite(openTime)) || (closesAt && !Number.isFinite(closeTime)) ||
+      (openTime !== null && closeTime !== null && closeTime <= openTime)) {
+    redirect("/dashboard/staff?error=Enter%20a%20valid%20admissions%20period");
+  }
+  const supabase = await createClient();
+  const { error } = await supabase.from("admissions_periods").insert({
+    name, academic_year: academicYear,
+    opens_at: openTime === null ? null : new Date(openTime).toISOString(),
+    closes_at: closeTime === null ? null : new Date(closeTime).toISOString(),
+    status: "draft",
+  });
+  if (error) redirect(`/dashboard/staff?error=${encodeURIComponent(error.message)}`);
+  revalidatePath("/dashboard/staff");
+  redirect("/dashboard/staff?success=Admissions%20period%20created");
+}
+
+export async function setAdmissionsPeriodStatus(formData: FormData) {
+  await requireRole(["platform_admin"]);
+  const periodId = String(formData.get("periodId") ?? "");
+  const status = String(formData.get("status") ?? "");
+  if (!/^[0-9a-f-]{36}$/i.test(periodId) || !["draft", "open", "closed"].includes(status)) {
+    redirect("/dashboard/staff?error=Invalid%20admissions%20period%20status");
+  }
+  const supabase = await createClient();
+  const { error } = await supabase.from("admissions_periods").update({ status }).eq("id", periodId);
+  if (error) redirect(`/dashboard/staff?error=${encodeURIComponent(error.message)}`);
+  revalidatePath("/dashboard/staff");
+  redirect("/dashboard/staff?success=Admissions%20period%20updated");
+}

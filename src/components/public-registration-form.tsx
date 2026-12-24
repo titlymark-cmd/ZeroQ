@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowRight, CheckCircle2, LoaderCircle, ShieldCheck } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -12,7 +12,7 @@ const CONSENT_VERSION = "2026-12-24-v1";
 const DECLARATION = "I confirm that I am this learner's parent or authorised guardian, that the information provided is accurate to the best of my knowledge, and I consent to the selected school processing this admission.";
 
 function toE164(value: string) {
-  const digits = value.replace(/\\D/g, "");
+  const digits = value.replace(/\D/g, "");
   return digits.startsWith("0") ? "+254" + digits.slice(1) : "+" + digits;
 }
 
@@ -34,7 +34,7 @@ export function PublicRegistrationForm() {
   const [error, setError] = useState("");
   const [form, setForm] = useState({ learner_full_name:"", date_of_birth:"", kjsea_reference:"", junior_school:"", county:"", guardian_name:"", guardian_relationship:"Parent", guardian_phone:"", selected_school_id:"", boarding_preference:"Either", career_interests:"" });
 
-  useState(() => {
+  useEffect(() => {
     const supabase = createClient();
     supabase.from("schools").select("id,name,county,onboarding_status,is_active").eq("is_active",true).order("name")
       .then(({data}) => { setSchools((data ?? []) as School[]); setLoadingSchools(false); });
@@ -88,7 +88,7 @@ export function PublicRegistrationForm() {
   }
 
   async function confirmGuardian() {
-    if (!intakeId || !otpSent || !declarationAccepted || !/^\\d{6}$/.test(otp)) {
+    if (!intakeId || !otpSent || !declarationAccepted || !/^\d{6}$/.test(otp)) {
       setError("Enter the six-digit code and confirm that the guardian has accepted the declaration.");
       return;
     }
@@ -127,7 +127,7 @@ export function PublicRegistrationForm() {
       </div>
       {guardianMode==="available" && <>
         <label>Guardian full name<input required minLength={3} maxLength={160} value={form.guardian_name} onChange={e=>change("guardian_name",e.target.value)} placeholder="Parent or guardian's full name"/></label>
-        <div className="public-form-grid"><label>Relationship<select required value={form.guardian_relationship} onChange={e=>change("guardian_relationship",e.target.value)}><option>Parent</option><option>Guardian</option><option>Other</option></select></label><label>Guardian mobile number<input required type="tel" pattern="(\\+254|0)[0-9]{9}" value={form.guardian_phone} onChange={e=>change("guardian_phone",e.target.value)} placeholder="0712345678"/></label></div>
+        <div className="public-form-grid"><label>Relationship<select required value={form.guardian_relationship} onChange={e=>change("guardian_relationship",e.target.value)}><option>Parent</option><option>Guardian</option><option>Other</option></select></label><label>Guardian mobile number<input required type="tel" pattern="(\+254|0)[0-9]{9}" value={form.guardian_phone} onChange={e=>change("guardian_phone",e.target.value)} placeholder="0712345678"/></label></div>
       </>}
       {guardianMode==="later" && <div className="public-form-success"><b>You can still save your learner details.</b><span>ZeroQ will mark guardian consent as pending. Please ask a parent, recognised guardian or the selected school's admissions office for assistance. Admission cannot be submitted until consent is verified or the school records an authorised exception.</span></div>}
 
@@ -146,7 +146,7 @@ export function PublicRegistrationForm() {
       <div className="form-trust"><ShieldCheck size={18}/>The code goes to {guardianPhoneE164}. It is not sent to the learner's number.</div>
       <div className="public-form-success"><b>Guardian declaration</b><span>{DECLARATION}</span></div>
       {!otpSent ? <button type="button" className="button-primary full-button" onClick={sendGuardianCode} disabled={sendingCode}>{sendingCode ? "Sending code…" : "Send guardian OTP"}</button> : <>
-        <label>Six-digit code<input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={e=>setOtp(e.target.value.replace(/\\D/g,"").slice(0,6))} placeholder="Enter OTP received by guardian"/></label>
+        <label>Six-digit code<input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={e=>setOtp(e.target.value.replace(/\D/g,"").slice(0,6))} placeholder="Enter OTP received by guardian"/></label>
         <label className="public-consent"><input type="checkbox" checked={declarationAccepted} onChange={e=>setDeclarationAccepted(e.target.checked)}/><span>The parent or guardian has reviewed and accepted the declaration above.</span></label>
         <button type="button" className="button-primary full-button" onClick={confirmGuardian} disabled={verifying || !declarationAccepted}>{verifying ? "Verifying consent…" : "Verify and record guardian consent"} <ArrowRight size={18}/></button>
         <button type="button" className="button-quiet" onClick={sendGuardianCode} disabled={sendingCode}>Resend code</button>

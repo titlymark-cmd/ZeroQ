@@ -13,6 +13,7 @@ export async function signUp(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const password = String(formData.get("password") ?? "");
   const phone = String(formData.get("phone") ?? "").trim();
+  const accountType = String(formData.get("accountType") ?? "guardian");
 
   if (fullName.length < 2 || fullName.length > 100) redirect("/register?error=Enter%20your%20full%20name");
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) redirect("/register?error=Enter%20a%20valid%20email");
@@ -24,7 +25,7 @@ export async function signUp(formData: FormData) {
     email,
     password,
     options: {
-      data: { full_name: fullName, phone },
+      data: { full_name: fullName, phone, account_type: accountType === "school" ? "school_staff_applicant" : "guardian" },
       emailRedirectTo: `${process.env.NEXT_PUBLIC_SITE_URL ?? ""}/auth/callback?next=/dashboard`,
     },
   });

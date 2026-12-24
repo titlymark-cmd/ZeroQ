@@ -40,7 +40,7 @@ export function GuardianConsentFlow({ zeroqId, kjseaReference, onVerified }: {
     if(saveError||!data?.id){setBusy(false);setError(saveError?.message||"Could not save guardian details.");return;}
     setIntakeId(data.id);
     const normalized=toE164(phone);
-    const {error:otpError}=await supabase.auth.signInWithOtp({phone:normalized,options:{shouldCreateUser:true}});
+    const {error:otpError}=await supabase.auth.signInWithOtp({phone:normalized,options:{shouldCreateUser:true,data:{auth_purpose:"guardian_consent"}}});
     setBusy(false);
     if(otpError){setError("Guardian details were saved, but the code could not be sent. SMS verification may not be configured yet. "+otpError.message);return;}
     setPhoneE164(normalized);setOtpSent(true);setSuccess("A code has been sent to the guardian's phone. Ask them to review the declaration and share the code only if they agree.");

@@ -113,7 +113,7 @@ export async function assignStaffToSchool(formData: FormData) {
     p_role: role,
   });
   if (error) redirect(`/dashboard/staff?error=${encodeURIComponent(error.message)}`);
-  await supabase.from("schools").update({ onboarding_status: "registered" }).eq("id", schoolId);
+  if (role === "school_admin") await supabase.from("schools").update({ onboarding_status: "registered" }).eq("id", schoolId);
   revalidatePath("/dashboard/staff");
   redirect("/dashboard/staff?success=Staff%20assignment%20saved");
 }

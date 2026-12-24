@@ -47,19 +47,7 @@ export default function Home() {
               <p><b>Clear. Guided. Secure.</b><br/>A better way through the admissions journey.</p>
             </div>
           </div>
-          <div className="hero-visual" aria-label="ZeroQ learner admissions preview">
-            <div className="orbit orbit-one"/><div className="orbit orbit-two"/>
-            <div className="hero-emblem">
-              <div className="emblem-ring"><span className="emblem-q">Q</span><span className="emblem-tail"/></div>
-              <span className="cap"><GraduationCap size={66} strokeWidth={1.35}/></span>
-              <span className="emblem-spark">✦</span>
-            </div>
-            <div className="hero-wordmark">Zero<span>Q</span></div>
-            <div className="powered"><i/> POWERED BY <b>Elimu<span>Nova</span></b> <i/></div>
-            <div className="hero-tagline">APPLY <b>·</b> TRACK <b>·</b> VERIFY <b>·</b> ENROLL</div>
-            <div className="floatbadge verify"><span><BadgeCheck size={18}/></span><div><b>One learner passport</b><small>Your journey, organised</small></div></div>
-            <div className="floatbadge slot"><span><ScanLine size={18}/></span><div><b>Less waiting</b><small>Planned reporting slots</small></div></div>
-          </div>
+          <div className="hero-photo-caption"><span className="pulse"/> A simpler, more organised admissions journey</div>
         </div>
         <div className="hero-bottomline"><span/> A SMARTER WAY TO MOVE FORWARD <span/></div>
       </section>

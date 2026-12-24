@@ -1,0 +1,140 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { createClient as createAdminClient } from "@supabase/supabase-js";
+import { requireRole } from "@/lib/supabase/require-user";
+
+function normalizeKenyanPhone(value: string) {
+  const phone = value.replace(/[\s()-]/g, "");
+  if (/^0[17]\d{8}$/.test(phone)) return `+254${phone.slice(1)}`;
+  if (/^254[17]\d{8}$/.test(phone)) return `+${phone}`;
+  if (/^\+254[17]\d{8}$/.test(phone)) return phone;
+  return null;
+}
+
+export async function sendSchoolInvitation(formData: FormData) {
+  const { user } = await requireRole(["platform_admin"]);
+  const schoolId = String(formData.get("schoolId") ?? "");
+  const contactName = String(formData.get("contactName") ?? "").trim();
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const phone = normalizeKenyanPhone(String(formData.get("phone") ?? ""));
+  const role = String(formData.get("role") ?? "school_admin");
+  const channel = String(formData.get("channel") ?? "both");
+  const validId = /^[0-9a-f-]{36}$/i.test(schoolId);
+  if (!validId || contactName.length < 2 || contactName.length > 120 ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !phone ||
+      !["school_admin", "teacher", "gate_officer"].includes(role) ||
+      !["both", "email", "sms"].includes(channel)) {
+    redirect("/dashboard/staff?error=Check%20the%20school%2C%20contact%20details%20and%20delivery%20method");
+  }
+
+  const supabaseUrl = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY ?? process.env.SUPABASE_SECRET_KEY;
+  const appUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://zero-q-nova.vercel.app";
+  const wantsEmail = channel === "both" || channel === "email";
+  const wantsSms = channel === "both" || channel === "sms";
+  if (!supabaseUrl || !serviceKey) redirect("/dashboard/staff?error=Server%20setup%20is%20missing%20the%20Supabase%20admin%20key");
+  if (wantsEmail && (!process.env.RESEND_API_KEY || !process.env.RESEND_FROM_EMAIL)) {
+    redirect("/dashboard/staff?error=Email%20invites%20need%20RESEND_API_KEY%20and%20RESEND_FROM_EMAIL%20in%20Vercel");
+  }
+  if (wantsSms && (!process.env.MOBILESASA_TOKEN || !process.env.MOBILESASA_SENDER_ID)) {
+    redirect("/dashboard/staff?error=SMS%20invites%20need%20MOBILESASA_TOKEN%20and%20MOBILESASA_SENDER_ID%20in%20Vercel");
+  }
+
+  const admin = createAdminClient(supabaseUrl, serviceKey, {
+    auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
+  });
+  const { data: school, error: schoolError } = await admin.from("schools")
+    .select("id,name,is_active").eq("id", schoolId).single();
+  if (schoolError || !school || !school.is_active) {
+    redirect("/dashboard/staff?error=Select%20an%20active%20school%20before%20sending%20an%20invitation");
+  }
+
+  const { data: invitation, error: insertError } = await admin.from("school_invitations").insert({
+    school_id: schoolId, contact_name: contactName, email, phone, role,
+    invited_by: user.id, status: "pending",
+    expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+  }).select("id").single();
+  if (insertError || !invitation) {
+    redirect(`/dashboard/staff?error=${encodeURIComponent(insertError?.message ?? "Could not create invitation")}`);
+  }
+
+  const acceptPath = `/school-invitation/accept?invite=${invitation.id}`;
+  const redirectTo = `${appUrl}/auth/callback?next=${encodeURIComponent(acceptPath)}`;
+  const { data: generated, error: linkError } = await admin.auth.admin.generateLink({
+    type: "invite",
+    email,
+    options: {
+      redirectTo,
+      data: { full_name: contactName, phone, account_type: "school_staff_invite" },
+    },
+  });
+  if (linkError || !generated?.properties?.action_link) {
+    await admin.from("school_invitations").update({ status: "failed", last_delivery_error: linkError?.message ?? "Invite link generation failed" }).eq("id", invitation.id);
+    redirect(`/dashboard/staff?error=${encodeURIComponent(linkError?.message ?? "Could not generate the secure invitation link")}`);
+  }
+
+  const actionLink = generated.properties.action_link;
+  const failures: string[] = [];
+  let emailSentAt: string | null = null;
+  let smsSentAt: string | null = null;
+  let smsMessageId: string | null = null;
+
+  if (wantsEmail) {
+    try {
+      const response = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          from: process.env.RESEND_FROM_EMAIL,
+          to: [email],
+          subject: `Your ZeroQ school access invitation — ${school.name}`,
+          html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#17251e"><h2>Welcome to ZeroQ</h2><p>Hello ${contactName.replace(/[&<>"]/g, "")},</p><p>You have been invited to set up your ${role.replaceAll("_", " ")} account for <b>${school.name.replace(/[&<>"]/g, "")}</b>.</p><p>This invitation expires in 7 days and can only be used by the invited email address.</p><p><a href="${actionLink}" style="display:inline-block;background:#a7f3d0;color:#062d20;padding:14px 22px;border-radius:10px;text-decoration:none;font-weight:bold">Activate school account</a></p><p>If you were not expecting this invitation, you can ignore this message.</p><p>ZeroQ Admissions</p></div>`,
+        }),
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) failures.push(`Email: ${body?.message ?? response.statusText}`);
+      else emailSentAt = new Date().toISOString();
+    } catch (error) {
+      failures.push(`Email: ${error instanceof Error ? error.message : "delivery failed"}`);
+    }
+  }
+
+  if (wantsSms) {
+    try {
+      const response = await fetch("https://api.mobilesasa.com/v1/send/message", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${process.env.MOBILESASA_TOKEN}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          senderID: process.env.MOBILESASA_SENDER_ID,
+          phone,
+          message: `ZeroQ: You are invited to set up ${role.replaceAll("_", " ")} access for ${school.name}. Activate securely: ${actionLink} (expires in 7 days).`,
+        }),
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok || body?.status === false) failures.push(`SMS: ${body?.message ?? response.statusText}`);
+      else { smsSentAt = new Date().toISOString(); smsMessageId = body?.messageId ?? null; }
+    } catch (error) {
+      failures.push(`SMS: ${error instanceof Error ? error.message : "delivery failed"}`);
+    }
+  }
+
+  const delivered = Boolean(emailSentAt || smsSentAt);
+  await admin.from("school_invitations").update({
+    status: delivered ? "pending" : "failed",
+    email_sent_at: emailSentAt,
+    sms_sent_at: smsSentAt,
+    sms_message_id: smsMessageId,
+    last_delivery_error: failures.length ? failures.join(" | ").slice(0, 1000) : null,
+  }).eq("id", invitation.id);
+  await admin.from("audit_logs").insert({
+    actor_id: user.id, action: "school_invitation_created", entity_type: "school_invitation",
+    entity_id: invitation.id, metadata: { school_id: schoolId, email, role, email_sent: Boolean(emailSentAt), sms_sent: Boolean(smsSentAt) },
+  });
+
+  if (!delivered) redirect(`/dashboard/staff?error=${encodeURIComponent(failures.join(" | ") || "No invitation channel accepted the message")}`);
+  revalidatePath("/dashboard/staff");
+  const status = failures.length ? "Invitation%20sent%20through%20one%20channel%3B%20the%20other%20channel%20needs%20attention" : "School%20activation%20invitation%20sent";
+  redirect(`/dashboard/staff?success=${status}`);
+}

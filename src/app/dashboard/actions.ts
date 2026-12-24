@@ -17,6 +17,8 @@ export async function addLearner(formData: FormData) {
   const gender = String(formData.get("gender") ?? "").trim();
   const upi = String(formData.get("upiNumber") ?? "").trim();
   const county = String(formData.get("county") ?? "").trim();
+  const consent = formData.get("consent") === "on";
+  if (!consent) redirect("/dashboard?error=Parent%2Fguardian%20consent%20is%20required");
 
   if (firstName.length < 2 || firstName.length > 80 || lastName.length < 2 || lastName.length > 80) {
     redirect("/dashboard?error=Enter%20the%20learner%27s%20first%20and%20last%20names");
@@ -34,6 +36,7 @@ export async function addLearner(formData: FormData) {
     gender: gender || null,
     upi_number: upi || null,
     county: county || null,
+    consent_at: new Date().toISOString(),
   });
   if (error) redirect(`/dashboard?error=${encodeURIComponent(error.message)}`);
   revalidatePath("/dashboard");

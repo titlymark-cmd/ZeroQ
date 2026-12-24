@@ -54,7 +54,7 @@ export async function sendSchoolInvitation(formData: FormData) {
   const { data: invitation, error: insertError } = await admin.from("school_invitations").insert({
     school_id: schoolId, contact_name: contactName, email, phone, role,
     invited_by: user.id, status: "pending",
-    expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+    expires_at: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
   }).select("id").single();
   if (insertError || !invitation) {
     redirect(`/dashboard/staff?error=${encodeURIComponent(insertError?.message ?? "Could not create invitation")}`);
@@ -81,8 +81,20 @@ export async function sendSchoolInvitation(formData: FormData) {
     redirect(`/dashboard/staff?error=${encodeURIComponent(linkError?.message ?? "Could not generate the secure invitation link")}`);
   }
 
-  const actionLink = generated.properties.action_link;
+  const emailActionLink = generated.properties.action_link;
+  let smsActionLink = emailActionLink;
   const failures: string[] = [];
+  if (wantsEmail && wantsSms) {
+    const smsLink = await admin.auth.admin.generateLink({
+      type: "magiclink", email, options: { redirectTo },
+    });
+    if (smsLink.error || !smsLink.data?.properties?.action_link) {
+      failures.push(`SMS link: ${smsLink.error?.message ?? "could not create a separate SMS activation link"}`);
+      smsActionLink = "";
+    } else {
+      smsActionLink = smsLink.data.properties.action_link;
+    }
+  }
   let emailSentAt: string | null = null;
   let smsSentAt: string | null = null;
   let smsMessageId: string | null = null;
@@ -96,7 +108,7 @@ export async function sendSchoolInvitation(formData: FormData) {
           from: process.env.RESEND_FROM_EMAIL,
           to: [email],
           subject: `Your ZeroQ school access invitation — ${school.name}`,
-          html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#17251e"><h2>Welcome to ZeroQ</h2><p>Hello ${contactName.replace(/[&<>"]/g, "")},</p><p>You have been invited to set up your ${role.replaceAll("_", " ")} account for <b>${school.name.replace(/[&<>"]/g, "")}</b>.</p><p>This invitation expires in 7 days and can only be used by the invited email address.</p><p><a href="${actionLink}" style="display:inline-block;background:#a7f3d0;color:#062d20;padding:14px 22px;border-radius:10px;text-decoration:none;font-weight:bold">Activate school account</a></p><p>If you were not expecting this invitation, you can ignore this message.</p><p>ZeroQ Admissions</p></div>`,
+          html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#17251e"><h2>Welcome to ZeroQ</h2><p>Hello ${contactName.replace(/[&<>"]/g, "")},</p><p>You have been invited to set up your ${role.replaceAll("_", " ")} account for <b>${school.name.replace(/[&<>"]/g, "")}</b>.</p><p>This invitation link expires in 1 hour and can only be used by the invited email address.</p><p><a href="${emailActionLink}" style="display:inline-block;background:#a7f3d0;color:#062d20;padding:14px 22px;border-radius:10px;text-decoration:none;font-weight:bold">Activate school account</a></p><p>If you were not expecting this invitation, you can ignore this message.</p><p>ZeroQ Admissions</p></div>`,
         }),
       });
       const body = await response.json().catch(() => ({}));
@@ -115,7 +127,7 @@ export async function sendSchoolInvitation(formData: FormData) {
         body: JSON.stringify({
           senderID: process.env.MOBILESASA_SENDER_ID,
           phone,
-          message: `ZeroQ: You are invited to set up ${role.replaceAll("_", " ")} access for ${school.name}. Activate securely: ${actionLink} (expires in 7 days).`,
+          message: `ZeroQ: You are invited to set up ${role.replaceAll("_", " ")} access for ${school.name}. Activate securely: ${smsActionLink} (expires in 1 hour).`,
         }),
       });
       const body = await response.json().catch(() => ({}));

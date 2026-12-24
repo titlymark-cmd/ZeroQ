@@ -12,16 +12,21 @@ type Tab = "home" | "track" | "register" | "schools";
 
 function AnimatedStat({ value, suffix = "", label }: { value: number; suffix?: string; label: string }) {
   const [count, setCount] = useState(0);
+  const [pop, setPop] = useState(false);
   const node = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const element = node.current;
     if (!element) return;
     let frame = 0;
+    let kickoff: ReturnType<typeof setTimeout> | undefined;
     let started = false;
     let observer: IntersectionObserver | undefined;
     const start = () => {
       if (started) return;
       started = true;
+      setPop(true);
+      kickoff = setTimeout(() => {
+      setPop(false);
       const duration = 1500;
       const startAt = performance.now();
       const tick = (now: number) => {
@@ -30,14 +35,15 @@ function AnimatedStat({ value, suffix = "", label }: { value: number; suffix?: s
         if (progress < 1) frame = requestAnimationFrame(tick);
       };
       frame = requestAnimationFrame(tick);
+      }, 620);
     };
     observer = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting) { start(); observer?.disconnect(); }
     }, { threshold: 0.35 });
     observer.observe(element);
-    return () => { observer?.disconnect(); cancelAnimationFrame(frame); };
+    return () => { observer?.disconnect(); cancelAnimationFrame(frame); if(kickoff) clearTimeout(kickoff); };
   }, [value]);
-  return <div className="scale-stat" ref={node}><strong>{count.toLocaleString("en-KE")}{suffix}</strong><span>{label}</span></div>;
+  return <div className="scale-stat" ref={node}><strong className={pop?"stat-pop":""}>{count.toLocaleString("en-KE")}{suffix}</strong><span>{label}</span></div>;
 }
 
 

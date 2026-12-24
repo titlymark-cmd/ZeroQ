@@ -9,7 +9,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       eyebrow="WELCOME BACK"
       title="Your family’s admission journey."
       description="Sign in to manage learner profiles, applications and reporting updates in one place."
-      footer={<>New to ZeroQ? <Link href="/register">Create a guardian account</Link></>}
+      footer={<>Secure access for platform administrators and approved school teams. <Link href="/">Back to ZeroQ</Link></>}
     >
       {params.error && <p role="alert" className="parent-auth-alert">{params.error}</p>}
       <form action={signIn} className="parent-auth-form">

@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { signOut } from "@/app/auth/actions";\nimport { sendSchoolInvitation } from "@/app/dashboard/invitation-actions";
+import { signOut } from "@/app/auth/actions";
+import { sendSchoolInvitation } from "@/app/dashboard/invitation-actions";
 import { createReportingSlot, reviewApplication, reviewDocument, scanAdmissionPass, assignStaffToSchool, createSchool, setSchoolVerification, createAdmissionsPeriod, setAdmissionsPeriodStatus, reviewLearnerIntake, reviewGuardianException } from "@/app/dashboard/staff-actions";
 import { requireRole } from "@/lib/supabase/require-user";
 import { createClient } from "@/lib/supabase/server";
@@ -25,7 +26,10 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
   const { data: adminPeriods } = profile.role === "platform_admin"
     ? await supabase.from("admissions_periods").select("id,name,academic_year,status,opens_at,closes_at").order("created_at", { ascending: false })
     : { data: null };
-  const { data: schoolInvitations } = profile.role === "platform_admin"\n    ? await supabase.from("school_invitations").select("id,school_id,contact_name,email,phone,role,status,expires_at,email_sent_at,sms_sent_at,created_at,schools(name)").order("created_at", { ascending: false }).limit(50)\n    : { data: null };\n  const isAdmin = profile.role === "platform_admin" || profile.role === "school_admin";
+  const { data: schoolInvitations } = profile.role === "platform_admin"
+    ? await supabase.from("school_invitations").select("id,school_id,contact_name,email,phone,role,status,expires_at,email_sent_at,sms_sent_at,created_at,schools(name)").order("created_at", { ascending: false }).limit(50)
+    : { data: null };
+  const isAdmin = profile.role === "platform_admin" || profile.role === "school_admin";
   const canScan = profile.role === "school_admin" || profile.role === "gate_officer";
 
   const { data: applications } = schoolIds.length && profile.role !== "gate_officer"
@@ -83,7 +87,9 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
         <section className="rounded-2xl border border-emerald-300/20 bg-emerald-300/[0.04] p-5"><h2 className="text-lg font-semibold">Register a school</h2><p className="mt-1 text-sm text-white/50">New schools remain hidden from parents until the operations team verifies them.</p>
           <form action={createSchool} className="mt-4 grid gap-3 sm:grid-cols-2">
             <input required name="name" maxLength={160} placeholder="School name" className="rounded-lg border border-white/10 bg-black/30 px-3 py-3 text-sm text-white"/>
-            <input required name="county" maxLength={80} placeholder="County" className="rounded-lg border border-white/10 bg-black/30 px-3 py-3 text-sm text-white"/>\n            <input type="email" name="contactEmail" placeholder="Official school email (optional)" className="rounded-lg border border-white/10 bg-black/30 px-3 py-3 text-sm text-white"/>\n            <input type="tel" name="contactPhone" placeholder="School phone e.g. 0712345678" className="rounded-lg border border-white/10 bg-black/30 px-3 py-3 text-sm text-white"/>
+            <input required name="county" maxLength={80} placeholder="County" className="rounded-lg border border-white/10 bg-black/30 px-3 py-3 text-sm text-white"/>
+            <input type="email" name="contactEmail" placeholder="Official school email (optional)" className="rounded-lg border border-white/10 bg-black/30 px-3 py-3 text-sm text-white"/>
+            <input type="tel" name="contactPhone" placeholder="School phone e.g. 0712345678" className="rounded-lg border border-white/10 bg-black/30 px-3 py-3 text-sm text-white"/>
             <select required name="genderType" className="rounded-lg border border-white/10 bg-[#101b16] px-3 py-3 text-sm"><option value="">School type</option><option>Boys</option><option>Girls</option><option>Mixed</option></select>
             <select required name="boardingType" className="rounded-lg border border-white/10 bg-[#101b16] px-3 py-3 text-sm"><option value="">Boarding arrangement</option><option>Day</option><option>Boarding</option><option>Day and boarding</option></select>
             <input required type="number" name="capacity" min="1" max="10000" defaultValue="200" placeholder="Capacity" className="rounded-lg border border-white/10 bg-black/30 px-3 py-3 text-sm text-white sm:col-span-2"/>

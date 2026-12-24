@@ -216,3 +216,24 @@ export async function reviewLearnerIntake(formData: FormData) {
   revalidatePath("/dashboard/staff");
   redirect("/dashboard/staff?success=Learner%20registration%20review%20saved");
 }
+
+
+export async function reviewGuardianException(formData: FormData) {
+  const { user } = await requireRole(["school_admin", "platform_admin"]);
+  const intakeId = String(formData.get("intakeId") ?? "");
+  const decision = String(formData.get("decision") ?? "");
+  const note = String(formData.get("note") ?? "").trim();
+  if (!/^[0-9a-f-]{36}$/i.test(intakeId) || !["approved", "declined"].includes(decision) || note.length < 5 || note.length > 500) {
+    redirect("/dashboard/staff?error=Provide%20a%20valid%20guardian%20exception%20decision%20and%20reason");
+  }
+  const supabase = await createClient();
+  const { error } = await supabase.from("learner_intakes").update({
+    guardian_exception_status: decision,
+    guardian_exception_note: note,
+    guardian_exception_reviewed_by: user.id,
+    guardian_exception_reviewed_at: new Date().toISOString(),
+  }).eq("id", intakeId).eq("guardian_consent", false).eq("guardian_exception_status", "requested");
+  if (error) redirect(`/dashboard/staff?error=${encodeURIComponent(error.message)}`);
+  revalidatePath("/dashboard/staff");
+  redirect(`/dashboard/staff?success=${decision === "approved" ? "Guardian%20exception%20approved" : "Guardian%20exception%20declined"}`);
+}

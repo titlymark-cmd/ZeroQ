@@ -125,9 +125,12 @@ export async function createSchool(formData: FormData) {
   const genderType = String(formData.get("genderType") ?? "");
   const boardingType = String(formData.get("boardingType") ?? "");
   const capacity = Number(formData.get("capacity"));
+  const contactEmail = String(formData.get("contactEmail") ?? "").trim().toLowerCase();
+  const contactPhone = String(formData.get("contactPhone") ?? "").trim();
   const pathways = formData.getAll("pathways").map(v => String(v));
   const allowedPathways = new Set(["STEM", "Social Sciences", "Arts and Sports Science"]);
   if (name.length < 3 || name.length > 160 || county.length < 2 || county.length > 80 ||
+      (contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)) || contactEmail.length > 254 || contactPhone.length > 24 ||
       !["Boys", "Girls", "Mixed"].includes(genderType) ||
       !["Day", "Boarding", "Day and boarding"].includes(boardingType) ||
       !Number.isInteger(capacity) || capacity < 1 || capacity > 10000 ||
@@ -136,7 +139,7 @@ export async function createSchool(formData: FormData) {
   }
   const supabase = await createClient();
   const { error } = await supabase.from("schools").insert({
-    name, county, gender_type: genderType, boarding_type: boardingType,
+    name, county, contact_email: contactEmail || null, contact_phone: contactPhone || null, gender_type: genderType, boarding_type: boardingType,
     pathways, capacity, is_active: true, verified: false, onboarding_status: "pending",
   });
   if (error) redirect(`/dashboard/staff?error=${encodeURIComponent(error.message)}`);

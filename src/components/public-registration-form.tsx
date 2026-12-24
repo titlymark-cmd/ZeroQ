@@ -28,6 +28,7 @@ export function PublicRegistrationForm() {
   const [intakeId, setIntakeId] = useState("");
   const [guardianPhoneE164, setGuardianPhoneE164] = useState("");
   const [otp, setOtp] = useState("");
+  const [signatureName, setSignatureName] = useState("");
   const [otpSent, setOtpSent] = useState(false);
   const [guardianVerified, setGuardianVerified] = useState(false);
   const [declarationAccepted, setDeclarationAccepted] = useState(false);
@@ -88,7 +89,7 @@ export function PublicRegistrationForm() {
 
   async function confirmGuardian() {
     if (!intakeId || !otpSent || !declarationAccepted || !/^\d{6}$/.test(otp)) {
-      setError("Enter the six-digit code and confirm that the guardian has accepted the declaration.");
+      setError("Enter the six-digit code, type the guardian full name, and confirm acceptance of the declaration.");
       return;
     }
     setVerifying(true); setError("");
@@ -99,9 +100,10 @@ export function PublicRegistrationForm() {
       setError("That code could not be verified. Check the code and try again.");
       return;
     }
-    const { error: consentError } = await supabase.rpc("zeroq_confirm_guardian_consent", {
+    const { error: consentError } = await supabase.rpc("zeroq_confirm_guardian_consent_v2", {
       p_intake_id: intakeId,
       p_declaration_version: CONSENT_VERSION,
+      p_signature_name: signatureName,
     });
     await supabase.auth.signOut();
     setVerifying(false);
@@ -146,6 +148,7 @@ export function PublicRegistrationForm() {
       <div className="public-form-success"><b>Guardian declaration</b><span>{DECLARATION}</span></div>
       {!otpSent ? <button type="button" className="button-primary full-button" onClick={sendGuardianCode} disabled={sendingCode}>{sendingCode ? "Sending code…" : "Send guardian OTP"}</button> : <>
         <label>Six-digit code<input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={e=>setOtp(e.target.value.replace(/\D/g,"").slice(0,6))} placeholder="Enter OTP received by guardian"/></label>
+        <label>Parent / guardian electronic signature<input required minLength={3} maxLength={160} value={signatureName} onChange={e=>setSignatureName(e.target.value)} placeholder="Type your full name as entered above"/></label>
         <label className="public-consent"><input type="checkbox" checked={declarationAccepted} onChange={e=>setDeclarationAccepted(e.target.checked)}/><span>The parent or guardian has reviewed and accepted the declaration above.</span></label>
         <button type="button" className="button-primary full-button" onClick={confirmGuardian} disabled={verifying || !declarationAccepted}>{verifying ? "Verifying consent…" : "Verify and record guardian consent"} <ArrowRight size={18}/></button>
         <button type="button" className="button-quiet" onClick={sendGuardianCode} disabled={sendingCode}>Resend code</button>

@@ -32,7 +32,7 @@ export async function addLearner(formData: FormData) {
   if (dob && !/^\d{4}-\d{2}-\d{2}$/.test(dob)) redirect("/dashboard?error=Invalid%20date%20of%20birth");
   if (gender && !["female", "male", "other", "prefer_not_to_say"].includes(gender)) redirect("/dashboard?error=Invalid%20gender%20selection");
   if (guardianRelationship && !["Parent", "Guardian", "Other"].includes(guardianRelationship)) redirect("/dashboard?error=Invalid%20guardian%20relationship");
-  if (guardianPhone && !/^(\\+254|0)[0-9]{9}$/.test(guardianPhone)) redirect("/dashboard?error=Enter%20a%20valid%20Kenyan%20guardian%20phone");
+  if (guardianPhone && !/^(\+254|0)[0-9]{9}$/.test(guardianPhone)) redirect("/dashboard?error=Enter%20a%20valid%20Kenyan%20guardian%20phone");
   if (boardingPreference && !["Boarding", "Day", "Either"].includes(boardingPreference)) redirect("/dashboard?error=Invalid%20boarding%20preference");
   if (careerInterests.length > 300) redirect("/dashboard?error=Career%20interests%20must%20be%20300%20characters%20or%20less");
 

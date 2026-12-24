@@ -39,14 +39,14 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     ? await supabase.rpc("zeroq_track", { p_zeroq_id: trackId })
     : { data: null, error: null };
 
-  return <main className="min-h-screen bg-[#07100d] px-4 py-7 text-[#f4f4ed] sm:px-6">
+  return <main className="parent-portal min-h-screen bg-[#07100d] px-4 py-7 text-[#f4f4ed] sm:px-6">
     <div className="mx-auto max-w-6xl">
-      <header className="flex items-center justify-between border-b border-white/10 pb-5"><Link href="/" className="text-lg font-semibold">zero<span className="text-emerald-300">q</span></Link><div className="flex items-center gap-4"><span className="hidden text-sm text-white/55 sm:block">{user.email}</span><form action={signOut}><button className="rounded-lg border border-white/15 px-4 py-2 text-sm hover:border-emerald-300">Sign out</button></form></div></header>
-      <section className="py-9"><p className="text-xs font-semibold tracking-[.2em] text-emerald-300">PARENT / GUARDIAN PORTAL</p><h1 className="mt-2 text-3xl font-semibold">Good day{profile.full_name ? `, ${profile.full_name.split(" ")[0]}` : ""}.</h1><p className="mt-2 text-sm text-white/55">Manage learner profiles and follow their senior school applications.</p></section>
+      <header className="portal-header flex items-center justify-between border-b border-white/10 pb-5"><Link href="/" className="brand auth-brand" aria-label="ZeroQ home"><span className="brand-symbol"><img src="/images/zeroq-icon.webp" alt="" /></span><span className="brand-word">Zero<span>Q</span><small>ADMISSIONS, MADE CLEAR</small></span></Link><div className="flex items-center gap-4"><span className="hidden text-sm text-white/55 sm:block">{user.email}</span><form action={signOut}><button className="rounded-lg border border-white/15 px-4 py-2 text-sm hover:border-emerald-300">Sign out</button></form></div></header>
+      <section className="portal-intro py-9"><p className="text-xs font-semibold tracking-[.2em] text-emerald-300">PARENT / GUARDIAN PORTAL</p><h1 className="mt-2 text-3xl font-semibold">Good day{profile.full_name ? `, ${profile.full_name.split(" ")[0]}` : ""}.</h1><p className="mt-2 text-sm text-white/55">Manage learner profiles and follow their senior school applications.</p></section>
       {params.error && <p role="alert" className="mb-5 rounded-xl border border-red-400/20 bg-red-400/10 p-3 text-sm text-red-200">{params.error}</p>}
       {params.success && <p role="status" className="mb-5 rounded-xl border border-emerald-400/20 bg-emerald-400/10 p-3 text-sm text-emerald-200">{params.success}</p>}
       {params.passwordUpdated && <p className="mb-5 rounded-xl bg-emerald-400/10 p-3 text-sm text-emerald-200">Your password has been updated.</p>}
-      {params.track && <section className="mb-6 rounded-2xl border border-emerald-300/20 bg-emerald-300/[0.04] p-5">
+      {params.track && <section className="portal-panel mb-6 rounded-2xl border border-emerald-300/20 bg-emerald-300/[0.04] p-5">
         <p className="text-xs font-semibold tracking-[.18em] text-emerald-300">APPLICATION TRACKING</p>
         <h2 className="mt-2 text-lg font-semibold">Tracking {trackId || "learner"}</h2>
         {!validTrackId ? <p className="mt-2 text-sm text-amber-200">Enter a valid ZeroQ ID to view its progress.</p>
@@ -60,7 +60,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           : <p className="mt-2 text-sm text-white/55">No application is linked to this ID in your account yet. Check the ID or sign in with the guardian account that created the learner profile.</p>}
       </section>}
       <div className="grid gap-6 lg:grid-cols-[.85fr_1.15fr]">
-        <section className="h-fit rounded-2xl border border-white/10 bg-white/[0.035] p-5">
+        <section className="portal-panel h-fit rounded-2xl border border-white/10 bg-white/[0.035] p-5">
           <h2 className="text-lg font-semibold">Add a learner</h2><p className="mt-1 text-sm text-white/50">Create a learner profile before starting an application.</p>
           <form action={addLearner} className="mt-5 space-y-3">
             <div className="grid grid-cols-2 gap-3"><label className="text-xs text-white/65">First name<input required name="firstName" maxLength={80} className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 text-sm text-white" /></label><label className="text-xs text-white/65">Last name<input required name="lastName" maxLength={80} className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 text-sm text-white" /></label></div>
@@ -78,7 +78,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           </form>
         </section>
         <section className="space-y-5">
-          <div className="rounded-2xl border border-white/10 bg-white/[0.035] p-5"><div className="flex items-center justify-between"><h2 className="text-lg font-semibold">Learner profiles</h2><span className="text-xs text-white/45">{learners?.length ?? 0} saved</span></div>
+          <div className="portal-panel rounded-2xl border border-white/10 bg-white/[0.035] p-5"><div className="flex items-center justify-between"><h2 className="text-lg font-semibold">Learner profiles</h2><span className="text-xs text-white/45">{learners?.length ?? 0} saved</span></div>
             {!learners?.length ? <p className="mt-5 text-sm text-white/50">No learners added yet. Add a learner to begin.</p> : <div className="mt-4 divide-y divide-white/10">{learners.map(learner=><div key={learner.id} className="py-3"><b>{learner.first_name} {learner.middle_name ?? ""} {learner.last_name}</b><p className="mt-1 text-xs text-white/45">{learner.upi_number ? `UPI: ${learner.upi_number} · ` : ""}{learner.county ?? "County not added"}{learner.zeroq_id ? ` · ${learner.zeroq_id}` : ""}</p></div>)}</div>}
           </div>
           <div className="rounded-2xl border border-white/10 bg-white/[0.035] p-5"><h2 className="text-lg font-semibold">Start an application</h2><p className="mt-1 text-sm text-white/50">Choose a learner, an active admissions period and a participating school.</p>

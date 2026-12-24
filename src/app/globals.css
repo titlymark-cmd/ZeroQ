@@ -123,3 +123,32 @@ button,a,input{font:inherit}button,a{ -webkit-tap-highlight-color:transparent}bu
  .site-footer>span{grid-column:1/-1;grid-row:2}.site-footer>small{font-size:9px;text-align:right}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+
+/* Central parent and guardian account experience */
+.parent-auth-page{min-height:100vh;position:relative;isolation:isolate;display:grid;place-items:center;overflow:hidden;padding:48px 18px 24px;background:radial-gradient(ellipse at 78% 12%,#174326 0,transparent 34%),#04130d;color:#f2f8f3}
+.parent-auth-glow{position:absolute;z-index:-1;width:440px;height:440px;border-radius:50%;right:-180px;bottom:-250px;background:#39d35312;filter:blur(24px)}
+.parent-auth-card{width:min(100%,510px);padding:clamp(24px,5vw,42px);border:1px solid #c0e9c52a;border-radius:24px;background:linear-gradient(145deg,#10291bdf,#07170ff2);box-shadow:0 32px 90px #0008,inset 0 1px #ffffff10;backdrop-filter:blur(18px)}
+.parent-auth-header{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-bottom:23px;border-bottom:1px solid var(--line)}
+.parent-auth-tag{padding:7px 9px;border:1px solid #39d35335;border-radius:999px;color:#a9eeb4;font-size:8px;font-weight:800;letter-spacing:1px;white-space:nowrap}
+.parent-auth-intro{padding:27px 0 22px}
+.parent-auth-intro .eyebrow{margin:0 0 12px}
+.parent-auth-intro h1{margin:0;font:800 clamp(27px,5vw,36px)/1.2 'Plus Jakarta Sans',sans-serif;letter-spacing:-1.4px}
+.parent-auth-intro>p:last-child{margin:10px 0 0;color:#a9bcae;font-size:13px;line-height:1.7}
+.parent-auth-form{display:grid;gap:15px}
+.parent-auth-form label{display:grid;gap:7px;color:#d8e8dc;font-size:12px;font-weight:700}
+.parent-auth-form input{width:100%;height:48px;padding:0 14px;border:1px solid #c4e6cb2b;border-radius:10px;outline:none;background:#06170e;color:#eff8f0;font-size:13px}
+.parent-auth-form input:focus{border-color:#39d353;box-shadow:0 0 0 3px #39d35318}
+.parent-auth-form input::placeholder{color:#657c6b}
+.parent-auth-form button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:49px;margin-top:3px;padding:0 17px;border:1px solid #aaf4b2;border-radius:10px;background:linear-gradient(135deg,#b9f3c1,#39d353);color:#06200e;font-size:12px;font-weight:800;box-shadow:0 8px 25px #39d35320;transition:transform .2s,box-shadow .2s}
+.parent-auth-form button:hover{transform:translateY(-2px);box-shadow:0 12px 30px #39d35335}
+.parent-auth-links{display:flex;justify-content:flex-end;margin-top:-5px}
+.parent-auth-links a,.parent-auth-footer a{color:#8fe99e;font-weight:800}
+.parent-auth-optional{color:#809688;font-weight:500}
+.parent-auth-note{margin:0;color:#81998a;font-size:10px;line-height:1.6}
+.parent-auth-alert,.parent-auth-success{margin:0 0 16px;padding:12px 14px;border-radius:10px;font-size:12px;line-height:1.5}
+.parent-auth-alert{border:1px solid #f8717140;background:#f8717112;color:#fecaca}
+.parent-auth-success{border:1px solid #39d35335;background:#39d35312;color:#b9f3c1}
+.parent-auth-footer{margin-top:24px;padding-top:18px;border-top:1px solid var(--line);text-align:center;color:#9fb3a4;font-size:11px}
+.parent-auth-caption{margin:17px 0 0;color:#829989;font-size:10px;letter-spacing:.4px;text-align:center}
+@media(max-width:420px){.parent-auth-header{align-items:flex-start;flex-direction:column}.parent-auth-tag{font-size:7px}.parent-auth-card{border-radius:19px}}

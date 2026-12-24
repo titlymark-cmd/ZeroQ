@@ -12,13 +12,14 @@ type Tab = "home" | "track" | "register" | "schools";
 export default function Home() {
   const [tab,setTab]=useState<Tab>("home");
   const [applicationId,setApplicationId]=useState("");
+  const [assessmentReference,setAssessmentReference]=useState("");
   const [tracking,setTracking]=useState(false);
   const [trackError,setTrackError]=useState("");
   const [trackRows,setTrackRows]=useState<any[]>([]);
   async function trackApplication(event:React.FormEvent<HTMLFormElement>) {
     event.preventDefault();setTracking(true);setTrackError("");setTrackRows([]);
     const supabase=createClient();
-    const {data,error}=await supabase.rpc("zeroq_track",{p_zeroq_id:applicationId.trim().toUpperCase()});
+    const {data,error}=await supabase.rpc("zeroq_public_track",{p_zeroq_id:applicationId.trim().toUpperCase(),p_kjsea_reference:assessmentReference.trim()});
     setTracking(false);
     if(error||!Array.isArray(data)||!data.length){setTrackError("No matching record was found. Check the ZeroQ ID or contact the selected school.");return;}
     setTrackRows(data);
@@ -53,7 +54,7 @@ export default function Home() {
         </section>
       </>}
       {tab==="track"&&<section className="form-screen"><div className="form-intro"><div className="eyebrow">ADMISSION TRACKING</div><h1>Know where<br/><em>you stand.</em></h1><p>Enter the ZeroQ ID on your learner passport.</p><div className="form-trust"><ShieldCheck size={18}/>School updates appear as they are reviewed.</div></div>
-        <form className="form-card" onSubmit={trackApplication}><span className="form-step">LEARNER JOURNEY</span><h2>Track an application</h2><label htmlFor="application-id">ZeroQ ID</label><input id="application-id" required value={applicationId} onChange={e=>setApplicationId(e.target.value.toUpperCase())} placeholder="ZQ-2027-XXXXXXXXXX"/><button className="button-primary full-button" disabled={tracking}>{tracking?"Checking…":"Track status"} <ArrowRight size={18}/></button>{trackError&&<p className="track-error" role="alert">{trackError}</p>}{trackRows.map((row,i)=><article className="track-result" key={row.application_number??i}><b>{row.school??"School application"}</b><span>{String(row.status??"pending").replaceAll("_"," ")}</span>{row.application_number&&<small>Reference: {row.application_number}</small>}</article>)}<small>Need help? Contact your selected school.</small></form></section>}
+        <form className="form-card" onSubmit={trackApplication}><span className="form-step">LEARNER JOURNEY</span><h2>Track an application</h2><label htmlFor="application-id">ZeroQ ID</label><input id="application-id" required value={applicationId} onChange={e=>setApplicationId(e.target.value.toUpperCase())} placeholder="ZQ-2027-XXXXXXXXXX"/><label htmlFor="assessment-reference">KJSEA assessment reference</label><input id="assessment-reference" required value={assessmentReference} onChange={e=>setAssessmentReference(e.target.value)} placeholder="Your KJSEA reference"/><button className="button-primary full-button" disabled={tracking}>{tracking?"Checking…":"Track status"} <ArrowRight size={18}/></button>{trackError&&<p className="track-error" role="alert">{trackError}</p>}{trackRows.map((row,i)=><article className="track-result" key={row.application_number??i}><b>{row.school??"School application"}</b><span>{String(row.status??"pending").replaceAll("_"," ")}</span>{row.application_number&&<small>Reference: {row.application_number}</small>}</article>)}<small>Use both details to protect the learner record. Need help? Contact your selected school.</small></form></section>}
       {tab==="register"&&<PublicRegistrationForm/>}
       {tab==="schools"&&<PublicSchoolsDirectory/>}
     </div>

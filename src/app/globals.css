@@ -536,3 +536,9 @@ p,small{font-weight:650}
  .queue-whisper span{animation:none!important;width:31ch;border:0!important}
  .scale-stat strong.stat-pop{animation:none!important}
 }
+
+/* Public school and administrator access actions */
+.top-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;white-space:nowrap}
+.top-actions .staff-link{display:inline-flex;align-items:center;gap:7px}
+.school-join-link{border:1px solid rgba(185,243,193,.28);border-radius:999px;padding:10px 14px;background:rgba(185,243,193,.07)}
+@media(max-width:700px){.top-actions{gap:6px}.top-actions .staff-link{font-size:11px}.school-join-link{padding:8px 9px}}

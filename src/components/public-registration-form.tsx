@@ -13,6 +13,7 @@ export function PublicRegistrationForm() {
   const [loadingSchools, setLoadingSchools] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
+  const [zeroqId, setZeroqId] = useState("");
   const [error, setError] = useState("");
   const [form, setForm] = useState({ learner_full_name:"", date_of_birth:"", kjsea_reference:"", junior_school:"", county:"", guardian_name:"", guardian_relationship:"Parent", guardian_phone:"", selected_school_id:"", boarding_preference:"Either", career_interests:"", guardian_consent:false });
   useEffect(() => {
@@ -24,14 +25,23 @@ export function PublicRegistrationForm() {
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); setSaving(true); setError(""); setMessage("");
     const supabase = createClient();
-    const { error: insertError } = await supabase.from("learner_intakes").insert({
-      ...form,
-      career_interests: form.career_interests.trim() || null,
-      selected_school_id: form.selected_school_id || null,
-      status: "pending",
+    const { data: issuedId, error: insertError } = await supabase.rpc("zeroq_register_learner", {
+      p_full_name: form.learner_full_name,
+      p_date_of_birth: form.date_of_birth,
+      p_kjsea_reference: form.kjsea_reference,
+      p_junior_school: form.junior_school,
+      p_county: form.county,
+      p_guardian_name: form.guardian_name,
+      p_guardian_relationship: form.guardian_relationship,
+      p_guardian_phone: form.guardian_phone,
+      p_selected_school_id: form.selected_school_id,
+      p_boarding_preference: form.boarding_preference,
+      p_career_interests: form.career_interests.trim() || null,
+      p_guardian_consent: form.guardian_consent,
     });
     setSaving(false);
-    if (insertError) { setError("We couldn't save this registration. Please check the details and try again."); return; }
+    if (insertError || typeof issuedId !== "string") { setError(insertError?.message || "We couldn't save this registration. Please check the details and try again."); return; }
+    setZeroqId(issuedId);
     setMessage("Registration received. Your selected school will review the learner details.");
     setForm({ learner_full_name:"", date_of_birth:"", kjsea_reference:"", junior_school:"", county:"", guardian_name:"", guardian_relationship:"Parent", guardian_phone:"", selected_school_id:"", boarding_preference:"Either", career_interests:"", guardian_consent:false });
   }
@@ -51,7 +61,7 @@ export function PublicRegistrationForm() {
       <div className="public-form-grid"><label>Boarding preference<select value={form.boarding_preference} onChange={e=>change("boarding_preference",e.target.value)}><option>Either</option><option>Boarding</option><option>Day</option></select></label><label>Career pathway interest<select value={form.career_interests} onChange={e=>change("career_interests",e.target.value)}><option value="">Not selected</option><option>STEM</option><option>Social Sciences</option><option>Arts and Sports Science</option></select></label></div>
       <label className="public-consent"><input type="checkbox" required checked={form.guardian_consent} onChange={e=>change("guardian_consent",e.target.checked)}/><span>I confirm I am the parent or authorised guardian and consent to this registration.</span></label>
       {error && <p className="public-form-error" role="alert">{error}</p>}
-      {message && <p className="public-form-success" role="status">{message}</p>}
+      {message && <div className="public-form-success" role="status"><b>{message}</b>{zeroqId && <strong className="issued-zeroq-id">{zeroqId}</strong>}<span>Keep this ID and your KJSEA reference to track progress.</span></div>}
       <button className="button-primary full-button" disabled={saving}>{saving ? <><LoaderCircle className="spin" size={18}/> Saving…</> : <>Submit learner details <ArrowRight size={18}/></>}</button>
       <p className="form-hint">Your details remain pending until reviewed by the school.</p>
     </form>

@@ -66,7 +66,7 @@ export async function createReportingSlot(formData: FormData) {
   const capacity = Number(formData.get("capacity"));
   const start = parseNairobiDateTime(startsAt);
   const end = parseNairobiDateTime(endsAt);
-  if (!/^[0-9a-f-]{36}$/i.test(schoolId) || !Number.isFinite(start) || !Number.isFinite(end) ||
+  if (!/^[0-9a-f-]{36}$/i.test(schoolId) || start === null || end === null || !Number.isFinite(start) || !Number.isFinite(end) ||
       start <= Date.now() || end <= start || !Number.isInteger(capacity) || capacity < 1 || capacity > 500) {
     redirect("/dashboard/staff?error=Enter%20a%20valid%20future%20slot%20and%20capacity");
   }

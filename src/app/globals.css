@@ -351,3 +351,7 @@ button,a,input{font:inherit}button,a{ -webkit-tap-highlight-color:transparent}bu
  .site-footer>span{grid-column:1/-1;grid-row:2}.site-footer>small{font-size:9px;text-align:right}
 }
 @media(prefers-reduced-motion:reduce){.hero-background{animation:none!important;transform:scale(1.03)!important}}
+
+
+.issued-zeroq-id{display:block;margin:10px 0 4px;padding:12px;border:1px solid #39d35355;border-radius:10px;background:#06170e;color:#a5f3b0;font:900 20px 'Plus Jakarta Sans';letter-spacing:1px;text-align:center}
+.public-form-success span{display:block;font-size:12px;font-weight:700;margin-top:4px}

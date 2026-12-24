@@ -1,0 +1,80 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+
+function safeNextPath(value: FormDataEntryValue | null, fallback = "/dashboard") {
+  const path = typeof value === "string" ? value : "";
+  return path.startsWith("/") && !path.startsWith("//") ? path : fallback;
+}
+
+export async function signUp(formData: FormData) {
+  const fullName = String(formData.get("fullName") ?? "").trim();
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const password = String(formData.get("password") ?? "");
+  const phone = String(formData.get("phone") ?? "").trim();
+
+  if (fullName.length < 2 || fullName.length > 100) redirect("/register?error=Enter%20your%20full%20name");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) redirect("/register?error=Enter%20a%20valid%20email");
+  if (password.length < 10 || password.length > 128) redirect("/register?error=Password%20must%20be%20at%20least%2010%20characters");
+  if (phone && phone.length > 24) redirect("/register?error=Enter%20a%20valid%20phone%20number");
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: {
+      data: { full_name: fullName, phone },
+      emailRedirectTo: `${process.env.NEXT_PUBLIC_SITE_URL ?? ""}/auth/callback?next=/dashboard`,
+    },
+  });
+
+  if (error) redirect(`/register?error=${encodeURIComponent(error.message)}`);
+  redirect("/auth/check-email");
+}
+
+export async function signIn(formData: FormData) {
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const password = String(formData.get("password") ?? "");
+  const next = safeNextPath(formData.get("next"));
+
+  if (!email || !password) redirect("/login?error=Enter%20your%20email%20and%20password");
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) redirect(`/login?error=${encodeURIComponent("Email or password is incorrect")}`);
+  redirect(next);
+}
+
+export async function signOut() {
+  const supabase = await createClient();
+  await supabase.auth.signOut({ scope: "local" });
+  redirect("/login");
+}
+
+export async function requestPasswordReset(formData: FormData) {
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  if (!email) redirect("/forgot-password?sent=1");
+
+  const supabase = await createClient();
+  await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL ?? ""}/auth/callback?next=/reset-password/update`,
+  });
+  // Avoid disclosing whether an account exists.
+  redirect("/forgot-password?sent=1");
+}
+
+export async function updatePassword(formData: FormData) {
+  const password = String(formData.get("password") ?? "");
+  if (password.length < 10 || password.length > 128) {
+    redirect("/reset-password/update?error=Password%20must%20be%20at%20least%2010%20characters");
+  }
+
+  const supabase = await createClient();
+  const { data: { user }, error: userError } = await supabase.auth.getUser();
+  if (userError || !user) redirect("/login?error=Your%20reset%20link%20has%20expired");
+
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) redirect(`/reset-password/update?error=${encodeURIComponent(error.message)}`);
+  redirect("/dashboard?passwordUpdated=1");
+}

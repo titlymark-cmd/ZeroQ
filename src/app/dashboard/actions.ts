@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { requireRole } from "@/lib/supabase/require-user";
+import { runRulesVerification } from "@/lib/zeroq/verification";
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const ALLOWED_TYPES = new Set(["application/pdf", "image/jpeg", "image/png"]);
@@ -136,8 +137,17 @@ export async function submitApplication(formData: FormData) {
   const supabase = await createClient();
   const { error } = await supabase.rpc("submit_zeroq_application", { target_application: applicationId });
   if (error) redirect(`/dashboard?error=${encodeURIComponent(error.message)}`);
+  let verificationMessage = "Application submitted. Verification is queued for review.";
+  try {
+    const result = await runRulesVerification(supabase, applicationId);
+    verificationMessage = result.outcome === "provisionally_verified"
+      ? "Submitted · Provisionally verified"
+      : "Submitted · Action required on your documents";
+  } catch {
+    verificationMessage = "Application submitted. Automatic checks could not finish; the school can review it.";
+  }
   revalidatePath("/dashboard");
-  redirect("/dashboard?success=Application%20submitted");
+  redirect(`/dashboard?success=${encodeURIComponent(verificationMessage)}`);
 }
 
 export async function issueAdmissionPass(_previousState: { token?: string; error?: string }, formData: FormData): Promise<{ token?: string; error?: string }> {

@@ -30,9 +30,9 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
     ? await supabase.from("school_invitations").select("id,school_id,contact_name,email,phone,role,status,expires_at,email_sent_at,sms_sent_at,created_at,schools(name)").order("created_at", { ascending: false }).limit(50)
     : { data: null };
   const isAdmin = profile.role === "platform_admin" || profile.role === "school_admin";
-  const canScan = profile.role === "school_admin" || profile.role === "gate_officer";
+  const canScan = profile.role === "school_admin" || profile.role === "gate_officer" || profile.role === "teacher";
 
-  const { data: applications } = schoolIds.length && profile.role !== "gate_officer"
+  const { data: applications } = schoolIds.length && !["gate_officer","teacher"].includes(profile.role)
     ? await supabase.from("applications")
       .select("id,school_id,learner_id,intake_id,status,application_number,created_at,decision_note")
       .in("school_id", schoolIds).order("created_at", { ascending: false }).limit(100)
@@ -61,7 +61,7 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
   const scanParts = params.scan?.split("|") ?? [];
   const isPlatformAdmin = profile.role === "platform_admin";
   const isSchoolAdmin = profile.role === "school_admin";
-  const isGateStaff = profile.role === "gate_officer";
+  const isGateStaff = profile.role === "gate_officer" || profile.role === "teacher";
   const pendingApplications = (applications ?? []).filter(a => ["pending","submitted","under_review"].includes(a.status)).length;
   const pendingDocuments = (documents ?? []).filter(d => d.status === "pending").length;
   const pendingIntakes = (learnerIntakes ?? []).filter(item => ["pending","submitted"].includes(item.status)).length;

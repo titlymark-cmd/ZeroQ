@@ -26,7 +26,7 @@ export async function signUp(formData: FormData) {
     password,
     options: {
       data: { full_name: fullName, phone, account_type: accountType === "school" ? "school_staff_applicant" : "guardian" },
-      emailRedirectTo: `${process.env.NEXT_PUBLIC_SITE_URL ?? ""}/auth/callback?next=/dashboard`,
+      emailRedirectTo: `${(process.env.NEXT_PUBLIC_SITE_URL || "https://zero-q-nova-elimu-pro.vercel.app").replace(/\\/+$/, "")}/auth/callback?next=/dashboard`,
     },
   });
 

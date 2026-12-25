@@ -151,7 +151,7 @@ export async function submitApplication(formData: FormData) {
         .select("application_number,school_id,schools(name,contact_email)")
         .eq("id", applicationId).maybeSingle();
       const school = (application as any)?.schools;
-      if (school?.contact_email) {
+      if (application && school?.contact_email) {
         await fetch("https://api.resend.com/emails", {
           method: "POST",
           headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },

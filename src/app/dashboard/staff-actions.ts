@@ -309,6 +309,9 @@ export async function confirmAdmission(formData: FormData) {
   }
   const admissionNumber = app.reserved_admission_number || app.application_number;
   if (!admissionNumber) redirect("/dashboard/staff?error=No%20reserved%20admission%20reference%20exists");
+  const { data: submittedDocuments } = await supabase.from("application_documents")
+    .select("id").eq("application_id", applicationId);
+  if (!submittedDocuments?.length) redirect("/dashboard/staff?error=At%20least%20one%20document%20must%20be%20reviewed%20before%20admission");
   const { error: docsError } = await supabase.from("application_documents").update({
     status: "verified", reviewed_by: user.id, reviewed_at: new Date().toISOString(),
     review_note: "Confirmed by school officer",

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { signOut } from "@/app/auth/actions";
 import { sendSchoolInvitation } from "@/app/dashboard/invitation-actions";
-import { createReportingSlot, reviewApplication, reviewDocument, scanAdmissionPass, assignStaffToSchool, createSchool, setSchoolVerification, createAdmissionsPeriod, setAdmissionsPeriodStatus, reviewLearnerIntake, reviewGuardianException } from "@/app/dashboard/staff-actions";
+import { createReportingSlot, reviewApplication, reviewDocument, scanAdmissionPass, assignStaffToSchool, createSchool, setSchoolVerification, createAdmissionsPeriod, setAdmissionsPeriodStatus, reviewLearnerIntake, reviewGuardianException, saveVerificationCriteria } from "@/app/dashboard/staff-actions";
 import { requireRole } from "@/lib/supabase/require-user";
 import { createClient } from "@/lib/supabase/server";
 
@@ -34,7 +34,7 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
 
   const { data: applications } = schoolIds.length && !["gate_officer","teacher"].includes(profile.role)
     ? await supabase.from("applications")
-      .select("id,school_id,learner_id,intake_id,status,application_number,created_at,decision_note")
+      .select("id,school_id,learner_id,intake_id,status,application_number,verification_status,reserved_admission_number,admission_number,stream_name,created_at,decision_note")
       .in("school_id", schoolIds).order("created_at", { ascending: false }).limit(100)
     : { data: [] as any[] };
   const { data: learnerIntakes } = profile.role === "platform_admin"
@@ -57,6 +57,14 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
   const { data: slots } = schoolIds.length && isAdmin
     ? await supabase.from("reporting_slots").select("id,school_id,starts_at,ends_at,capacity").in("school_id", schoolIds).order("starts_at")
     : { data: [] as any[] };
+  const { data: verificationCriteria } = isPlatformAdmin
+    ? await supabase.from("zeroq_verification_criteria").select("*").is("school_id", null).maybeSingle()
+    : schoolIds.length && isSchoolAdmin
+      ? await supabase.from("zeroq_verification_criteria").select("*").eq("school_id", schoolIds[0]).maybeSingle()
+      : { data: null };
+  const { data: verificationRuns } = applicationIds.length && isAdmin
+    ? await supabase.from("zeroq_verification_runs").select("application_id,outcome,findings,student_message,processed_at").in("application_id", applicationIds).order("processed_at",{ascending:false})
+    : { data: [] as any[] };
 
   const scanParts = params.scan?.split("|") ?? [];
   const isPlatformAdmin = profile.role === "platform_admin";
@@ -74,6 +82,19 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
     {params.error && <p role="alert" className="mb-4 rounded-xl bg-red-400/10 p-3 text-sm text-red-200">{params.error}</p>}
     {params.success && <p role="status" className="mb-4 rounded-xl bg-emerald-400/10 p-3 text-sm text-emerald-200">{params.success}</p>}
     {params.scan && <div className="mb-5 rounded-xl border border-white/10 bg-white/[0.04] p-4"><b className="capitalize">Scan result: {scanParts[0]}</b><p className="mt-1 text-sm text-white/60">{scanParts.slice(1).join(" · ") || "No additional details"}</p></div>}
+    {isAdmin && <section className="glass-panel mb-5 rounded-2xl border border-emerald-300/20 p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-[10px] font-bold tracking-[.18em] text-emerald-300">RULES ENGINE / RULES-V1</p><h2 className="mt-1 text-lg font-semibold">Verification criteria</h2><p className="mt-1 text-xs text-white/45">{isPlatformAdmin ? "Default rules inherited by participating schools." : "School-specific rules override the ZeroQ default."}</p></div><span className="rounded-full border border-emerald-300/20 bg-emerald-300/10 px-3 py-1 text-[10px] text-emerald-200">NO AI TOKEN REQUIRED</span></div>
+      <form action={saveVerificationCriteria} className="mt-4 grid gap-3 md:grid-cols-[1.4fr_.6fr]">
+        {isPlatformAdmin && <label className="text-xs text-white/60 md:col-span-2">Criteria scope<select name="schoolId" defaultValue="" className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 text-sm"><option value="">ZeroQ default — all schools</option>{(adminSchools??[]).map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>}
+        {isSchoolAdmin && <input type="hidden" name="schoolId" value={schoolIds[0]??""}/>}
+        <label className="text-xs text-white/60">Required document types <textarea name="requiredDocuments" rows={4} defaultValue={(verificationCriteria?.required_document_types??["Birth Certificate","KJSEA Assessment Report"]).join("\n")} placeholder={"Birth Certificate\nKJSEA Assessment Report"} className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 text-sm"/></label>
+        <div className="space-y-3"><label className="block text-xs text-white/60">Maximum file size (MB)<input type="number" name="maxFileSizeMb" min="1" max="10" defaultValue={Math.round(Number(verificationCriteria?.max_file_size_bytes??10485760)/1048576)} className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 text-sm"/></label><label className="flex items-center gap-2 text-xs text-white/60"><input type="checkbox" name="requireGuardianConsent" defaultChecked={verificationCriteria?.require_guardian_consent??true} className="accent-emerald-300"/> Require guardian consent</label><p className="text-[11px] leading-5 text-white/40">Accepted formats: PDF, JPG and PNG. The current engine checks document labels, file metadata and consent. It does not read document contents or detect forgery.</p><button className="w-full rounded-lg bg-emerald-300 px-4 py-2.5 text-sm font-semibold text-[#07100d]">Save criteria</button></div>
+      </form>
+    </section>}
+    {isAdmin && <section className="glass-panel mb-5 rounded-2xl p-5">
+      <div className="flex items-center justify-between"><h2 className="text-lg font-semibold">Verification queue</h2><span className="text-xs text-white/45">{(verificationRuns??[]).length} processed</span></div>
+      {!verificationRuns?.length ? <p className="mt-3 text-sm text-white/45">No verification runs yet.</p> : <div className="mt-3 space-y-2">{verificationRuns.slice(0,8).map(run=>{const app=(applications??[]).find(a=>a.id===run.application_id);return <article key={run.application_id} className="rounded-xl border border-white/10 bg-black/20 p-3"><div className="flex items-center justify-between gap-2"><b className="text-sm">{app?.application_number??"Application"}</b><span className={run.outcome==="provisionally_verified"?"text-xs text-emerald-300":"text-xs text-amber-300"}>{run.outcome.replaceAll("_"," ")}</span></div><p className="mt-1 text-xs text-white/45">{Array.isArray(run.findings)?run.findings.map((x:any)=>x.label).join(" · "):"No flags"} · {new Date(run.processed_at).toLocaleString("en-KE",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Nairobi"})}</p></article>})}</div>}
+    </section>}
     <div className={`dashboard-content mt-5 grid gap-5 ${isGateStaff ? "grid-cols-1 max-w-2xl" : "lg:grid-cols-[minmax(0,1.35fr)_minmax(320px,.65fr)]"}`}>
       {isAdmin && <section className="glass-panel mb-5 rounded-2xl border border-emerald-300/20 bg-emerald-300/[0.035] p-5">
         <div className="flex items-center justify-between gap-3"><div><h2 className="text-lg font-semibold">New learner registrations</h2><p className="mt-1 text-sm text-white/50">Review learner details submitted from the public ZeroQ page.</p></div><span className="rounded-full bg-emerald-300/10 px-3 py-1 text-xs text-emerald-200">{learnerIntakes?.length ?? 0} records</span></div>

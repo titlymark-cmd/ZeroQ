@@ -100,8 +100,8 @@ export async function uploadApplicationDocument(formData: FormData) {
 
   const supabase = await createClient();
   const { data: application, error: applicationError } = await supabase
-    .from("applications").select("id,status").eq("id", applicationId).single();
-  if (applicationError || !application || application.status !== "draft") {
+    .from("applications").select("id,status,verification_status").eq("id", applicationId).single();
+  if (applicationError || !application || !(application.status === "draft" || application.verification_status === "flagged")) {
     redirect("/dashboard?error=This%20application%20cannot%20accept%20documents");
   }
 
@@ -125,6 +125,9 @@ export async function uploadApplicationDocument(formData: FormData) {
   if (recordError) {
     await supabase.storage.from("zeroq-documents").remove([storagePath]);
     redirect(`/dashboard?error=${encodeURIComponent(recordError.message)}`);
+  }
+  if (application.status !== "draft" && application.verification_status === "flagged") {
+    try { await runRulesVerification(supabase, applicationId); } catch { /* The school review queue remains available if checks need retrying. */ }
   }
   revalidatePath("/dashboard");
   redirect("/dashboard?success=Document%20uploaded%20securely");

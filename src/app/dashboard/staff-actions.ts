@@ -289,3 +289,42 @@ export async function saveVerificationCriteria(formData: FormData) {
   revalidatePath("/dashboard/staff");
   redirect("/dashboard/staff?success=Verification%20criteria%20saved");
 }
+
+export async function confirmAdmission(formData: FormData) {
+  const { user, profile } = await requireRole(["school_admin", "platform_admin"]);
+  const applicationId = String(formData.get("applicationId") ?? "");
+  const streamName = String(formData.get("streamName") ?? "").trim();
+  if (!/^[0-9a-f-]{36}$/i.test(applicationId) || streamName.length < 1 || streamName.length > 80) {
+    redirect("/dashboard/staff?error=Enter%20a%20valid%20stream%20before%20confirming");
+  }
+  const supabase = await createClient();
+  const { data: app, error: appError } = await supabase.from("applications")
+    .select("id,school_id,application_number,reserved_admission_number,verification_status")
+    .eq("id", applicationId).single();
+  if (appError || !app) redirect("/dashboard/staff?error=Application%20not%20found");
+  if (profile.role === "school_admin") {
+    const { data: membership } = await supabase.from("school_staff").select("id")
+      .eq("school_id", app.school_id).eq("user_id", user.id).eq("active", true).eq("role", "school_admin").maybeSingle();
+    if (!membership) redirect("/dashboard/staff?error=You%20cannot%20confirm%20this%20school%27s%20admission");
+  }
+  const admissionNumber = app.reserved_admission_number || app.application_number;
+  if (!admissionNumber) redirect("/dashboard/staff?error=No%20reserved%20admission%20reference%20exists");
+  const { error: docsError } = await supabase.from("application_documents").update({
+    status: "verified", reviewed_by: user.id, reviewed_at: new Date().toISOString(),
+    review_note: "Confirmed by school officer",
+  }).eq("application_id", applicationId);
+  if (docsError) redirect("/dashboard/staff?error=" + encodeURIComponent(docsError.message));
+  const { error } = await supabase.from("applications").update({
+    status: "accepted", verification_status: "school_confirmed",
+    admission_number: admissionNumber, stream_name: streamName,
+    decision_note: "Admission confirmed by school officer.",
+    reviewed_by: user.id, decision_at: new Date().toISOString(),
+  }).eq("id", applicationId);
+  if (error) redirect("/dashboard/staff?error=" + encodeURIComponent(error.message));
+  await supabase.from("audit_logs").insert({
+    actor_id: user.id, action: "admission_confirmed", entity_type: "application",
+    entity_id: applicationId, metadata: { admission_number: admissionNumber, stream_name: streamName },
+  });
+  revalidatePath("/dashboard/staff");
+  redirect("/dashboard/staff?success=Admission%20confirmed%20and%20number%20issued");
+}

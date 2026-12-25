@@ -576,3 +576,53 @@ p,small{font-weight:650}
 .login-inline-error{margin:0!important}
 .parent-auth-form button:disabled{opacity:.72;cursor:wait;transform:none}
 @media(prefers-reduced-motion:reduce){.parent-auth-card:has(.login-shake){animation:none}}
+
+
+/* ZeroQ role-based glass dashboards */
+.zeroq-dashboard{
+  position:relative;isolation:isolate;min-height:100vh;
+  background:
+    radial-gradient(ellipse at 12% 0%,rgba(42,211,111,.16),transparent 34%),
+    radial-gradient(ellipse at 88% 12%,rgba(124,255,174,.09),transparent 28%),
+    linear-gradient(145deg,#06100b 0%,#091711 52%,#050b08 100%);
+}
+.zeroq-dashboard:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.22;background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:44px 44px;mask-image:linear-gradient(to bottom,#000,transparent 82%)}
+.dashboard-topbar{min-height:64px;border-color:rgba(210,255,224,.1)}
+.dashboard-hero{position:relative}
+.dashboard-hero h1{font-family:'Plus Jakarta Sans',sans-serif;letter-spacing:-1.5px}
+.dashboard-metrics{margin-bottom:18px}
+.glass-metric,.glass-panel{
+  position:relative;overflow:hidden;
+  border:1px solid rgba(214,255,226,.105)!important;
+  background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.025))!important;
+  box-shadow:0 16px 42px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.07);
+  backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
+}
+.glass-metric:after{content:"";position:absolute;right:-35px;top:-48px;width:120px;height:120px;border-radius:50%;background:rgba(91,255,147,.055);filter:blur(5px);pointer-events:none}
+.glass-metric p:last-child{font-family:'Plus Jakarta Sans',sans-serif;color:#eaffee}
+.glass-panel{border-radius:20px!important}
+.zeroq-dashboard input,.zeroq-dashboard select,.zeroq-dashboard textarea{
+  border-color:rgba(221,255,231,.12)!important;background:rgba(3,13,8,.58)!important;
+  color:#effff2!important;outline:none;transition:border-color .2s,box-shadow .2s;
+}
+.zeroq-dashboard input:focus,.zeroq-dashboard select:focus,.zeroq-dashboard textarea:focus{
+  border-color:rgba(117,255,160,.58)!important;box-shadow:0 0 0 3px rgba(69,229,119,.09)
+}
+.zeroq-dashboard button{transition:transform .18s ease,filter .18s ease,box-shadow .18s ease}
+.zeroq-dashboard button:hover{filter:brightness(1.07)}
+.zeroq-dashboard button:active{transform:scale(.985)}
+.zeroq-dashboard article{border-color:rgba(220,255,230,.1)}
+.role-school .dashboard-hero{padding-top:30px;padding-bottom:20px}
+.role-school .dashboard-metrics{max-width:1100px}
+.role-staff .dashboard-hero{padding-top:34px;padding-bottom:24px}
+.role-staff .glass-panel{padding:24px}
+.role-platform .dashboard-content{align-items:start}
+.role-platform .dashboard-content>section:first-child{min-width:0}
+@media(max-width:700px){
+ .zeroq-dashboard{padding-left:14px;padding-right:14px}
+ .dashboard-topbar{gap:12px}
+ .dashboard-hero h1{font-size:27px}
+ .glass-metric{padding:13px}
+ .glass-metric p:last-child{font-size:26px}
+ .role-staff .glass-panel{padding:18px}
+}

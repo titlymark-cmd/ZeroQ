@@ -64,6 +64,10 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
     : schoolIds.length && isSchoolAdmin
       ? await supabase.from("zeroq_verification_criteria").select("*").eq("school_id", schoolIds[0]).maybeSingle()
       : { data: null };
+  const { data: defaultVerificationCriteria } = isSchoolAdmin
+    ? await supabase.from("zeroq_verification_criteria").select("*").is("school_id", null).maybeSingle()
+    : { data: null };
+  const activeVerificationCriteria = verificationCriteria ?? defaultVerificationCriteria;
   const { data: verificationRuns } = applicationIds.length && isAdmin
     ? await supabase.from("zeroq_verification_runs").select("application_id,outcome,findings,student_message,processed_at").in("application_id", applicationIds).order("processed_at",{ascending:false})
     : { data: [] as any[] };
@@ -87,8 +91,8 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
       <form action={saveVerificationCriteria} className="mt-4 grid gap-3 md:grid-cols-[1.4fr_.6fr]">
         {isPlatformAdmin && <label className="text-xs text-white/60 md:col-span-2">Criteria scope<select name="schoolId" defaultValue="" className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 text-sm"><option value="">ZeroQ default — all schools</option>{(adminSchools??[]).map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>}
         {isSchoolAdmin && <input type="hidden" name="schoolId" value={schoolIds[0]??""}/>}
-        <label className="text-xs text-white/60">Required document types <textarea name="requiredDocuments" rows={4} defaultValue={(verificationCriteria?.required_document_types??["Birth Certificate","KJSEA Assessment Report"]).join("\n")} placeholder={"Birth Certificate\nKJSEA Assessment Report"} className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 text-sm"/></label>
-        <div className="space-y-3"><label className="block text-xs text-white/60">Maximum file size (MB)<input type="number" name="maxFileSizeMb" min="1" max="10" defaultValue={Math.round(Number(verificationCriteria?.max_file_size_bytes??10485760)/1048576)} className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 text-sm"/></label><label className="flex items-center gap-2 text-xs text-white/60"><input type="checkbox" name="requireGuardianConsent" defaultChecked={verificationCriteria?.require_guardian_consent??true} className="accent-emerald-300"/> Require guardian consent</label><p className="text-[11px] leading-5 text-white/40">Accepted formats: PDF, JPG and PNG. The current engine checks document labels, file metadata and consent. It does not read document contents or detect forgery.</p><button className="w-full rounded-lg bg-emerald-300 px-4 py-2.5 text-sm font-semibold text-[#07100d]">Save criteria</button></div>
+        <label className="text-xs text-white/60">Required document types <textarea name="requiredDocuments" rows={4} defaultValue={(activeVerificationCriteria?.required_document_types??["Birth Certificate","KJSEA Assessment Report"]).join("\n")} placeholder={"Birth Certificate\nKJSEA Assessment Report"} className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 text-sm"/></label>
+        <div className="space-y-3"><label className="block text-xs text-white/60">Maximum file size (MB)<input type="number" name="maxFileSizeMb" min="1" max="10" defaultValue={Math.round(Number(activeVerificationCriteria?.max_file_size_bytes??10485760)/1048576)} className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 text-sm"/></label><label className="flex items-center gap-2 text-xs text-white/60"><input type="checkbox" name="requireGuardianConsent" defaultChecked={activeVerificationCriteria?.require_guardian_consent??true} className="accent-emerald-300"/> Require guardian consent</label><p className="text-[11px] leading-5 text-white/40">Accepted formats: PDF, JPG and PNG. The current engine checks document labels, file metadata and consent. It does not read document contents or detect forgery.</p><button className="w-full rounded-lg bg-emerald-300 px-4 py-2.5 text-sm font-semibold text-[#07100d]">Save criteria</button></div>
       </form>
     </section>}
     {isAdmin && <section className="glass-panel mb-5 rounded-2xl p-5">

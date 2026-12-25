@@ -57,6 +57,8 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
   const { data: slots } = schoolIds.length && isAdmin
     ? await supabase.from("reporting_slots").select("id,school_id,starts_at,ends_at,capacity").in("school_id", schoolIds).order("starts_at")
     : { data: [] as any[] };
+  const isPlatformAdmin = profile.role === "platform_admin";
+  const isSchoolAdmin = profile.role === "school_admin";
   const { data: verificationCriteria } = isPlatformAdmin
     ? await supabase.from("zeroq_verification_criteria").select("*").is("school_id", null).maybeSingle()
     : schoolIds.length && isSchoolAdmin
@@ -67,8 +69,6 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
     : { data: [] as any[] };
 
   const scanParts = params.scan?.split("|") ?? [];
-  const isPlatformAdmin = profile.role === "platform_admin";
-  const isSchoolAdmin = profile.role === "school_admin";
   const isGateStaff = profile.role === "gate_officer" || profile.role === "teacher";
   const pendingApplications = (applications ?? []).filter(a => ["pending","submitted","under_review"].includes(a.status)).length;
   const pendingDocuments = (documents ?? []).filter(d => d.status === "pending").length;

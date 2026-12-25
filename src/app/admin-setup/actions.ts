@@ -25,8 +25,8 @@ export async function completeAdminSetup(_previous: State, formData: FormData): 
   const admin = createAdminClient();
   const { count: adminCount, error: countError } = await admin.from("profiles").select("id", { count: "exact", head: true }).eq("role", "platform_admin");
   if (countError || (adminCount ?? 0) > 0) return { error: "Administrator setup has already been completed. Please sign in." };
-  const { data: allowed, error: allowError } = await admin.schema("zeroq_private").from("platform_admin_bootstrap_allowlist").select("email").eq("email", email).maybeSingle();
-  if (allowError || !allowed) return { error: "This email address is not authorised for the one-time administrator setup." };
+  const { data: allowedEmail, error: allowError } = await admin.rpc("zeroq_admin_setup_allowed_email");
+  if (allowError || !allowedEmail || String(allowedEmail).toLowerCase() !== email) return { error: "This email address is not authorised for the one-time administrator setup." };
   const { data: listed, error: listError } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
   if (listError) return { error: "We could not verify the account. Please try again." };
   const existing = listed.users.find((user) => user.email?.toLowerCase() === email);

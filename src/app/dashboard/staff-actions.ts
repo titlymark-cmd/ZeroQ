@@ -248,3 +248,44 @@ export async function reviewGuardianException(formData: FormData) {
   revalidatePath("/dashboard/staff");
   redirect(`/dashboard/staff?success=${decision === "approved" ? "Guardian%20exception%20approved" : "Guardian%20exception%20declined"}`);
 }
+
+export async function saveVerificationCriteria(formData: FormData) {
+  const { user, profile } = await requireRole(["platform_admin", "school_admin"]);
+  const schoolId = String(formData.get("schoolId") ?? "").trim();
+  const rawRequired = String(formData.get("requiredDocuments") ?? "");
+  const required = [...new Set(rawRequired.split("\n").map(v => v.trim()).filter(Boolean))];
+  const maxMb = Number(formData.get("maxFileSizeMb") ?? 10);
+  const requireConsent = formData.get("requireGuardianConsent") === "on";
+  if (required.length > 20 || required.some(v => v.length > 80) || !Number.isInteger(maxMb) || maxMb < 1 || maxMb > 10) {
+    redirect("/dashboard/staff?error=Check%20the%20verification%20criteria");
+  }
+  const supabase = await createClient();
+  if (profile.role === "school_admin") {
+    if (!/^[0-9a-f-]{36}$/i.test(schoolId)) redirect("/dashboard/staff?error=Choose%20your%20school");
+    const { data: membership } = await supabase.from("school_staff").select("id")
+      .eq("school_id", schoolId).eq("user_id", user.id).eq("active", true).eq("role", "school_admin").maybeSingle();
+    if (!membership) redirect("/dashboard/staff?error=You%20cannot%20edit%20criteria%20for%20this%20school");
+  } else if (schoolId && !/^[0-9a-f-]{36}$/i.test(schoolId)) {
+    redirect("/dashboard/staff?error=Invalid%20school");
+  }
+  const scopeSchool = schoolId || null;
+  const payload = {
+    school_id: scopeSchool,
+    required_document_types: required,
+    allowed_mime_types: ["application/pdf", "image/jpeg", "image/png"],
+    max_file_size_bytes: maxMb * 1024 * 1024,
+    require_guardian_consent: requireConsent,
+    active: true,
+    updated_by: user.id,
+    updated_at: new Date().toISOString(),
+  };
+  let existingQuery = supabase.from("zeroq_verification_criteria").select("id");
+  existingQuery = scopeSchool ? existingQuery.eq("school_id", scopeSchool) : existingQuery.is("school_id", null);
+  const { data: existing } = await existingQuery.maybeSingle();
+  const result = existing
+    ? await supabase.from("zeroq_verification_criteria").update(payload).eq("id", existing.id)
+    : await supabase.from("zeroq_verification_criteria").insert(payload);
+  if (result.error) redirect("/dashboard/staff?error=" + encodeURIComponent(result.error.message));
+  revalidatePath("/dashboard/staff");
+  redirect("/dashboard/staff?success=Verification%20criteria%20saved");
+}

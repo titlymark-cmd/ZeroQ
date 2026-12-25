@@ -77,8 +77,7 @@ export default function Home() {
   return <main className="zeroq-shell">
     <header className={`topbar${barScrolled?" topbar-scrolled":""}`}>
       <Link className="brand" href="/" onClick={()=>setTab("home")} aria-label="ZeroQ home"><span className="brand-symbol"><img src="/images/zeroq-icon.webp" alt=""/></span><span className="brand-word">Zero<span>Q</span><small>ADMISSIONS, MADE CLEAR</small></span></Link>
-      <nav className="tab-nav" aria-label="Main navigation"><span className={"tab-indicator tab-"+tab}/>{tabs.map(item=><button key={item.id} className={"tab-link "+(tab===item.id?"active":"")} onClick={()=>setTab(item.id)} aria-current={tab===item.id?"page":undefined}>{item.label}</button>)}</nav>
-      <div className="top-actions"><Link className="staff-link" href="/login">Login <ArrowUpRight size={16}/></Link></div>
+      <nav className="tab-nav" aria-label="Main navigation"><span className={"tab-indicator tab-"+tab}/>{tabs.map(item=><button key={item.id} className={"tab-link "+(tab===item.id?"active":"")} onClick={()=>setTab(item.id)} aria-current={tab===item.id?"page":undefined}>{item.label}</button>)}<Link className="tab-link login-tab-link" href="/login">Login <ArrowUpRight size={14}/></Link></nav>
     </header>
 
     <div className="tab-content" key={tab}>

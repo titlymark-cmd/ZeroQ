@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, CheckCircle2, GraduationCap, Search, ShieldCheck } from "lucide-react";
+import { ArrowRight, CheckCircle2, GraduationCap, Search, ShieldCheck } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { PublicRegistrationForm } from "@/components/public-registration-form";
 import { PublicSchoolsDirectory } from "@/components/public-schools";

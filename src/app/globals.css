@@ -563,3 +563,16 @@ p,small{font-weight:650}
  .tab-indicator.tab-schools{transform:translateX(calc(300% + 6px))!important}
  .login-tab-link{font-size:11px!important}
 }
+
+
+/* Keep the login card in place and give immediate feedback for invalid credentials. */
+.parent-auth-card:has(.login-shake){animation:zeroq-login-shake .42s cubic-bezier(.36,.07,.19,.97) both}
+@keyframes zeroq-login-shake{
+  10%,90%{transform:translateX(-3px)}
+  20%,80%{transform:translateX(5px)}
+  30%,50%,70%{transform:translateX(-7px)}
+  40%,60%{transform:translateX(7px)}
+}
+.login-inline-error{margin:0!important}
+.parent-auth-form button:disabled{opacity:.72;cursor:wait;transform:none}
+@media(prefers-reduced-motion:reduce){.parent-auth-card:has(.login-shake){animation:none}}

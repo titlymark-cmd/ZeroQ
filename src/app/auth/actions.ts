@@ -62,13 +62,17 @@ export async function requestPasswordReset(formData: FormData) {
   if (!email) redirect("/forgot-password?sent=1");
 
   const supabase = await createClient();
-  await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL ?? ""}/auth/callback?next=/reset-password/update`,
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://zero-q-nova-elimu-pro.vercel.app";
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${siteUrl}/auth/callback?next=/reset-password/update`,
   });
+  if (error) {
+    console.error("ZeroQ password recovery request failed:", error.message);
+    redirect("/forgot-password?error=Unable%20to%20send%20the%20reset%20email.%20Please%20try%20again%20later.");
+  }
   // Avoid disclosing whether an account exists.
   redirect("/forgot-password?sent=1");
 }
-
 export async function updatePassword(formData: FormData) {
   const password = String(formData.get("password") ?? "");
   if (password.length < 10 || password.length > 128) {

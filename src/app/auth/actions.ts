@@ -34,16 +34,19 @@ export async function signUp(formData: FormData) {
   redirect("/auth/check-email");
 }
 
-export async function signIn(formData: FormData) {
+export async function signIn(_previousState: { error?: string }, formData: FormData): Promise<{ error?: string }> {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const password = String(formData.get("password") ?? "");
   const next = safeNextPath(formData.get("next"));
 
-  if (!email || !password) redirect("/login?error=Enter%20your%20email%20and%20password");
+  if (!email || !password) return { error: "Enter your email address and password." };
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) redirect(`/login?error=${encodeURIComponent("Email or password is incorrect")}`);
+  if (error) {
+    console.error("ZeroQ sign-in failed:", error.message);
+    return { error: "Email or password is incorrect. Check your details or reset your password and try again." };
+  }
 
   // Only the database-allowlisted owner can bootstrap the first platform admin.
   const { data: bootstrapped, error: bootstrapError } = await supabase.rpc("zeroq_bootstrap_first_admin");

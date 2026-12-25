@@ -31,6 +31,8 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
     : { data: null };
   const isAdmin = profile.role === "platform_admin" || profile.role === "school_admin";
   const canScan = profile.role === "school_admin" || profile.role === "gate_officer" || profile.role === "teacher";
+  const isPlatformAdmin = profile.role === "platform_admin";
+  const isSchoolAdmin = profile.role === "school_admin";
 
   const { data: applications } = schoolIds.length && !["gate_officer","teacher"].includes(profile.role)
     ? await supabase.from("applications")
@@ -57,8 +59,6 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
   const { data: slots } = schoolIds.length && (isPlatformAdmin || isAdmin)
     ? await supabase.from("reporting_slots").select("id,school_id,starts_at,ends_at,capacity").in("school_id", schoolIds).order("starts_at")
     : { data: [] as any[] };
-  const isPlatformAdmin = profile.role === "platform_admin";
-  const isSchoolAdmin = profile.role === "school_admin";
   const { data: verificationCriteria } = isPlatformAdmin
     ? await supabase.from("zeroq_verification_criteria").select("*").is("school_id", null).maybeSingle()
     : schoolIds.length && isSchoolAdmin

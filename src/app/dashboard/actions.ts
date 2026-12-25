@@ -146,6 +146,24 @@ export async function submitApplication(formData: FormData) {
     verificationMessage = result.outcome === "provisionally_verified"
       ? "Submitted · Provisionally verified"
       : "Submitted · Action required on your documents";
+    if (result.outcome === "flagged" && process.env.RESEND_API_KEY && process.env.RESEND_FROM_EMAIL) {
+      const { data: application } = await supabase.from("applications")
+        .select("application_number,school_id,schools(name,contact_email)")
+        .eq("id", applicationId).maybeSingle();
+      const school = (application as any)?.schools;
+      if (school?.contact_email) {
+        await fetch("https://api.resend.com/emails", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            from: process.env.RESEND_FROM_EMAIL,
+            to: [school.contact_email],
+            subject: `ZeroQ review required · ${application.application_number ?? "New application"}`,
+            html: `<div style="font-family:Arial,sans-serif;color:#17251c"><h2>ZeroQ document review</h2><p>A submitted application needs a school officer's attention.</p><p><b>School:</b> ${String(school.name ?? "Your school").replace(/[&<>"]/g,"")}</p><p><b>Reference:</b> ${String(application.application_number ?? applicationId).replace(/[&<>"]/g,"")}</p><p><a href="https://zero-q-nova-elimu-pro.vercel.app/dashboard/staff">Open the secure ZeroQ review queue</a></p><p>Documents remain inside ZeroQ and are not attached to this email.</p></div>`,
+          }),
+        }).catch(() => null);
+      }
+    }
   } catch {
     verificationMessage = "Application submitted. Automatic checks could not finish; the school can review it.";
   }

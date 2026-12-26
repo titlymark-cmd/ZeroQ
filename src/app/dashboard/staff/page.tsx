@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "next/link";\nimport { AlertCircle, AlertTriangle, ArrowUpRight, Bell, Building2, CalendarDays, Check, ChevronRight, ClipboardList, LogOut, Plus, RefreshCw, ShieldAlert, ShieldCheck, Sparkles, UserPlus, Users } from "lucide-react";
 import DashboardTabs from "./DashboardTabs";
 import "./dashboard.css";
 import { signOut } from "@/app/auth/actions";
@@ -67,15 +67,15 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
   const { data: slots } = schoolIds.length && (isPlatformAdmin || isAdmin)
     ? await supabase.from("reporting_slots").select("id,school_id,starts_at,ends_at,capacity").in("school_id", schoolIds).order("starts_at")
     : { data: [] as any[] };
-  const { data: verificationCriteria } = isPlatformAdmin
+  const { data: verificationCriteria, error: verificationCriteriaQueryError } = isPlatformAdmin
     ? await supabase.from("zeroq_verification_criteria").select("*").is("school_id", null).maybeSingle()
     : schoolIds.length && isSchoolAdmin
       ? await supabase.from("zeroq_verification_criteria").select("*").eq("school_id", schoolIds[0]).maybeSingle()
       : { data: null };
-  const { data: defaultVerificationCriteria } = isSchoolAdmin
+  const { data: defaultVerificationCriteria, error: defaultVerificationCriteriaQueryError } = isSchoolAdmin
     ? await supabase.from("zeroq_verification_criteria").select("*").is("school_id", null).maybeSingle()
     : { data: null };
-  const activeVerificationCriteria = verificationCriteria ?? defaultVerificationCriteria;
+  const activeVerificationCriteria = verificationCriteria ?? defaultVerificationCriteria;\n  const verificationCriteriaError = verificationCriteriaQueryError ?? defaultVerificationCriteriaQueryError;\n  if (verificationCriteriaError) console.error("[ZeroQ] Verification criteria query failed:", verificationCriteriaError);
   const { data: verificationRuns } = applicationIds.length && (isPlatformAdmin || isSchoolAdmin)
     ? await supabase.from("zeroq_verification_runs").select("application_id,outcome,findings,student_message,processed_at").in("application_id", applicationIds).order("processed_at",{ascending:false})
     : { data: [] as any[] };
@@ -110,21 +110,85 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
   const financeLine = (key: "gross" | "school" | "zeroq") => financeTrend.map((point, index) =>
     `${(index / Math.max(1, financeTrend.length - 1)) * 560},${150 - (point[key] / financeMax) * 130}`
   ).join(" ");
-  return <main className={`zeroq-dashboard min-h-screen px-4 py-5 pb-28 text-[#f4f4ed] sm:px-6 ${isPlatformAdmin ? "role-platform" : isSchoolAdmin ? "role-school" : "role-staff"}`}><div className="mx-auto max-w-[1500px]">
-    <header className="dashboard-topbar flex items-center justify-between border-b border-white/10 pb-4"><div className="flex items-center gap-5"><Link href="/" className="text-lg font-extrabold tracking-tight">Zero<span className="text-emerald-300">Q</span></Link><span className="hidden rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[10px] uppercase tracking-[.18em] text-white/50 sm:inline">{isPlatformAdmin ? "Platform control" : isSchoolAdmin ? "School portal" : "Gate operations"}</span>{profile.role === "platform_admin" && <Link href="/dashboard/outreach" className="rounded-lg border border-emerald-300/30 px-3 py-2 text-xs font-semibold text-emerald-200 hover:bg-emerald-300/10">Outreach</Link>}</div><div className="flex items-center gap-4"><span className="hidden text-sm text-white/50 sm:block">{user.email}</span><form action={signOut}><button className="rounded-lg border border-white/15 px-4 py-2 text-sm">Sign out</button></form></div></header>
-    <section className="dashboard-hero py-7"><p className="text-[10px] font-bold tracking-[.22em] text-emerald-300">{isPlatformAdmin ? "ZEROQ / COMMAND CENTRE" : isSchoolAdmin ? "SCHOOL OPERATIONS" : "SECURE ENTRY"}</p><div className="mt-2 flex flex-wrap items-end justify-between gap-4"><div><h1 className="text-3xl font-semibold tracking-tight">{isPlatformAdmin ? "Overview" : isSchoolAdmin ? "Admissions overview" : "Pass verification"}</h1><p className="mt-1 text-sm text-white/45">{isPlatformAdmin ? "Admissions network" : isSchoolAdmin ? "Your learners. Your decisions." : "Scan and verify learner admission passes."}</p></div><span className="rounded-full border border-emerald-300/20 bg-emerald-300/[0.07] px-3 py-1.5 text-[10px] font-semibold text-emerald-200">{isPlatformAdmin ? "SUPER ADMIN" : isSchoolAdmin ? "SCHOOL ADMIN" : "GATE STAFF"}</span></div></section>
-    <section data-dashboard-tab-panel="overview" className={`dashboard-metrics grid gap-3 ${isGateStaff || activeTab !== "overview" ? "hidden" : "grid-cols-2 xl:grid-cols-4"}`}>
-      {(isPlatformAdmin ? [{label:"Schools",value:adminSchools?.length ?? 0},{label:"Learner intake",value:learnerIntakes?.length ?? 0},{label:"Applications",value:applications?.length ?? 0},{label:"Open reviews",value:pendingIntakes + pendingApplications + pendingDocuments}] : [{label:"Applications",value:applications?.length ?? 0},{label:"Awaiting review",value:pendingApplications},{label:"Documents pending",value:pendingDocuments},{label:"Learner intake",value:learnerIntakes?.length ?? 0}]).map(metric=><article key={metric.label} className="glass-metric rounded-2xl p-4"><p className="text-xs text-white/45">{metric.label}</p><p className="mt-2 text-3xl font-semibold tracking-tight">{metric.value}</p></article>)}
-    </section>
-    {!isGateStaff && <div data-dashboard-tab-panel="overview" className={`zq-overview ${activeTab === "overview" ? "" : "hidden"}`}>
-      <section className="zq-card"><h2>Open reviews</h2>
-        {[["Learners", pendingIntakes], ["Applications", pendingApplications], ["Documents", pendingDocuments]].map(([label, count]) => <div key={label}><p>{label}: {count}</p><div className="zq-bar"><i style={{ width: `${(Number(count) / Math.max(1, pendingIntakes + pendingApplications + pendingDocuments)) * 100}%` }} /></div></div>)}
-      </section>
-      <section className="zq-card"><h2>Recent learners</h2>
-        {!learnerIntakes?.length ? <p>No learners yet.</p> : learnerIntakes.slice(0, 5).map(item => <div key={item.id} className="zq-row"><b>{item.learner_full_name}</b><span>{String(item.status).replaceAll("_", " ")}</span></div>)}
-      </section>
-    </div>}
-    {params.error && <p role="alert" className="mb-4 rounded-xl bg-red-400/10 p-3 text-sm text-red-200">{params.error}</p>}
+  const pageTitles: Record<string, string> = {
+    overview: "Overview", schools: "Schools", verification: "Verification Rules",
+    applications: "Applications", learners: "Learners", finance: "Finance",
+    more: "More", intake: "Intake periods", access: "Access & invitations",
+    schedule: "Reporting schedule", gate: "Gate verification",
+  };
+  const missingCountyCount = (adminSchools ?? []).filter(s => !s.county?.trim()).length;
+  const title = pageTitles[activeTab] ?? "Overview";
+  return <main className={`zeroq-dashboard role-platform min-h-screen text-white ${isPlatformAdmin ? "role-platform" : isSchoolAdmin ? "role-school" : "role-staff"}`}>
+    <div className="dashboard-shell mx-auto">
+      <header className="dashboard-topbar">
+        <div className="topbar-brand">
+          <Link href="/" className="zeroq-wordmark">Zero<span>Q</span></Link>
+          {isPlatformAdmin && <span className="admin-chip">SUPER ADMIN</span>}
+          {!isPlatformAdmin && <span className="admin-chip">{isSchoolAdmin ? "SCHOOL ADMIN" : "GATE STAFF"}</span>}
+        </div>
+        <div className="topbar-actions">
+          {isPlatformAdmin && <Link href="/dashboard/outreach" className="icon-action outreach-link" aria-label="Outreach"><span>Outreach</span></Link>}
+          <button type="button" className="icon-action notification-action" aria-label="Notifications"><Bell size={18}/><i/></button>
+          <details className="avatar-menu">
+            <summary aria-label="Account menu"><span className="avatar-mark">{(user.email?.[0] ?? "Z").toUpperCase()}</span></summary>
+            <div className="avatar-popover">
+              <p className="account-email">{user.email}</p>
+              <Link href="/dashboard/outreach">Outreach workspace <ChevronRight size={15}/></Link>
+              <form action={signOut}><button type="submit"><LogOut size={15}/> Sign out</button></form>
+            </div>
+          </details>
+        </div>
+      </header>
+
+      <div className="dashboard-heading">
+        <div>
+          <p className="heading-kicker">{isPlatformAdmin ? "ADMISSIONS NETWORK" : isSchoolAdmin ? "SCHOOL OPERATIONS" : "SECURE ENTRY"}</p>
+          <h1 data-dashboard-title>{title}</h1>
+        </div>
+        <span className="heading-status"><i/> {isPlatformAdmin ? "Network live" : isSchoolAdmin ? "School workspace" : "Gate operations"}</span>
+      </div>
+
+      {!isGateStaff && <section data-dashboard-tab-panel="overview" className={`home-workspace ${activeTab === "overview" ? "" : "hidden"}`}>
+        <div className="home-greeting">
+          <div><p className="greeting-label">GOOD DAY</p><h2>ZeroQOutreach</h2><p>Admissions network overview</p></div>
+          <span className="greeting-orb"><Sparkles size={21}/></span>
+        </div>
+        <div className="kpi-grid">
+          {[
+            {label:"Schools",value:adminSchools?.length ?? 0,tab:"schools",icon:Building2,meta:"Registered network"},
+            {label:"Applications",value:applications?.length ?? 0,tab:"applications",icon:ClipboardList,meta:"Submitted records"},
+            {label:"Learner intake",value:learnerIntakes?.length ?? 0,tab:"learners",icon:Users,meta:"Learner profiles"},
+            {label:"Open reviews",value:pendingIntakes + pendingApplications + pendingDocuments,tab:"applications",icon:ShieldAlert,meta:"Need attention"},
+          ].map(metric=><button key={metric.label} type="button" data-dashboard-tab={metric.tab} className="kpi-card">
+            <span className="kpi-top"><span className="kpi-icon"><metric.icon size={17}/></span><ArrowUpRight size={16} className="kpi-arrow"/></span>
+            <span className="kpi-value">{metric.value}</span><span className="kpi-label">{metric.label}</span><span className="kpi-meta">{metric.meta}</span>
+          </button>)}
+        </div>
+        <section className="attention-card">
+          <div className="attention-icon"><AlertTriangle size={18}/></div>
+          <div className="attention-copy"><h3>Needs attention</h3><p>{missingCountyCount ? `${missingCountyCount} school${missingCountyCount===1?"":"s"} missing county details` : "Your school directory has no missing county details."}</p></div>
+          <button type="button" data-dashboard-tab="schools" aria-label="Review schools"><ChevronRight size={19}/></button>
+        </section>
+        <section className="quick-actions">
+          <div className="section-heading"><h3>Quick actions</h3><span>SHORTCUTS</span></div>
+          <div className="quick-action-grid">
+            <button type="button" data-dashboard-tab="schools" data-open-add-school><Plus size={17}/><span>Add school</span></button>
+            <button type="button" data-dashboard-tab="access"><UserPlus size={17}/><span>Invite school</span></button>
+            <button type="button" data-dashboard-tab="intake"><CalendarDays size={17}/><span>Set intake</span></button>
+            <button type="button" data-dashboard-tab="verification"><ShieldCheck size={17}/><span>Rules</span></button>
+          </div>
+        </section>
+        <section className="recent-schools">
+          <div className="section-heading"><h3>Recent schools</h3><button type="button" data-dashboard-tab="schools">View all <ArrowUpRight size={14}/></button></div>
+          {(adminSchools ?? []).slice(0,5).map(s=><div className="recent-school-row" key={s.id}>
+            <span className="school-initials">{s.name.split(/\s+/).slice(0,2).map(part=>part[0]).join("").toUpperCase()}</span>
+            <span className="recent-school-name"><b>{s.name}</b><small>{s.county || "County not set"}</small></span>
+            <span className={`verified-badge ${s.verified ? "is-verified" : "is-pending"}`}>{s.verified ? <><Check size={12}/> Verified</> : "Pending"}</span>
+          </div>)}
+          {!adminSchools?.length && <div className="empty-inline"><Building2 size={20}/><span>No schools have been added yet.</span></div>}
+        </section>
+      </section>}
+    {params.error && <div role="alert" className="friendly-error"><span className="error-icon"><AlertCircle size={18}/></span><div><b>That action couldn’t be completed</b><p>Please review the information and try again. If it keeps happening, contact support.</p></div><Link href={`/dashboard/staff?tab=${activeTab}`}><RefreshCw size={14}/> Retry</Link></div>}
     {params.success && <p role="status" className="mb-4 rounded-xl bg-emerald-400/10 p-3 text-sm text-emerald-200">{params.success}</p>}
     {params.scan && <div className="mb-5 rounded-xl border border-white/10 bg-white/[0.04] p-4"><b className="capitalize">Scan result: {scanParts[0]}</b><p className="mt-1 text-sm text-white/60">{scanParts.slice(1).join(" · ") || "No additional details"}</p></div>}
     {(isPlatformAdmin || isSchoolAdmin) && <section className={"glass-panel mb-5 rounded-2xl border border-emerald-300/20 p-5 "+(activeTab==="verification"?"":"hidden")} data-dashboard-tab-panel="verification">
@@ -140,7 +204,7 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
       <div className="flex items-center justify-between"><h2 className="text-lg font-semibold">Verification queue</h2><span className="text-xs text-white/45">{(verificationRuns??[]).length} processed</span></div>
       {!verificationRuns?.length ? <p className="mt-3 text-sm text-white/45">No verification runs yet.</p> : <div className="mt-3 space-y-2">{verificationRuns.slice(0,8).map(run=>{const app=(applications??[]).find(a=>a.id===run.application_id);return <article key={run.application_id} className="rounded-xl border border-white/10 bg-black/20 p-3"><div className="flex items-center justify-between gap-2"><b className="text-sm">{app?.application_number??"Application"}</b><span className={run.outcome==="provisionally_verified"?"text-xs text-emerald-300":"text-xs text-amber-300"}>{run.outcome.replaceAll("_"," ")}</span></div><p className="mt-1 text-xs text-white/45">{Array.isArray(run.findings)?run.findings.map((x:any)=>x.label).join(" · "):"No flags"} · {new Date(run.processed_at).toLocaleString("en-KE",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Nairobi"})}</p></article>})}</div>}
     </section>}
-    <DashboardTabs tabs={isPlatformAdmin ? [{id:"overview",label:"Home"},{id:"schools",label:"Schools"},{id:"verification",label:"Verify"},{id:"applications",label:"Apps"},{id:"learners",label:"Learners"},{id:"finance",label:"Finance"},{id:"more",label:"More"}] : isSchoolAdmin ? [{id:"overview",label:"Home"},{id:"applications",label:"Apps"},{id:"learners",label:"Learners"},{id:"verification",label:"Verify"},{id:"more",label:"More"}] : [{id:"gate",label:"Scan"}]} activeTab={activeTab} isPlatformAdmin={isPlatformAdmin} />
+    <DashboardTabs tabs={isPlatformAdmin ? [{id:"overview",label:"Home"},{id:"schools",label:"Schools"},{id:"verification",label:"Verify"},{id:"applications",label:"Apps"},{id:"learners",label:"Learners"},{id:"finance",label:"Finance"},{id:"more",label:"More"},{id:"intake",label:"Intake"},{id:"access",label:"Access"}] : isSchoolAdmin ? [{id:"overview",label:"Home"},{id:"applications",label:"Apps"},{id:"learners",label:"Learners"},{id:"verification",label:"Verify"},{id:"more",label:"More"}] : [{id:"gate",label:"Scan"}]} activeTab={activeTab} isPlatformAdmin={isPlatformAdmin} />
     <div className={`dashboard-content mt-5 grid gap-5 pb-28 ${isPlatformAdmin ? "platform-admin-content" : ""} ${isGateStaff ? "grid-cols-1 max-w-2xl" : "grid-cols-1"}`}>
       {isPlatformAdmin && <section data-dashboard-tab-panel="finance" className={`space-y-5 ${activeTab==="finance" ? "" : "hidden"}`}>
         <div className="flex flex-wrap items-end justify-between gap-3">

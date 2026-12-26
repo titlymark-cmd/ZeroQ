@@ -5,7 +5,7 @@ import { Building2, CalendarDays, ChevronRight, ClipboardList, Home, KeyRound, M
 
 type Tab = { id: string; label: string };
 
-export default function DashboardTabs({ tabs, activeTab, isPlatformAdmin }: { tabs: Tab[]; activeTab: string; isPlatformAdmin: boolean }) {
+export default function DashboardTabs({ tabs, activeTab, isPlatformAdmin, isSchoolAdmin = false }: { tabs: Tab[]; activeTab: string; isPlatformAdmin: boolean; isSchoolAdmin?: boolean }) {
   const [current, setCurrent] = useState(activeTab);
   const [moreOpen, setMoreOpen] = useState(activeTab === "more" || ["learners","intake","access","finance"].includes(activeTab));
 
@@ -91,8 +91,17 @@ export default function DashboardTabs({ tabs, activeTab, isPlatformAdmin }: { ta
   }, [tabs]);
 
   if (!isPlatformAdmin) {
-    return <nav className="dashboard-nav" aria-label="Dashboard sections">
-      {tabs.slice(0,5).map(tab => <button key={tab.id} type="button" data-dashboard-tab={tab.id} className={current===tab.id?"is-active":""}><span>{tab.label}</span></button>)}
+    const schoolPrimary = [
+      {id:"overview",label:"Home",Icon:Home},
+      {id:"applications",label:"Apps",Icon:ClipboardList},
+      {id:"learners",label:"Learners",Icon:Users},
+      {id:"verification",label:"Verify",Icon:ShieldCheck},
+      {id:"more",label:"More",Icon:MoreHorizontal},
+    ];
+    return <nav className={`dashboard-nav ${isSchoolAdmin ? "school-admin-nav" : ""}`} aria-label="Dashboard sections">
+      {(isSchoolAdmin ? schoolPrimary : tabs.slice(0,5).map(tab=>({...tab,Icon:ClipboardList}))).map(({id,label,Icon}) => <button key={id} type="button" data-dashboard-tab={id} className={current===id?"is-active":""}>
+        <Icon size={18} strokeWidth={1.9}/><span>{label}</span>
+      </button>)}
     </nav>;
   }
 

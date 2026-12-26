@@ -17,12 +17,13 @@ export default function DashboardTabs({
 
   useEffect(() => {
     const activate = (tab: string, updateUrl = true) => {
-      setCurrent(tab);
+      const navTab = tabs.some((item) => item.id === tab) ? tab : "more";
+      setCurrent(navTab);
       document.querySelectorAll<HTMLElement>("[data-dashboard-tab-panel]").forEach((panel) => {
         panel.hidden = panel.dataset.dashboardTabPanel !== tab;
       });
       document.querySelectorAll<HTMLElement>("[data-dashboard-tab]").forEach((control) => {
-        const selected = control.dataset.dashboardTab === tab;
+        const selected = control.dataset.dashboardTab === navTab;
         control.setAttribute("aria-current", selected ? "page" : "false");
         if (control.tagName === "BUTTON") {
           control.classList.toggle("bg-emerald-300", selected);

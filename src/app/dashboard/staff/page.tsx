@@ -1,4 +1,5 @@
 import Link from "next/link";
+import "./dashboard.css";
 import { signOut } from "@/app/auth/actions";
 import { sendSchoolInvitation } from "@/app/dashboard/invitation-actions";
 import { createReportingSlot, reviewApplication, reviewDocument, scanAdmissionPass, assignStaffToSchool, createSchool, setSchoolVerification, createAdmissionsPeriod, setAdmissionsPeriodStatus, reviewLearnerIntake, reviewGuardianException, saveVerificationCriteria, confirmAdmission } from "@/app/dashboard/staff-actions";
@@ -85,6 +86,14 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
     <section className={`dashboard-metrics grid gap-3 ${isGateStaff || activeTab !== "overview" ? "hidden" : "grid-cols-2 xl:grid-cols-4"}`}>
       {(isPlatformAdmin ? [{label:"Schools",value:adminSchools?.length ?? 0},{label:"Learner intake",value:learnerIntakes?.length ?? 0},{label:"Applications",value:applications?.length ?? 0},{label:"Open reviews",value:pendingIntakes + pendingApplications + pendingDocuments}] : [{label:"Applications",value:applications?.length ?? 0},{label:"Awaiting review",value:pendingApplications},{label:"Documents pending",value:pendingDocuments},{label:"Learner intake",value:learnerIntakes?.length ?? 0}]).map(metric=><article key={metric.label} className="glass-metric rounded-2xl p-4"><p className="text-xs text-white/45">{metric.label}</p><p className="mt-2 text-3xl font-semibold tracking-tight">{metric.value}</p></article>)}
     </section>
+    {!isGateStaff && activeTab === "overview" && <div className="zq-overview">
+      <section className="zq-card"><h2>Open reviews</h2>
+        {[["Learners", pendingIntakes], ["Applications", pendingApplications], ["Documents", pendingDocuments]].map(([label, count]) => <div key={label}><p>{label}: {count}</p><div className="zq-bar"><i style={{ width: `${(Number(count) / Math.max(1, pendingIntakes + pendingApplications + pendingDocuments)) * 100}%` }} /></div></div>)}
+      </section>
+      <section className="zq-card"><h2>Recent learners</h2>
+        {!learnerIntakes?.length ? <p>No learners yet.</p> : learnerIntakes.slice(0, 5).map(item => <div key={item.id} className="zq-row"><b>{item.learner_full_name}</b><span>{String(item.status).replaceAll("_", " ")}</span></div>)}
+      </section>
+    </div>}
     {params.error && <p role="alert" className="mb-4 rounded-xl bg-red-400/10 p-3 text-sm text-red-200">{params.error}</p>}
     {params.success && <p role="status" className="mb-4 rounded-xl bg-emerald-400/10 p-3 text-sm text-emerald-200">{params.success}</p>}
     {params.scan && <div className="mb-5 rounded-xl border border-white/10 bg-white/[0.04] p-4"><b className="capitalize">Scan result: {scanParts[0]}</b><p className="mt-1 text-sm text-white/60">{scanParts.slice(1).join(" · ") || "No additional details"}</p></div>}

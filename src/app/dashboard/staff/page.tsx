@@ -1,5 +1,5 @@
 import Link from "next/link";\nimport { AlertCircle, AlertTriangle, ArrowUpRight, Bell, Building2, CalendarDays, Check, ChevronRight, ClipboardList, FileText, LogOut, Plus, RefreshCw, Search, ShieldAlert, ShieldCheck, Sparkles, UserPlus, Users } from "lucide-react";
-import DashboardTabs from "./DashboardTabs";
+import DashboardTabs from "./DashboardTabs";\nimport VerificationDocumentToggles from "./VerificationDocumentToggles";
 import "./dashboard.css";
 import { signOut } from "@/app/auth/actions";
 import { sendSchoolInvitation } from "@/app/dashboard/invitation-actions";
@@ -196,7 +196,7 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
       <form action={saveVerificationCriteria} className="mt-4 grid gap-3 md:grid-cols-[1.4fr_.6fr]">
         {isPlatformAdmin && <label className="text-xs text-white/60 md:col-span-2">Criteria scope<select name="schoolId" defaultValue="" className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 text-sm"><option value="">ZeroQ default — all schools</option>{(adminSchools??[]).map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>}
         {isSchoolAdmin && <input type="hidden" name="schoolId" value={schoolIds[0]??""}/>}
-        <label className="text-xs text-white/60">Required document types <textarea name="requiredDocuments" rows={4} defaultValue={(activeVerificationCriteria?.required_document_types??["Birth Certificate","KJSEA Assessment Report"]).join("\n")} placeholder={"Birth Certificate\nKJSEA Assessment Report"} className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 text-sm"/></label>
+        <div className="text-xs text-white/60"><p className="mb-2">Required document types</p><VerificationDocumentToggles initialValues={activeVerificationCriteria?.required_document_types ?? ["Birth Certificate","KJSEA Assessment Report"]}/></div>
         <div className="space-y-3"><label className="block text-xs text-white/60">Maximum file size (MB)<input type="number" name="maxFileSizeMb" min="1" max="10" defaultValue={Math.round(Number(activeVerificationCriteria?.max_file_size_bytes??10485760)/1048576)} className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 text-sm"/></label><label className="flex items-center gap-2 text-xs text-white/60"><input type="checkbox" name="requireGuardianConsent" defaultChecked={activeVerificationCriteria?.require_guardian_consent??true} className="accent-emerald-300"/> Require guardian consent</label><p className="text-[11px] leading-5 text-white/40">Accepted formats: PDF, JPG and PNG. The current engine checks document labels, file metadata and consent. It does not read document contents or detect forgery.</p><div className="rules-save-bar"><button type="submit">Save verification rules</button></div></div>
       </form>
     </section>}

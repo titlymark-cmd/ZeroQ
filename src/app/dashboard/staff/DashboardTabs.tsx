@@ -20,7 +20,9 @@ export default function DashboardTabs({
       const navTab = tabs.some((item) => item.id === tab) ? tab : "more";
       setCurrent(navTab);
       document.querySelectorAll<HTMLElement>("[data-dashboard-tab-panel]").forEach((panel) => {
-        panel.hidden = panel.dataset.dashboardTabPanel !== tab;
+        const selected = panel.dataset.dashboardTabPanel === tab;
+        panel.hidden = !selected;
+        panel.classList.toggle("hidden", !selected);
       });
       document.querySelectorAll<HTMLElement>("[data-dashboard-tab]").forEach((control) => {
         const selected = control.dataset.dashboardTab === navTab;

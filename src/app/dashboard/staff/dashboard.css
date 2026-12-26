@@ -1,4 +1,7 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;650;700;750;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400..800&display=swap');
+
+@scope (.role-platform) {
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400..800&display=swap');
 
 .zeroq-dashboard{
   --zq-bg:#06110A;--zq-bg2:#0A1F12;--zq-lime:#C6F135;--zq-text:#fff;--zq-muted:#9DB8A6;
@@ -131,3 +134,13 @@
  .kpi-card{padding:12px;min-height:125px}
 }
 .zeroq-dashboard .hidden,.zeroq-dashboard [hidden]{display:none!important}
+}
+
+@keyframes zq-skeleton-pulse{0%,100%{opacity:.42}50%{opacity:.85}}
+.role-platform .zq-skeleton{display:block;border-radius:9px;background:linear-gradient(90deg,rgba(255,255,255,.055),rgba(255,255,255,.12),rgba(255,255,255,.055));background-size:200% 100%;animation:zq-skeleton-pulse 1.3s ease-in-out infinite}
+.role-platform .zq-line-sm{width:78px;height:8px;margin:4px 0}
+.role-platform .zq-line-md{width:135px;height:10px;margin:5px 0}
+.role-platform .zq-line-lg{width:165px;height:22px;margin:9px 0}
+.role-platform .zq-number{width:58px;height:27px;margin:7px 0}
+.role-platform .zq-avatar-skeleton{width:36px;height:36px;border-radius:12px;flex:none}
+.role-platform .zq-action-skeleton{height:55px;border-radius:13px}

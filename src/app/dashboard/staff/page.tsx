@@ -1,5 +1,7 @@
-import Link from "next/link";\nimport { AlertCircle, AlertTriangle, ArrowUpRight, Bell, Building2, CalendarDays, Check, ChevronRight, ClipboardList, FileText, LogOut, Plus, RefreshCw, Search, ShieldAlert, ShieldCheck, Sparkles, UserPlus, Users } from "lucide-react";
-import DashboardTabs from "./DashboardTabs";\nimport VerificationDocumentToggles from "./VerificationDocumentToggles";
+import Link from "next/link";
+import { AlertCircle, AlertTriangle, ArrowUpRight, Bell, Building2, CalendarDays, Check, ChevronRight, ClipboardList, FileText, LogOut, Plus, RefreshCw, Search, ShieldAlert, ShieldCheck, Sparkles, UserPlus, Users } from "lucide-react";
+import DashboardTabs from "./DashboardTabs";
+import VerificationDocumentToggles from "./VerificationDocumentToggles";
 import "./dashboard.css";
 import { signOut } from "@/app/auth/actions";
 import { sendSchoolInvitation } from "@/app/dashboard/invitation-actions";

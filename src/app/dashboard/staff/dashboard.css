@@ -1,8 +1,6 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400..800&display=swap');
 
 @scope (.role-platform) {
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400..800&display=swap');
-
 .zeroq-dashboard{
   --zq-bg:#06110A;--zq-bg2:#0A1F12;--zq-lime:#C6F135;--zq-text:#fff;--zq-muted:#9DB8A6;
   --zq-glass:rgba(255,255,255,.04);--zq-line:rgba(198,241,53,.12);

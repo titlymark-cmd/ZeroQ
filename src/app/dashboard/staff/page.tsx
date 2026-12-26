@@ -128,7 +128,7 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
         <div className="topbar-brand">
           <Link href="/" className="zeroq-wordmark">Zero<span>Q</span></Link>
           {isPlatformAdmin && <span className="admin-chip">SUPER ADMIN</span>}
-          {!isPlatformAdmin && <span className="admin-chip">{isSchoolAdmin ? "SCHOOL ADMIN" : "GATE STAFF"}</span>}
+          {!isPlatformAdmin && <span className="admin-chip">{isSchoolAdmin ? "SCHOOL ADMIN" : "GATE STAFF"}</span>}{isSchoolAdmin && <span className="school-topbar-name">{(memberships[0]?.schools as any)?.name ?? "School"}</span>}
         </div>
         <div className="topbar-actions">
           {isPlatformAdmin && <Link href="/dashboard/outreach" className="icon-action outreach-link" aria-label="Outreach"><span>Outreach</span></Link>}
@@ -146,7 +146,7 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
 
       <div className="dashboard-heading"><h1 data-dashboard-title>{title}</h1></div>
 
-      {!isGateStaff && <section data-dashboard-tab-panel="overview" className={`home-workspace ${activeTab === "overview" ? "" : "hidden"}`}>
+      {!isGateStaff && isPlatformAdmin && <section data-dashboard-tab-panel="overview" className={`home-workspace ${activeTab === "overview" ? "" : "hidden"}`}>
         <div className="home-greeting">
           <div><p className="greeting-label">GOOD DAY</p><h2>ZeroQOutreach</h2><p>Admissions network overview</p></div>
           <span className="greeting-orb"><Sparkles size={21}/></span>
@@ -186,6 +186,46 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
           {!adminSchools?.length && <div className="empty-inline"><Building2 size={20}/><span>No schools have been added yet.</span></div>}
         </section>
       </section>}
+      {!isGateStaff && isSchoolAdmin && <section data-dashboard-tab-panel="overview" className={`home-workspace school-home ${activeTab === "overview" ? "" : "hidden"}`}>
+        <div className="home-greeting">
+          <div><p className="greeting-label">SCHOOL WORKSPACE</p><h2>{(memberships[0]?.schools as any)?.name ?? "Your school"}</h2><p>Admissions and learner management</p></div>
+          <span className="greeting-orb"><Building2 size={21}/></span>
+        </div>
+        <div className="kpi-grid">
+          {[
+            {label:"Applications",value:applications?.length ?? 0,tab:"applications",icon:ClipboardList,meta:"School applications"},
+            {label:"Learners",value:learnerIntakes?.length ?? 0,tab:"learners",icon:Users,meta:"Registered profiles"},
+            {label:"Open reviews",value:pendingApplications + pendingIntakes + pendingDocuments,tab:"applications",icon:ShieldAlert,meta:"Need your attention"},
+            {label:"Reporting slots",value:slots?.length ?? 0,tab:"schedule",icon:CalendarDays,meta:"Scheduled windows"},
+          ].map(metric=><button key={metric.label} type="button" data-dashboard-tab={metric.tab} className="kpi-card">
+            <span className="kpi-top"><span className="kpi-icon"><metric.icon size={17}/></span><ArrowUpRight size={16} className="kpi-arrow"/></span>
+            <span className="kpi-value">{metric.value}</span><span className="kpi-label">{metric.label}</span><span className="kpi-meta">{metric.meta}</span>
+          </button>)}
+        </div>
+        <section className="attention-card">
+          <div className="attention-icon"><AlertTriangle size={18}/></div>
+          <div className="attention-copy"><h3>Review queue</h3><p>{pendingApplications + pendingIntakes + pendingDocuments ? `${pendingApplications + pendingIntakes + pendingDocuments} items need review` : "You’re up to date. No pending reviews."}</p></div>
+          <button type="button" data-dashboard-tab="applications" aria-label="Open review queue"><ChevronRight size={19}/></button>
+        </section>
+        <section className="quick-actions">
+          <div className="section-heading"><h3>Quick actions</h3><span>SCHOOL TOOLS</span></div>
+          <div className="quick-action-grid">
+            <button type="button" data-dashboard-tab="applications"><ClipboardList size={17}/><span>Applications</span></button>
+            <button type="button" data-dashboard-tab="learners"><Users size={17}/><span>Learners</span></button>
+            <button type="button" data-dashboard-tab="verification"><ShieldCheck size={17}/><span>Verify rules</span></button>
+            <button type="button" data-dashboard-tab="schedule"><CalendarDays size={17}/><span>Schedule</span></button>
+          </div>
+        </section>
+        <section className="recent-schools school-recent-apps">
+          <div className="section-heading"><h3>Recent applications</h3><button type="button" data-dashboard-tab="applications">View all <ArrowUpRight size={14}/></button></div>
+          {(applications ?? []).slice(0,4).map(app=>{const learner=learners?.find(l=>l.id===app.learner_id);const intake=learnerIntakes?.find(item=>item.id===app.intake_id);const name=intake?.learner_full_name ?? (`${learner?.first_name ?? ""} ${learner?.last_name ?? ""}`.trim() || "Learner");return <div className="recent-school-row" key={app.id}>
+            <span className="school-initials">{name.split(/\\s+/).slice(0,2).map((part:string)=>part[0]).join("").toUpperCase()}</span>
+            <span className="recent-school-name"><b>{name}</b><small>{app.application_number ?? "Application"} · {new Date(app.created_at).toLocaleDateString("en-KE",{day:"numeric",month:"short",timeZone:"Africa/Nairobi"})}</small></span>
+            <span className={`verified-badge ${app.status === "accepted" ? "is-verified" : "is-pending"}`}>{String(app.status).replaceAll("_"," ")}</span>
+          </div>})}
+          {!applications?.length && <div className="empty-inline"><ClipboardList size={20}/><span>No applications have been received yet.</span></div>}
+        </section>
+      </section>}
     {params.error && <div role="alert" className="friendly-error"><span className="error-icon"><AlertCircle size={18}/></span><div><b>That action couldn’t be completed</b><p>Please review the information and try again. If it keeps happening, contact support.</p></div><Link href={`/dashboard/staff?tab=${activeTab}`}><RefreshCw size={14}/> Retry</Link></div>}
     {params.success && <p role="status" className="mb-4 rounded-xl bg-emerald-400/10 p-3 text-sm text-emerald-200">{params.success}</p>}
     {params.scan && <div className="mb-5 rounded-xl border border-white/10 bg-white/[0.04] p-4"><b className="capitalize">Scan result: {scanParts[0]}</b><p className="mt-1 text-sm text-white/60">{scanParts.slice(1).join(" · ") || "No additional details"}</p></div>}
@@ -202,7 +242,7 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
       <div className="flex items-center justify-between"><h2 className="text-lg font-semibold">Verification queue</h2><span className="text-xs text-white/45">{(verificationRuns??[]).length} processed</span></div>
       {!verificationRuns?.length ? <p className="mt-3 text-sm text-white/45">No verification runs yet.</p> : <div className="mt-3 space-y-2">{verificationRuns.slice(0,8).map(run=>{const app=(applications??[]).find(a=>a.id===run.application_id);return <article key={run.application_id} className="rounded-xl border border-white/10 bg-black/20 p-3"><div className="flex items-center justify-between gap-2"><b className="text-sm">{app?.application_number??"Application"}</b><span className={run.outcome==="provisionally_verified"?"text-xs text-emerald-300":"text-xs text-amber-300"}>{run.outcome.replaceAll("_"," ")}</span></div><p className="mt-1 text-xs text-white/45">{Array.isArray(run.findings)?run.findings.map((x:any)=>x.label).join(" · "):"No flags"} · {new Date(run.processed_at).toLocaleString("en-KE",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Nairobi"})}</p></article>})}</div>}
     </section>}
-    <DashboardTabs tabs={isPlatformAdmin ? [{id:"overview",label:"Home"},{id:"schools",label:"Schools"},{id:"verification",label:"Verify"},{id:"applications",label:"Apps"},{id:"learners",label:"Learners"},{id:"finance",label:"Finance"},{id:"more",label:"More"},{id:"intake",label:"Intake"},{id:"access",label:"Access"}] : isSchoolAdmin ? [{id:"overview",label:"Home"},{id:"applications",label:"Apps"},{id:"learners",label:"Learners"},{id:"verification",label:"Verify"},{id:"more",label:"More"}] : [{id:"gate",label:"Scan"}]} activeTab={activeTab} isPlatformAdmin={isPlatformAdmin} />
+    <DashboardTabs tabs={isPlatformAdmin ? [{id:"overview",label:"Home"},{id:"schools",label:"Schools"},{id:"verification",label:"Verify"},{id:"applications",label:"Apps"},{id:"learners",label:"Learners"},{id:"finance",label:"Finance"},{id:"more",label:"More"},{id:"intake",label:"Intake"},{id:"access",label:"Access"}] : isSchoolAdmin ? [{id:"overview",label:"Home"},{id:"applications",label:"Apps"},{id:"learners",label:"Learners"},{id:"verification",label:"Verify"},{id:"more",label:"More"}] : [{id:"gate",label:"Scan"}]} activeTab={activeTab} isPlatformAdmin={isPlatformAdmin} isSchoolAdmin={isSchoolAdmin} />
     <div className={`dashboard-content mt-5 grid gap-5 pb-28 ${isPlatformAdmin ? "platform-admin-content" : ""} ${isGateStaff ? "grid-cols-1 max-w-2xl" : "grid-cols-1"}`}>
       {isPlatformAdmin && <section data-dashboard-tab-panel="finance" className={`space-y-5 ${activeTab==="finance" ? "" : "hidden"}`}>
         <div className="flex flex-wrap items-end justify-between gap-3">

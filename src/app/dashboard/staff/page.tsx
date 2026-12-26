@@ -144,13 +144,7 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
         </div>
       </header>
 
-      <div className="dashboard-heading">
-        <div>
-          <p className="heading-kicker">{isPlatformAdmin ? "ADMISSIONS NETWORK" : isSchoolAdmin ? "SCHOOL OPERATIONS" : "SECURE ENTRY"}</p>
-          <h1 data-dashboard-title>{title}</h1>
-        </div>
-        <span className="heading-status"><i/> {isPlatformAdmin ? "Network live" : isSchoolAdmin ? "School workspace" : "Gate operations"}</span>
-      </div>
+      <div className="dashboard-heading"><h1 data-dashboard-title>{title}</h1></div>
 
       {!isGateStaff && <section data-dashboard-tab-panel="overview" className={`home-workspace ${activeTab === "overview" ? "" : "hidden"}`}>
         <div className="home-greeting">

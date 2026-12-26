@@ -75,7 +75,7 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
 
   const scanParts = params.scan?.split("|") ?? [];
   const isGateStaff = profile.role === "gate_officer" || profile.role === "teacher";
-  const tabSets = isPlatformAdmin ? ["overview","schools","applications","learners","verification","admissions","access"] : isSchoolAdmin ? ["overview","applications","learners","verification","gate","schedule"] : ["gate"];
+  const tabSets = isPlatformAdmin ? ["overview","schools","verification","applications","learners","more"] : isSchoolAdmin ? ["overview","applications","learners","verification","gate","schedule","more"] : ["gate"];
   const activeTab = tabSets.includes(params.tab ?? "") ? params.tab! : (isGateStaff ? "gate" : "overview");
   const pendingApplications = (applications ?? []).filter(a => ["pending","submitted","under_review"].includes(a.status)).length;
   const pendingDocuments = (documents ?? []).filter(d => d.status === "pending").length;

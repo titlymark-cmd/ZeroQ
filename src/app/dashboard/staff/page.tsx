@@ -22,7 +22,7 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
     .eq("user_id", user.id).eq("active", true);
   const { data: adminSchools } = profile.role === "platform_admin"
     ? await supabase.from("schools").select("id,name,county,verified,gender_type,boarding_type,pathways,capacity,contact_email,contact_phone").eq("is_active", true).order("name")
-    : { data: null };
+    : { data: null, error: null };
   const memberships = profile.role === "platform_admin"
     ? (adminSchools ?? []).map(s => ({ school_id: s.id, role: "school_admin", schools: s }))
     : (staffMemberships ?? []);
@@ -35,10 +35,10 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
   const schoolIds = memberships.map(m => m.school_id);
   const { data: adminPeriods } = profile.role === "platform_admin"
     ? await supabase.from("admissions_periods").select("id,name,academic_year,status,opens_at,closes_at").order("created_at", { ascending: false })
-    : { data: null };
+    : { data: null, error: null };
   const { data: schoolInvitations } = profile.role === "platform_admin"
     ? await supabase.from("school_invitations").select("id,school_id,contact_name,email,phone,role,status,expires_at,email_sent_at,sms_sent_at,created_at,schools(name)").order("created_at", { ascending: false }).limit(50)
-    : { data: null };
+    : { data: null, error: null };
   const isAdmin = profile.role === "platform_admin" || profile.role === "school_admin";
   const canScan = profile.role === "school_admin" || profile.role === "gate_officer" || profile.role === "teacher";
   const isPlatformAdmin = profile.role === "platform_admin";
@@ -73,10 +73,10 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
     ? await supabase.from("zeroq_verification_criteria").select("*").is("school_id", null).maybeSingle()
     : schoolIds.length && isSchoolAdmin
       ? await supabase.from("zeroq_verification_criteria").select("*").eq("school_id", schoolIds[0]).maybeSingle()
-      : { data: null };
+      : { data: null, error: null };
   const { data: defaultVerificationCriteria, error: defaultVerificationCriteriaQueryError } = isSchoolAdmin
     ? await supabase.from("zeroq_verification_criteria").select("*").is("school_id", null).maybeSingle()
-    : { data: null };
+    : { data: null, error: null };
   const activeVerificationCriteria = verificationCriteria ?? defaultVerificationCriteria;
   const verificationCriteriaError = verificationCriteriaQueryError ?? defaultVerificationCriteriaQueryError;
   if (verificationCriteriaError) console.error("[ZeroQ] Verification criteria query failed:", verificationCriteriaError);

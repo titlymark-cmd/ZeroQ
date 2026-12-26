@@ -1,0 +1,32 @@
+@import "tailwindcss/theme.css";
+@source "./page.tsx";
+.zeroq-dashboard { @tailwind utilities; }
+
+.zeroq-dashboard{--bg:#0c0d0c;--card:#181a19;--card2:#222524;--lime:#b8ff57;--dim:#8d938e;background:var(--bg);min-height:100vh;padding:16px 16px 100px;color:#f4f6f2;font-family:'Plus Jakarta Sans',sans-serif}
+.zeroq-dashboard:before{display:none}
+.zeroq-dashboard a{color:inherit;text-decoration:none}
+.zeroq-dashboard button,.zeroq-dashboard input,.zeroq-dashboard select,.zeroq-dashboard textarea{font:inherit;max-width:100%}
+.zeroq-dashboard button{cursor:pointer;border:1px solid #ffffff24;border-radius:10px;background:transparent;color:inherit;padding:9px 14px}
+.zeroq-dashboard button[class*="bg-emerald"]{background:var(--lime);border-color:var(--lime);color:#0c0d0c}
+.zeroq-dashboard input:not([type=checkbox]),.zeroq-dashboard select,.zeroq-dashboard textarea{border:1px solid;border-radius:10px;padding:10px 12px;min-width:0}
+.zeroq-dashboard h1,.zeroq-dashboard h2,.zeroq-dashboard h3,.zeroq-dashboard p{margin-block:0 6px}
+.zeroq-dashboard .glass-panel,.zeroq-dashboard .glass-metric,.zeroq-dashboard .dashboard-content section{background:var(--card)!important;border:1px solid #ffffff12!important;border-radius:16px!important;box-shadow:none;backdrop-filter:none}
+.zeroq-dashboard .glass-metric:after{display:none}
+.zeroq-dashboard .dashboard-content{padding-bottom:0}
+.zeroq-dashboard .dashboard-nav{position:fixed;inset:auto 0 0;background:#141615;padding:8px 8px max(8px,env(safe-area-inset-bottom))}
+.zeroq-dashboard .dashboard-nav>div{display:flex;gap:6px;overflow-x:auto;justify-content:flex-start}
+.zeroq-dashboard .dashboard-nav a{flex:none;white-space:nowrap;border-radius:12px;padding:11px 14px;font-size:13px;color:var(--dim)}
+.zeroq-dashboard .dashboard-nav a[aria-current=page]{background:var(--lime);color:#0c0d0c;font-weight:700}
+.zq-overview{display:grid;gap:14px;margin-bottom:14px}
+.zq-card{background:var(--card);border:1px solid #ffffff12;border-radius:16px;padding:20px;min-width:0}
+.zq-row{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid #ffffff12;font-size:13px}
+.zq-row span{color:var(--dim)}
+.zq-bar{height:8px;border-radius:8px;background:var(--card2);overflow:hidden;margin:6px 0 16px}
+.zq-bar i{display:block;height:100%;background:var(--lime)}
+@media(min-width:700px){.zq-overview{grid-template-columns:1fr 1.4fr}}
+@media(min-width:1100px){
+ .zeroq-dashboard{padding:24px 28px 40px 260px}
+ .zeroq-dashboard>div.mx-auto{margin:0 auto!important;max-width:1400px!important}
+ .zeroq-dashboard .dashboard-nav{inset:0 auto 0 0;width:232px;height:100vh;padding:80px 14px 20px;border-right:1px solid #ffffff12}
+ .zeroq-dashboard .dashboard-nav>div{flex-direction:column;align-items:stretch;height:auto}
+}

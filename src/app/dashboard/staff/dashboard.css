@@ -30,3 +30,133 @@
  .zeroq-dashboard .dashboard-nav{inset:0 auto 0 0;width:232px;height:100vh;padding:80px 14px 20px;border-right:1px solid #ffffff12}
  .zeroq-dashboard .dashboard-nav>div{flex-direction:column;align-items:stretch;height:auto}
 }
+
+/* Platform admin workspace */
+.role-platform.zeroq-dashboard{
+  --admin-bg:#080d0a;
+  --admin-panel:rgba(19,29,23,.88);
+  --admin-line:rgba(214,239,220,.10);
+  background:
+    radial-gradient(ellipse at 78% 0%,rgba(57,211,83,.09),transparent 34%),
+    var(--admin-bg);
+  padding:24px 30px 48px 270px;
+}
+.role-platform .dashboard-topbar{
+  min-height:58px;
+  align-items:center;
+  border-color:var(--admin-line);
+  padding-bottom:14px;
+}
+.role-platform .dashboard-hero{padding:34px 0 24px}
+.role-platform .dashboard-hero>p{font-size:9px;letter-spacing:.16em}
+.role-platform .dashboard-hero h1{font-size:30px;letter-spacing:-.045em}
+.role-platform .dashboard-hero p{font-size:13px}
+.role-platform .dashboard-metrics{gap:14px;margin-bottom:18px}
+.role-platform .glass-metric{
+  min-height:116px;
+  padding:19px 20px;
+  border:1px solid var(--admin-line)!important;
+  border-radius:17px!important;
+  background:linear-gradient(145deg,rgba(27,42,32,.96),rgba(15,24,19,.96))!important;
+  box-shadow:0 12px 34px rgba(0,0,0,.18),inset 0 1px rgba(255,255,255,.035);
+}
+.role-platform .glass-metric p:first-child{font-size:11px;letter-spacing:.02em}
+.role-platform .glass-metric p:last-child{font-size:30px;font-weight:650}
+.role-platform .zq-overview{gap:16px;margin:0 0 18px}
+.role-platform .zq-card,
+.role-platform .glass-panel{
+  border:1px solid var(--admin-line)!important;
+  border-radius:18px!important;
+  background:var(--admin-panel)!important;
+  box-shadow:0 16px 44px rgba(0,0,0,.20),inset 0 1px rgba(255,255,255,.035)!important;
+  padding:22px;
+}
+.role-platform .zq-card h2,
+.role-platform .glass-panel h2{font-size:15px;font-weight:650;letter-spacing:-.02em}
+.role-platform .zq-row{padding:13px 0;border-color:var(--admin-line);font-size:12px}
+.role-platform .dashboard-content{margin-top:18px;gap:16px;padding-bottom:30px}
+.role-platform .dashboard-content>.glass-panel{margin-bottom:0}
+.role-platform article{border-color:var(--admin-line)!important;border-radius:14px!important;background:rgba(5,12,8,.34)!important}
+.role-platform label{line-height:1.55}
+.role-platform input:not([type=checkbox]),
+.role-platform select,
+.role-platform textarea{
+  border-color:rgba(214,239,220,.14)!important;
+  border-radius:11px!important;
+  background:rgba(4,12,8,.55)!important;
+  color:#f1f7f2!important;
+}
+.role-platform button{border-radius:11px;transition:transform .18s ease,border-color .18s ease,background .18s ease}
+.role-platform button:hover{transform:translateY(-1px)}
+.role-platform .platform-admin-nav{
+  inset:0 auto 0 0;
+  width:232px;
+  height:100dvh;
+  padding:26px 14px;
+  border-top:0;
+  border-right:1px solid var(--admin-line);
+  background:rgba(10,17,12,.96);
+  backdrop-filter:blur(22px);
+}
+.role-platform .platform-admin-nav>div{
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  justify-content:flex-start;
+  gap:6px;
+  width:100%;
+  max-width:none;
+}
+.role-platform .platform-admin-nav a{
+  display:flex;
+  align-items:center;
+  min-height:44px;
+  padding:0 14px;
+  border:1px solid transparent;
+  border-radius:12px;
+  color:#9aa99e;
+  font-size:12px;
+  font-weight:600;
+  letter-spacing:.01em;
+}
+.role-platform .platform-admin-nav a[aria-current="page"]{
+  color:#baff72;
+  border-color:rgba(184,255,87,.18);
+  background:linear-gradient(100deg,rgba(184,255,87,.13),rgba(184,255,87,.045));
+  box-shadow:inset 2px 0 #b8ff57;
+}
+.role-platform .platform-admin-nav a:hover:not([aria-current="page"]){background:rgba(255,255,255,.045);color:#eef5ef}
+.role-platform .platform-admin-content{max-width:1180px}
+@media(max-width:1099px){
+  .role-platform.zeroq-dashboard{padding:18px 20px 100px}
+  .role-platform .platform-admin-nav{
+    inset:auto 0 0;
+    width:100%;
+    height:auto;
+    padding:8px 8px max(8px,env(safe-area-inset-bottom));
+    border-right:0;
+    border-top:1px solid var(--admin-line);
+  }
+  .role-platform .platform-admin-nav>div{
+    flex-direction:row;
+    overflow-x:auto;
+    justify-content:flex-start;
+    gap:5px;
+  }
+  .role-platform .platform-admin-nav a{
+    flex:0 0 auto;
+    min-height:40px;
+    padding:0 13px;
+    white-space:nowrap;
+  }
+}
+@media(max-width:640px){
+  .role-platform.zeroq-dashboard{padding:14px 14px 94px}
+  .role-platform .dashboard-topbar{gap:10px}
+  .role-platform .dashboard-hero{padding:25px 0 18px}
+  .role-platform .dashboard-hero h1{font-size:26px}
+  .role-platform .dashboard-metrics{gap:9px}
+  .role-platform .glass-metric{min-height:96px;padding:14px}
+  .role-platform .glass-metric p:last-child{font-size:26px}
+  .role-platform .zq-card,.role-platform .glass-panel{padding:16px}
+}

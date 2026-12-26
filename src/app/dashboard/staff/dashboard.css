@@ -164,3 +164,6 @@
 .role-platform .platform-admin-nav a{justify-content:center;min-width:0;padding-inline:7px;text-align:center}
 @media(min-width:1100px){.role-platform .platform-admin-nav>div{display:flex;flex-direction:column}.role-platform .platform-admin-nav a{justify-content:flex-start;padding-inline:14px}}
 @media(max-width:420px){.role-platform .platform-admin-nav a{font-size:11px;padding-inline:5px;min-height:42px}}
+
+/* Client-switched dashboard panels use the native hidden attribute. */
+.zeroq-dashboard [hidden]{display:none!important}

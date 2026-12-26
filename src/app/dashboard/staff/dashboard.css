@@ -198,3 +198,11 @@
 
 /* Client-switched dashboard panels use the native hidden attribute. */
 .zeroq-dashboard [hidden]{display:none!important}
+
+
+/* Finance charts and seven-item admin navigation. */
+.role-platform .platform-admin-nav>div{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:6px;width:100%;overflow-x:auto;overflow-y:hidden;white-space:nowrap;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.role-platform .platform-admin-nav>div::-webkit-scrollbar{display:none}
+.role-platform .platform-admin-nav button{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;min-width:max-content;min-height:42px;padding:0 12px;white-space:nowrap;line-height:1;font-size:12px}
+@media(min-width:1100px){.role-platform .platform-admin-nav>div{display:flex;flex-direction:column;align-items:stretch;overflow:visible}.role-platform .platform-admin-nav button{justify-content:flex-start;padding-inline:14px}}
+@media(max-width:420px){.role-platform .platform-admin-nav button{font-size:11px;padding-inline:10px;min-height:40px}}

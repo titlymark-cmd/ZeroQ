@@ -1,6 +1,6 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400..800&display=swap');
 
-@scope (.role-platform) {
+@scope (.role-platform), (.role-school) {
 .zeroq-dashboard{
   --zq-bg:#06110A;--zq-bg2:#0A1F12;--zq-lime:#C6F135;--zq-text:#fff;--zq-muted:#9DB8A6;
   --zq-glass:rgba(255,255,255,.04);--zq-line:rgba(198,241,53,.12);
@@ -130,6 +130,19 @@
  .dashboard-heading h1{font-size:21px}.home-greeting h2{font-size:22px}
  .quick-action-grid{gap:5px}.quick-action-grid button span{font-size:8px}
  .kpi-card{padding:12px;min-height:125px}
+}
+
+.school-topbar-name{max-width:42vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--zq-muted);font-size:10px;font-weight:600}
+.school-admin-nav{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))}
+.school-admin-nav button{display:flex;min-width:0;min-height:48px;align-items:center;justify-content:center;flex-direction:column;gap:4px;border:0;border-radius:14px;background:transparent;color:#9DB8A6;font-size:9px;font-weight:650}
+.school-admin-nav button.is-active{background:var(--zq-lime);color:#101907}
+.school-home .home-greeting h2{max-width:min(75vw,620px);overflow-wrap:anywhere}
+.school-home .kpi-card{min-height:124px}
+.school-home .school-recent-apps .verified-badge{max-width:96px;overflow:hidden;text-overflow:ellipsis}
+@media(min-width:700px){
+ .school-home{grid-template-columns:1fr 1fr;align-items:start}
+ .school-home .home-greeting,.school-home .kpi-grid,.school-home .attention-card{grid-column:1/-1}
+ .school-home .quick-actions,.school-home .recent-schools{height:100%}
 }
 .zeroq-dashboard .hidden,.zeroq-dashboard [hidden]{display:none!important}
 }

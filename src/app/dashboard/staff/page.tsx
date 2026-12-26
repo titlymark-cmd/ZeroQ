@@ -77,7 +77,9 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
   const { data: defaultVerificationCriteria, error: defaultVerificationCriteriaQueryError } = isSchoolAdmin
     ? await supabase.from("zeroq_verification_criteria").select("*").is("school_id", null).maybeSingle()
     : { data: null };
-  const activeVerificationCriteria = verificationCriteria ?? defaultVerificationCriteria;\n  const verificationCriteriaError = verificationCriteriaQueryError ?? defaultVerificationCriteriaQueryError;\n  if (verificationCriteriaError) console.error("[ZeroQ] Verification criteria query failed:", verificationCriteriaError);
+  const activeVerificationCriteria = verificationCriteria ?? defaultVerificationCriteria;
+  const verificationCriteriaError = verificationCriteriaQueryError ?? defaultVerificationCriteriaQueryError;
+  if (verificationCriteriaError) console.error("[ZeroQ] Verification criteria query failed:", verificationCriteriaError);
   const { data: verificationRuns } = applicationIds.length && (isPlatformAdmin || isSchoolAdmin)
     ? await supabase.from("zeroq_verification_runs").select("application_id,outcome,findings,student_message,processed_at").in("application_id", applicationIds).order("processed_at",{ascending:false})
     : { data: [] as any[] };

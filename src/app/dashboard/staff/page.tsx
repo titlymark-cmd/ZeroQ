@@ -24,6 +24,12 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
   const memberships = profile.role === "platform_admin"
     ? (adminSchools ?? []).map(s => ({ school_id: s.id, role: "school_admin", schools: s }))
     : (staffMemberships ?? []);
+  const { data: financeAdmissions } = profile.role === "platform_admin"
+    ? await supabase.from("applications")
+      .select("id,school_id,learner_id,created_at,admission_number")
+      .eq("status", "accepted").not("admission_number", "is", null)
+      .order("created_at", { ascending: true })
+    : { data: [] as any[] };
   const schoolIds = memberships.map(m => m.school_id);
   const { data: adminPeriods } = profile.role === "platform_admin"
     ? await supabase.from("admissions_periods").select("id,name,academic_year,status,opens_at,closes_at").order("created_at", { ascending: false })
@@ -76,11 +82,34 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
 
   const scanParts = params.scan?.split("|") ?? [];
   const isGateStaff = profile.role === "gate_officer" || profile.role === "teacher";
-  const tabSets = isPlatformAdmin ? ["overview","schools","verification","applications","learners","more","intake","access"] : isSchoolAdmin ? ["overview","applications","learners","verification","gate","schedule","more"] : ["gate"];
+  const tabSets = isPlatformAdmin ? ["overview","schools","verification","applications","learners","finance","more","intake","access"] : isSchoolAdmin ? ["overview","applications","learners","verification","gate","schedule","more"] : ["gate"];
   const activeTab = tabSets.includes(params.tab ?? "") ? params.tab! : (isGateStaff ? "gate" : "overview");
   const pendingApplications = (applications ?? []).filter(a => ["pending","submitted","under_review"].includes(a.status)).length;
   const pendingDocuments = (documents ?? []).filter(d => d.status === "pending").length;
   const pendingIntakes = (learnerIntakes ?? []).filter(item => ["pending","submitted"].includes(item.status)).length;
+  const admittedRecords = financeAdmissions ?? [];
+  const admittedStudents = new Set(admittedRecords.map((item: any) => item.learner_id).filter(Boolean)).size;
+  const grossRevenue = admittedRecords.length * 180;
+  const schoolAllocation = admittedRecords.length * 30;
+  const zeroqRevenue = admittedRecords.length * 150;
+  const financeNow = new Date();
+  const financeTrend = Array.from({ length: 6 }, (_, index) => {
+    const date = new Date(financeNow.getFullYear(), financeNow.getMonth() - (5 - index), 1);
+    const monthRecords = admittedRecords.filter((item: any) => {
+      const created = new Date(item.created_at);
+      return created.getFullYear() === date.getFullYear() && created.getMonth() === date.getMonth();
+    });
+    return {
+      label: date.toLocaleDateString("en-KE", { month: "short", timeZone: "Africa/Nairobi" }),
+      gross: monthRecords.length * 180,
+      school: monthRecords.length * 30,
+      zeroq: monthRecords.length * 150,
+    };
+  });
+  const financeMax = Math.max(1, ...financeTrend.map(point => point.gross));
+  const financeLine = (key: "gross" | "school" | "zeroq") => financeTrend.map((point, index) =>
+    `${(index / Math.max(1, financeTrend.length - 1)) * 560},${150 - (point[key] / financeMax) * 130}`
+  ).join(" ");
   return <main className={`zeroq-dashboard min-h-screen px-4 py-5 pb-28 text-[#f4f4ed] sm:px-6 ${isPlatformAdmin ? "role-platform" : isSchoolAdmin ? "role-school" : "role-staff"}`}><div className="mx-auto max-w-[1500px]">
     <header className="dashboard-topbar flex items-center justify-between border-b border-white/10 pb-4"><div className="flex items-center gap-5"><Link href="/" className="text-lg font-extrabold tracking-tight">Zero<span className="text-emerald-300">Q</span></Link><span className="hidden rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[10px] uppercase tracking-[.18em] text-white/50 sm:inline">{isPlatformAdmin ? "Platform control" : isSchoolAdmin ? "School portal" : "Gate operations"}</span>{profile.role === "platform_admin" && <Link href="/dashboard/outreach" className="rounded-lg border border-emerald-300/30 px-3 py-2 text-xs font-semibold text-emerald-200 hover:bg-emerald-300/10">Outreach</Link>}</div><div className="flex items-center gap-4"><span className="hidden text-sm text-white/50 sm:block">{user.email}</span><form action={signOut}><button className="rounded-lg border border-white/15 px-4 py-2 text-sm">Sign out</button></form></div></header>
     <section className="dashboard-hero py-7"><p className="text-[10px] font-bold tracking-[.22em] text-emerald-300">{isPlatformAdmin ? "ZEROQ / COMMAND CENTRE" : isSchoolAdmin ? "SCHOOL OPERATIONS" : "SECURE ENTRY"}</p><div className="mt-2 flex flex-wrap items-end justify-between gap-4"><div><h1 className="text-3xl font-semibold tracking-tight">{isPlatformAdmin ? "Overview" : isSchoolAdmin ? "Admissions overview" : "Pass verification"}</h1><p className="mt-1 text-sm text-white/45">{isPlatformAdmin ? "Admissions network" : isSchoolAdmin ? "Your learners. Your decisions." : "Scan and verify learner admission passes."}</p></div><span className="rounded-full border border-emerald-300/20 bg-emerald-300/[0.07] px-3 py-1.5 text-[10px] font-semibold text-emerald-200">{isPlatformAdmin ? "SUPER ADMIN" : isSchoolAdmin ? "SCHOOL ADMIN" : "GATE STAFF"}</span></div></section>
@@ -111,8 +140,39 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
       <div className="flex items-center justify-between"><h2 className="text-lg font-semibold">Verification queue</h2><span className="text-xs text-white/45">{(verificationRuns??[]).length} processed</span></div>
       {!verificationRuns?.length ? <p className="mt-3 text-sm text-white/45">No verification runs yet.</p> : <div className="mt-3 space-y-2">{verificationRuns.slice(0,8).map(run=>{const app=(applications??[]).find(a=>a.id===run.application_id);return <article key={run.application_id} className="rounded-xl border border-white/10 bg-black/20 p-3"><div className="flex items-center justify-between gap-2"><b className="text-sm">{app?.application_number??"Application"}</b><span className={run.outcome==="provisionally_verified"?"text-xs text-emerald-300":"text-xs text-amber-300"}>{run.outcome.replaceAll("_"," ")}</span></div><p className="mt-1 text-xs text-white/45">{Array.isArray(run.findings)?run.findings.map((x:any)=>x.label).join(" · "):"No flags"} · {new Date(run.processed_at).toLocaleString("en-KE",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Nairobi"})}</p></article>})}</div>}
     </section>}
-    <DashboardTabs tabs={isPlatformAdmin ? [{id:"overview",label:"Home"},{id:"schools",label:"Schools"},{id:"verification",label:"Verify"},{id:"applications",label:"Apps"},{id:"learners",label:"Learners"},{id:"more",label:"More"}] : isSchoolAdmin ? [{id:"overview",label:"Home"},{id:"applications",label:"Apps"},{id:"learners",label:"Learners"},{id:"verification",label:"Verify"},{id:"more",label:"More"}] : [{id:"gate",label:"Scan"}]} activeTab={activeTab} isPlatformAdmin={isPlatformAdmin} />
+    <DashboardTabs tabs={isPlatformAdmin ? [{id:"overview",label:"Home"},{id:"schools",label:"Schools"},{id:"verification",label:"Verify"},{id:"applications",label:"Apps"},{id:"learners",label:"Learners"},{id:"finance",label:"Finance"},{id:"more",label:"More"}] : isSchoolAdmin ? [{id:"overview",label:"Home"},{id:"applications",label:"Apps"},{id:"learners",label:"Learners"},{id:"verification",label:"Verify"},{id:"more",label:"More"}] : [{id:"gate",label:"Scan"}]} activeTab={activeTab} isPlatformAdmin={isPlatformAdmin} />
     <div className={`dashboard-content mt-5 grid gap-5 pb-28 ${isPlatformAdmin ? "platform-admin-content" : ""} ${isGateStaff ? "grid-cols-1 max-w-2xl" : "grid-cols-1"}`}>
+      {isPlatformAdmin && <section data-dashboard-tab-panel="finance" className={`space-y-5 ${activeTab==="finance" ? "" : "hidden"}`}>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div><p className="text-[10px] font-bold tracking-[.18em] text-emerald-300">FIRST ADMISSIONS CYCLE</p><h2 className="mt-1 text-xl font-semibold">Finance</h2><p className="mt-1 text-xs text-white/45">Based on school-confirmed admissions with an issued admission number.</p></div>
+          <span className="rounded-full border border-emerald-300/20 bg-emerald-300/10 px-3 py-1.5 text-xs text-emerald-200">KSh 180 / admission</span>
+        </div>
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+          {[{label:"Schools",value:(adminSchools??[]).length},{label:"Admitted students",value:admittedStudents},{label:"Gross fees",value:`KSh ${grossRevenue.toLocaleString("en-KE")}`},{label:"ZeroQ share",value:`KSh ${zeroqRevenue.toLocaleString("en-KE")}`}].map(item=><article key={item.label} className="rounded-2xl border border-white/10 bg-white/[.045] p-4"><p className="text-xs text-white/45">{item.label}</p><p className="mt-2 text-2xl font-semibold tracking-tight">{item.value}</p></article>)}
+        </div>
+        <div className="grid gap-5 xl:grid-cols-[1.5fr_1fr]">
+          <section className="rounded-2xl border border-white/10 bg-white/[.045] p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="text-sm font-semibold">Revenue trend</h3><p className="mt-1 text-xs text-white/45">Monthly admission fees · last six months</p></div><span className="text-[10px] text-white/40">KSh</span></div>
+            <div className="mt-4 overflow-hidden">
+              <svg viewBox="0 0 600 190" role="img" aria-label="Monthly gross fees, school allocation and ZeroQ share line graph" className="h-auto w-full">
+                {[20,60,100,140].map(y=><line key={y} x1="24" x2="580" y1={y} y2={y} stroke="rgba(255,255,255,.09)" strokeDasharray="4 5"/>)}
+                <polyline points={financeLine("gross")} transform="translate(24 0)" fill="none" stroke="#b8ff57" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
+                <polyline points={financeLine("school")} transform="translate(24 0)" fill="none" stroke="#34d399" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+                <polyline points={financeLine("zeroq")} transform="translate(24 0)" fill="none" stroke="#a78bfa" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+                {financeTrend.map((point,index)=><g key={point.label}><text x={24+(index/5)*560} y="178" fill="#87958c" fontSize="11" textAnchor="middle">{point.label}</text><circle cx={24+(index/5)*560} cy={150-(point.gross/financeMax)*130} r="3.5" fill="#b8ff57"/></g>)}
+              </svg>
+            </div>
+            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-[11px] text-white/55"><span><i className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#b8ff57]"/>Gross</span><span><i className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#34d399]"/>School fee</span><span><i className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#a78bfa]"/>ZeroQ share</span></div>
+          </section>
+          <section className="rounded-2xl border border-white/10 bg-white/[.045] p-4 sm:p-5">
+            <h3 className="text-sm font-semibold">Per-admission split</h3><p className="mt-1 text-xs text-white/45">Allocation of each KSh 180 fee</p>
+            <div className="mt-5 flex items-center justify-center"><div className="relative h-40 w-40 rounded-full" style={{background:"conic-gradient(#b8ff57 0deg 300deg,#34d399 300deg 360deg)"}}><div className="absolute inset-5 flex flex-col items-center justify-center rounded-full bg-[#101812]"><b className="text-2xl">180</b><span className="text-[10px] text-white/45">KSh total</span></div></div></div>
+            <div className="mt-5 space-y-3"><div className="flex items-center justify-between gap-3 text-sm"><span className="flex items-center gap-2 text-white/65"><i className="h-2.5 w-2.5 rounded-full bg-[#b8ff57]"/>ZeroQ retains</span><b>KSh 150 · 83.3%</b></div><div className="flex items-center justify-between gap-3 text-sm"><span className="flex items-center gap-2 text-white/65"><i className="h-2.5 w-2.5 rounded-full bg-[#34d399]"/>School fee</span><b>KSh 30 · 16.7%</b></div></div>
+            <p className="mt-4 rounded-xl border border-white/10 bg-black/20 p-3 text-xs leading-5 text-white/45">School fee covers partnership, file processing and data consent for each admitted student.</p>
+          </section>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-3"><article className="rounded-xl border border-white/10 bg-black/20 p-4"><p className="text-xs text-white/45">School allocation</p><p className="mt-1 text-xl font-semibold">KSh {schoolAllocation.toLocaleString("en-KE")}</p><p className="mt-1 text-[11px] text-white/40">KSh 30 × {admittedRecords.length} admissions</p></article><article className="rounded-xl border border-white/10 bg-black/20 p-4"><p className="text-xs text-white/45">ZeroQ retained</p><p className="mt-1 text-xl font-semibold">KSh {zeroqRevenue.toLocaleString("en-KE")}</p><p className="mt-1 text-[11px] text-white/40">KSh 150 × {admittedRecords.length} admissions</p></article><article className="rounded-xl border border-white/10 bg-black/20 p-4"><p className="text-xs text-white/45">Total admission fees</p><p className="mt-1 text-xl font-semibold">KSh {grossRevenue.toLocaleString("en-KE")}</p><p className="mt-1 text-[11px] text-white/40">KSh 180 × {admittedRecords.length} admissions</p></article></div>
+      </section>}
       {isPlatformAdmin && <section data-dashboard-tab-panel="more" className={`grid gap-3 sm:grid-cols-2 ${activeTab==="more" ? "" : "hidden"}`}>
         <Link href="/dashboard/staff?tab=intake" data-dashboard-tab="intake" className="rounded-2xl border border-white/10 bg-white/[0.045] p-4 hover:border-emerald-300/30"><p className="text-sm font-semibold">Intake</p><p className="mt-1 text-xs text-white/45">Admissions periods and opening dates</p></Link>
         <Link href="/dashboard/staff?tab=access" data-dashboard-tab="access" className="rounded-2xl border border-white/10 bg-white/[0.045] p-4 hover:border-emerald-300/30"><p className="text-sm font-semibold">Access</p><p className="mt-1 text-xs text-white/45">School invitations and staff permissions</p></Link>

@@ -122,7 +122,7 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
   };
   const missingCountyCount = (adminSchools ?? []).filter(s => !s.county?.trim()).length;
   const title = pageTitles[activeTab] ?? "Overview";
-  return <main className={`zeroq-dashboard role-platform min-h-screen text-white ${isPlatformAdmin ? "role-platform" : isSchoolAdmin ? "role-school" : "role-staff"}`}>
+  return <main className={`zeroq-dashboard min-h-screen text-white ${isPlatformAdmin ? "role-platform" : isSchoolAdmin ? "role-school" : "role-staff"}`}>
     <div className="dashboard-shell mx-auto">
       <header className="dashboard-topbar">
         <div className="topbar-brand">

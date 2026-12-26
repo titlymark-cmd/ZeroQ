@@ -160,10 +160,41 @@
 
 /* Explicit visibility keeps each dashboard tab isolated. */
 .zeroq-dashboard .hidden{display:none!important}
-.role-platform .platform-admin-nav>div{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
-.role-platform .platform-admin-nav a{justify-content:center;min-width:0;padding-inline:7px;text-align:center}
-@media(min-width:1100px){.role-platform .platform-admin-nav>div{display:flex;flex-direction:column}.role-platform .platform-admin-nav a{justify-content:flex-start;padding-inline:14px}}
-@media(max-width:420px){.role-platform .platform-admin-nav a{font-size:11px;padding-inline:5px;min-height:42px}}
+/* Keep mobile tabs on one horizontally scrollable row; never squeeze labels into overlapping grid cells. */
+.role-platform .platform-admin-nav>div{
+  display:flex;
+  flex-direction:row;
+  align-items:center;
+  justify-content:flex-start;
+  gap:6px;
+  width:100%;
+  overflow-x:auto;
+  overflow-y:hidden;
+  white-space:nowrap;
+  scrollbar-width:none;
+  -webkit-overflow-scrolling:touch;
+  touch-action:pan-x;
+}
+.role-platform .platform-admin-nav>div::-webkit-scrollbar{display:none}
+.role-platform .platform-admin-nav button{
+  display:inline-flex;
+  flex:0 0 auto;
+  align-items:center;
+  justify-content:center;
+  min-width:max-content;
+  min-height:42px;
+  padding:0 12px;
+  white-space:nowrap;
+  line-height:1;
+  font-size:12px;
+}
+@media(min-width:1100px){
+  .role-platform .platform-admin-nav>div{display:flex;flex-direction:column;align-items:stretch;overflow:visible}
+  .role-platform .platform-admin-nav button{justify-content:flex-start;padding-inline:14px}
+}
+@media(max-width:420px){
+  .role-platform .platform-admin-nav button{font-size:11px;padding-inline:10px;min-height:40px}
+}
 
 /* Client-switched dashboard panels use the native hidden attribute. */
 .zeroq-dashboard [hidden]{display:none!important}

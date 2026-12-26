@@ -1,208 +1,133 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;650;700;750;800&display=swap');
 
-.zeroq-dashboard{--bg:#0c0d0c;--card:#181a19;--card2:#222524;--lime:#b8ff57;--dim:#8d938e;background:var(--bg);min-height:100vh;padding:16px 16px 100px;color:#f4f6f2;font-family:'Plus Jakarta Sans',sans-serif}
-.zeroq-dashboard:before{display:none}
+.zeroq-dashboard{
+  --zq-bg:#06110A;--zq-bg2:#0A1F12;--zq-lime:#C6F135;--zq-text:#fff;--zq-muted:#9DB8A6;
+  --zq-glass:rgba(255,255,255,.04);--zq-line:rgba(198,241,53,.12);
+  min-height:100dvh;padding:0 16px calc(116px + env(safe-area-inset-bottom));
+  color:var(--zq-text);font-family:Inter,'Plus Jakarta Sans',sans-serif;
+  background:radial-gradient(ellipse at 12% -8%,rgba(52,112,67,.25),transparent 38%),radial-gradient(ellipse at 100% 36%,rgba(22,73,43,.20),transparent 42%),linear-gradient(145deg,var(--zq-bg),var(--zq-bg2) 62%,#06110A);
+}
+.zeroq-dashboard *{box-sizing:border-box}
 .zeroq-dashboard a{color:inherit;text-decoration:none}
 .zeroq-dashboard button,.zeroq-dashboard input,.zeroq-dashboard select,.zeroq-dashboard textarea{font:inherit;max-width:100%}
-.zeroq-dashboard button{cursor:pointer;border:1px solid #ffffff24;border-radius:10px;background:transparent;color:inherit;padding:9px 14px}
-.zeroq-dashboard button[class*="bg-emerald"]{background:var(--lime);border-color:var(--lime);color:#0c0d0c}
-.zeroq-dashboard input:not([type=checkbox]),.zeroq-dashboard select,.zeroq-dashboard textarea{border:1px solid;border-radius:10px;padding:10px 12px;min-width:0}
-.zeroq-dashboard h1,.zeroq-dashboard h2,.zeroq-dashboard h3,.zeroq-dashboard p{margin-block:0 6px}
-.zeroq-dashboard .glass-panel,.zeroq-dashboard .glass-metric,.zeroq-dashboard .dashboard-content section{background:var(--card)!important;border:1px solid #ffffff12!important;border-radius:16px!important;box-shadow:none;backdrop-filter:none}
-.zeroq-dashboard .glass-metric:after{display:none}
-.zeroq-dashboard .dashboard-content{padding-bottom:0}
-.zeroq-dashboard .dashboard-nav{position:fixed;inset:auto 0 0;background:#141615;padding:8px 8px max(8px,env(safe-area-inset-bottom))}
-.zeroq-dashboard .dashboard-nav>div{display:flex;gap:6px;overflow-x:auto;justify-content:flex-start}
-.zeroq-dashboard .dashboard-nav a{flex:none;white-space:nowrap;border-radius:12px;padding:11px 14px;font-size:13px;color:var(--dim)}
-.zeroq-dashboard .dashboard-nav a[aria-current=page]{background:var(--lime);color:#0c0d0c;font-weight:700}
-.zq-overview{display:grid;gap:14px;margin-bottom:14px}
-.zq-card{background:var(--card);border:1px solid #ffffff12;border-radius:16px;padding:20px;min-width:0}
-.zq-row{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid #ffffff12;font-size:13px}
-.zq-row span{color:var(--dim)}
-.zq-bar{height:8px;border-radius:8px;background:var(--card2);overflow:hidden;margin:6px 0 16px}
-.zq-bar i{display:block;height:100%;background:var(--lime)}
-@media(min-width:700px){.zq-overview{grid-template-columns:1fr 1.4fr}}
-@media(min-width:1100px){
- .zeroq-dashboard{padding:24px 28px 40px 260px}
- .zeroq-dashboard>div.mx-auto{margin:0 auto!important;max-width:1400px!important}
- .zeroq-dashboard .dashboard-nav{inset:0 auto 0 0;width:232px;height:100vh;padding:80px 14px 20px;border-right:1px solid #ffffff12}
- .zeroq-dashboard .dashboard-nav>div{flex-direction:column;align-items:stretch;height:auto}
+.zeroq-dashboard button{cursor:pointer;color:inherit}
+.dashboard-shell{width:100%;max-width:1180px;margin:0 auto}
+.dashboard-topbar{height:68px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:45;margin:0 -16px;padding:0 16px;background:rgba(6,17,10,.82);border-bottom:1px solid rgba(255,255,255,.06);backdrop-filter:blur(22px)}
+.topbar-brand,.topbar-actions{display:flex;align-items:center;gap:12px}
+.zeroq-wordmark{font-size:21px;font-weight:800;letter-spacing:-1.2px}.zeroq-wordmark span{color:var(--zq-lime)}
+.admin-chip{font-size:9px;letter-spacing:.12em;font-weight:800;color:var(--zq-lime);padding:7px 9px;border:1px solid rgba(198,241,53,.28);border-radius:999px;background:rgba(198,241,53,.08)}
+.icon-action{height:38px;min-width:38px;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.09);border-radius:13px;background:var(--zq-glass);color:#e8f1e9}
+.notification-action{position:relative}.notification-action i{position:absolute;right:8px;top:7px;width:6px;height:6px;border-radius:50%;background:var(--zq-lime);box-shadow:0 0 0 3px rgba(198,241,53,.12)}
+.outreach-link{padding:0 11px;font-size:11px;font-weight:650}
+.avatar-menu{position:relative}.avatar-menu summary{list-style:none;cursor:pointer}.avatar-menu summary::-webkit-details-marker{display:none}
+.avatar-mark{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#d8ff68,#8da92e);color:#111b08;font-weight:800;border:2px solid rgba(255,255,255,.12)}
+.avatar-popover{position:absolute;right:0;top:48px;width:230px;padding:10px;border:1px solid var(--zq-line);border-radius:17px;background:#102116;box-shadow:0 18px 55px #0009;z-index:70}
+.account-email{padding:9px 9px 12px;font-size:11px;color:var(--zq-muted);overflow-wrap:anywhere;border-bottom:1px solid #ffffff12}
+.avatar-popover a,.avatar-popover form button{width:100%;display:flex;align-items:center;gap:9px;padding:11px 9px;border:0;border-radius:10px;background:transparent;text-align:left;font-size:12px}
+.avatar-popover a svg{margin-left:auto}.avatar-popover a:hover,.avatar-popover form button:hover{background:#ffffff0b}
+.dashboard-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:24px 0 18px}
+.heading-kicker{font-size:9px;letter-spacing:.16em;font-weight:750;color:var(--zq-muted);margin:0 0 5px}
+.dashboard-heading h1{font-size:23px;letter-spacing:-.8px;font-weight:750;line-height:1.2;margin:0}
+.heading-status{display:flex;align-items:center;gap:7px;color:var(--zq-muted);font-size:10px;white-space:nowrap}
+.heading-status i{width:6px;height:6px;border-radius:50%;background:var(--zq-lime);box-shadow:0 0 12px #c6f155}
+.home-workspace{display:grid;gap:12px}
+.home-greeting{display:flex;justify-content:space-between;align-items:center;padding:4px 1px 7px}
+.greeting-label{font-size:9px;letter-spacing:.16em;color:var(--zq-lime);font-weight:750;margin:0 0 5px}
+.home-greeting h2{font-size:24px;letter-spacing:-1px;font-weight:750;margin:0}
+.home-greeting p:last-child{font-size:12px;color:var(--zq-muted);margin:4px 0 0}
+.greeting-orb{width:43px;height:43px;border-radius:15px;display:grid;place-items:center;color:var(--zq-lime);background:linear-gradient(145deg,rgba(198,241,53,.16),rgba(255,255,255,.025));border:1px solid var(--zq-line)}
+.kpi-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.kpi-card,.attention-card,.quick-actions,.recent-schools,.glass-panel,.zq-card,.dashboard-content section,.finance-card{
+  border:1px solid var(--zq-line)!important;border-radius:20px!important;background:var(--zq-glass)!important;
+  backdrop-filter:blur(16px);box-shadow:inset 0 1px rgba(255,255,255,.035),0 12px 30px rgba(0,0,0,.12)
 }
-
-/* Platform admin workspace */
-.role-platform.zeroq-dashboard{
-  --admin-bg:#080d0a;
-  --admin-panel:rgba(19,29,23,.88);
-  --admin-line:rgba(214,239,220,.10);
-  background:
-    radial-gradient(ellipse at 78% 0%,rgba(57,211,83,.09),transparent 34%),
-    var(--admin-bg);
-  padding:24px 30px 48px 270px;
-}
-.role-platform .dashboard-topbar{
-  min-height:58px;
-  align-items:center;
-  border-color:var(--admin-line);
-  padding-bottom:14px;
-}
-.role-platform .dashboard-hero{padding:34px 0 24px}
-.role-platform .dashboard-hero>p{font-size:9px;letter-spacing:.16em}
-.role-platform .dashboard-hero h1{font-size:30px;letter-spacing:-.045em}
-.role-platform .dashboard-hero p{font-size:13px}
-.role-platform .dashboard-metrics{gap:14px;margin-bottom:18px}
-.role-platform .glass-metric{
-  min-height:116px;
-  padding:19px 20px;
-  border:1px solid var(--admin-line)!important;
-  border-radius:17px!important;
-  background:linear-gradient(145deg,rgba(27,42,32,.96),rgba(15,24,19,.96))!important;
-  box-shadow:0 12px 34px rgba(0,0,0,.18),inset 0 1px rgba(255,255,255,.035);
-}
-.role-platform .glass-metric p:first-child{font-size:11px;letter-spacing:.02em}
-.role-platform .glass-metric p:last-child{font-size:30px;font-weight:650}
-.role-platform .zq-overview{gap:16px;margin:0 0 18px}
-.role-platform .zq-card,
-.role-platform .glass-panel{
-  border:1px solid var(--admin-line)!important;
-  border-radius:18px!important;
-  background:var(--admin-panel)!important;
-  box-shadow:0 16px 44px rgba(0,0,0,.20),inset 0 1px rgba(255,255,255,.035)!important;
-  padding:22px;
-}
-.role-platform .zq-card h2,
-.role-platform .glass-panel h2{font-size:15px;font-weight:650;letter-spacing:-.02em}
-.role-platform .zq-row{padding:13px 0;border-color:var(--admin-line);font-size:12px}
-.role-platform .dashboard-content{margin-top:18px;gap:16px;padding-bottom:30px}
-.role-platform .dashboard-content>.glass-panel{margin-bottom:0}
-.role-platform article{border-color:var(--admin-line)!important;border-radius:14px!important;background:rgba(5,12,8,.34)!important}
-.role-platform label{line-height:1.55}
-.role-platform input:not([type=checkbox]),
-.role-platform select,
-.role-platform textarea{
-  border-color:rgba(214,239,220,.14)!important;
-  border-radius:11px!important;
-  background:rgba(4,12,8,.55)!important;
-  color:#f1f7f2!important;
-}
-.role-platform button{border-radius:11px;transition:transform .18s ease,border-color .18s ease,background .18s ease}
-.role-platform button:hover{transform:translateY(-1px)}
-.role-platform .platform-admin-nav{
-  inset:0 auto 0 0;
-  width:232px;
-  height:100dvh;
-  padding:26px 14px;
-  border-top:0;
-  border-right:1px solid var(--admin-line);
-  background:rgba(10,17,12,.96);
-  backdrop-filter:blur(22px);
-}
-.role-platform .platform-admin-nav>div{
-  display:flex;
-  flex-direction:column;
-  align-items:stretch;
-  justify-content:flex-start;
-  gap:6px;
-  width:100%;
-  max-width:none;
-}
-.role-platform .platform-admin-nav a{
-  display:flex;
-  align-items:center;
-  min-height:44px;
-  padding:0 14px;
-  border:1px solid transparent;
-  border-radius:12px;
-  color:#9aa99e;
-  font-size:12px;
-  font-weight:600;
-  letter-spacing:.01em;
-}
-.role-platform .platform-admin-nav a[aria-current="page"]{
-  color:#baff72;
-  border-color:rgba(184,255,87,.18);
-  background:linear-gradient(100deg,rgba(184,255,87,.13),rgba(184,255,87,.045));
-  box-shadow:inset 2px 0 #b8ff57;
-}
-.role-platform .platform-admin-nav a:hover:not([aria-current="page"]){background:rgba(255,255,255,.045);color:#eef5ef}
-.role-platform .platform-admin-content{max-width:1180px}
-@media(max-width:1099px){
-  .role-platform.zeroq-dashboard{padding:18px 20px 100px}
-  .role-platform .platform-admin-nav{
-    inset:auto 0 0;
-    width:100%;
-    height:auto;
-    padding:8px 8px max(8px,env(safe-area-inset-bottom));
-    border-right:0;
-    border-top:1px solid var(--admin-line);
-  }
-  .role-platform .platform-admin-nav>div{
-    flex-direction:row;
-    overflow-x:auto;
-    justify-content:flex-start;
-    gap:5px;
-  }
-  .role-platform .platform-admin-nav a{
-    flex:0 0 auto;
-    min-height:40px;
-    padding:0 13px;
-    white-space:nowrap;
-  }
-}
-@media(max-width:640px){
-  .role-platform.zeroq-dashboard{padding:14px 14px 94px}
-  .role-platform .dashboard-topbar{gap:10px}
-  .role-platform .dashboard-hero{padding:25px 0 18px}
-  .role-platform .dashboard-hero h1{font-size:26px}
-  .role-platform .dashboard-metrics{gap:9px}
-  .role-platform .glass-metric{min-height:96px;padding:14px}
-  .role-platform .glass-metric p:last-child{font-size:26px}
-  .role-platform .zq-card,.role-platform .glass-panel{padding:16px}
-}
-
-/* Explicit visibility keeps each dashboard tab isolated. */
-.zeroq-dashboard .hidden{display:none!important}
-/* Keep mobile tabs on one horizontally scrollable row; never squeeze labels into overlapping grid cells. */
-.role-platform .platform-admin-nav>div{
-  display:flex;
-  flex-direction:row;
-  align-items:center;
-  justify-content:flex-start;
-  gap:6px;
-  width:100%;
-  overflow-x:auto;
-  overflow-y:hidden;
-  white-space:nowrap;
-  scrollbar-width:none;
-  -webkit-overflow-scrolling:touch;
-  touch-action:pan-x;
-}
-.role-platform .platform-admin-nav>div::-webkit-scrollbar{display:none}
-.role-platform .platform-admin-nav button{
-  display:inline-flex;
-  flex:0 0 auto;
-  align-items:center;
-  justify-content:center;
-  min-width:max-content;
-  min-height:42px;
-  padding:0 12px;
-  white-space:nowrap;
-  line-height:1;
-  font-size:12px;
+.kpi-card{min-height:132px;text-align:left;padding:14px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;transition:border-color .18s,transform .18s}
+.kpi-card:active{transform:scale(.985)}
+.kpi-top{display:flex;align-items:center;justify-content:space-between;width:100%;margin-bottom:5px}
+.kpi-icon{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;color:var(--zq-lime);background:rgba(198,241,53,.10)}
+.kpi-arrow{color:#77917e}.kpi-value{font-size:27px;line-height:1.05;font-weight:750;letter-spacing:-1px}.kpi-label{font-size:12px;font-weight:650}.kpi-meta{font-size:9px;color:var(--zq-muted)}
+.attention-card{display:flex;align-items:center;gap:11px;padding:14px}
+.attention-icon{width:36px;height:36px;flex:none;display:grid;place-items:center;border-radius:12px;color:var(--zq-lime);background:rgba(198,241,53,.09)}
+.attention-copy{flex:1;min-width:0}.attention-copy h3{font-size:12px;margin:0 0 3px}.attention-copy p{font-size:10px;color:var(--zq-muted);margin:0;line-height:1.5}
+.attention-card>button{width:32px;height:32px;border:0;background:transparent;color:var(--zq-muted)}
+.quick-actions,.recent-schools{padding:15px}
+.section-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.section-heading h3{font-size:13px;font-weight:700;margin:0}.section-heading>span{font-size:8px;letter-spacing:.13em;color:var(--zq-muted)}
+.section-heading button{display:flex;align-items:center;gap:4px;border:0;background:transparent;color:var(--zq-lime);font-size:10px}
+.quick-action-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.quick-action-grid button{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:11px 3px;border:1px solid rgba(255,255,255,.07);border-radius:13px;background:rgba(255,255,255,.025);color:var(--zq-lime)}
+.quick-action-grid button span{font-size:9px;color:#e9f1e9;white-space:nowrap}
+.recent-school-row{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid rgba(255,255,255,.065)}
+.school-initials{width:36px;height:36px;flex:none;display:grid;place-items:center;border-radius:12px;background:rgba(198,241,53,.10);color:var(--zq-lime);font-size:11px;font-weight:750}
+.recent-school-name{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}.recent-school-name b{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.recent-school-name small{font-size:9px;color:var(--zq-muted)}
+.verified-badge{display:flex;align-items:center;gap:4px;font-size:9px;white-space:nowrap;padding:5px 7px;border-radius:99px}
+.is-verified{color:var(--zq-lime);background:rgba(198,241,53,.09)}.is-pending{color:#e7c878;background:rgba(231,200,120,.09)}
+.empty-inline{display:flex;align-items:center;gap:8px;padding:16px 0;color:var(--zq-muted);font-size:11px}
+.friendly-error{display:flex;align-items:center;gap:11px;margin:10px 0;padding:14px;border:1px solid rgba(255,172,126,.2);border-radius:16px;background:rgba(255,172,126,.055)}
+.error-icon{color:#ffbd94}.friendly-error>div{flex:1}.friendly-error b{font-size:12px}.friendly-error p{font-size:10px;color:var(--zq-muted);margin:3px 0 0;line-height:1.5}
+.friendly-error>a{display:flex;align-items:center;gap:5px;color:var(--zq-lime);font-size:10px;white-space:nowrap}
+.dashboard-content{display:grid;gap:12px;margin:0!important;padding:0 0 12px!important}
+.dashboard-content section,.glass-panel,.zq-card{padding:16px!important;margin:0!important}
+.dashboard-content h2,.glass-panel h2,.zq-card h2{font-size:15px;font-weight:700;letter-spacing:-.3px}
+.dashboard-content p,.glass-panel p{line-height:1.55}
+.zeroq-dashboard input:not([type=checkbox]),.zeroq-dashboard select,.zeroq-dashboard textarea{width:100%;min-width:0;color:white;background:rgba(0,0,0,.24);border:1px solid rgba(255,255,255,.10);border-radius:12px;padding:11px 12px;outline:none}
+.zeroq-dashboard input:focus,.zeroq-dashboard select:focus,.zeroq-dashboard textarea:focus{border-color:rgba(198,241,53,.55);box-shadow:0 0 0 3px rgba(198,241,53,.08)}
+.zeroq-dashboard label{font-size:11px;color:var(--zq-muted)}
+.zeroq-dashboard button[class*="bg-emerald"],.zeroq-dashboard button.bg-emerald-300{background:var(--zq-lime);color:#0b1608;border-color:var(--zq-lime)}
+.zeroq-dashboard form button{font-size:11px;font-weight:700}
+.zeroq-dashboard details summary{cursor:pointer}
+.zeroq-dashboard details summary::-webkit-details-marker{display:none}
+.zeroq-dashboard .dashboard-content article{border:1px solid rgba(198,241,53,.10)!important;border-radius:15px!important;background:rgba(255,255,255,.025)!important}
+.zeroq-dashboard .dashboard-content [data-dashboard-tab-panel="schools"]{padding:15px!important}
+.school-toolbar{display:grid;gap:10px;margin:12px 0 14px}
+.school-search-wrap{position:relative}.school-search-wrap svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--zq-muted)}
+.school-search-wrap input{padding-left:39px!important}
+.school-filters{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none}.school-filters::-webkit-scrollbar{display:none}
+.school-filters button{flex:none;padding:7px 11px;border:1px solid rgba(255,255,255,.10);border-radius:99px;color:var(--zq-muted);font-size:10px;background:rgba(255,255,255,.025)}
+.school-filters button.is-selected{color:#101907;background:var(--zq-lime);border-color:var(--zq-lime);font-weight:750}
+.school-directory{display:grid;gap:9px}.school-card{padding:13px!important}.school-card-main{display:flex;align-items:center;gap:10px}.school-card .school-initials{width:40px;height:40px}
+.school-card-details{margin-left:auto;display:flex;align-items:center;gap:7px}
+.school-card details{position:relative}.school-card details summary{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;border:1px solid rgba(255,255,255,.10);color:var(--zq-muted);list-style:none}
+.school-card-details .verified-badge{font-size:9px}
+.school-card-expanded{padding:12px 0 0 50px;color:var(--zq-muted);font-size:10px;line-height:1.8}
+.school-card-expanded p{margin:0}
+.add-school-summary{list-style:none;border:0!important;background:var(--zq-lime)!important;color:#0b1608!important;border-radius:12px;padding:10px 13px!important;font-size:11px;font-weight:750}
+.empty-state{display:grid;justify-items:center;text-align:center;gap:8px;padding:32px 16px;color:var(--zq-muted)}
+.empty-state .empty-icon{width:48px;height:48px;display:grid;place-items:center;border:1px solid var(--zq-line);border-radius:16px;color:var(--zq-lime);background:rgba(198,241,53,.07)}
+.empty-state b{font-size:13px;color:#fff}.empty-state p{font-size:11px;max-width:250px;margin:0}.empty-state button{padding:9px 13px;border:0;border-radius:10px;background:var(--zq-lime);color:#101907;font-size:10px;font-weight:750}
+.more-menu-backdrop{position:fixed;inset:0;z-index:48;background:rgba(0,0,0,.36);backdrop-filter:blur(3px)}
+.more-menu-panel{position:fixed;left:12px;right:12px;bottom:calc(82px + env(safe-area-inset-bottom));z-index:52;padding:15px;border:1px solid var(--zq-line);border-radius:21px;background:rgba(10,29,17,.96);backdrop-filter:blur(24px);box-shadow:0 22px 70px #0009}
+.more-menu-heading{display:flex;align-items:center;justify-content:space-between;padding:2px 3px 11px}.more-menu-heading span{font-size:8px;letter-spacing:.15em;color:var(--zq-lime)}.more-menu-heading h3{font-size:15px;margin:3px 0 0}.more-menu-heading button{width:30px;height:30px;border:1px solid #ffffff18;border-radius:10px;background:#ffffff08;font-size:20px}
+.more-menu-item{width:100%;display:flex;align-items:center;gap:11px;padding:11px 5px;border:0;border-top:1px solid #ffffff0c;background:transparent;text-align:left}
+.more-menu-icon{width:36px;height:36px;display:grid;place-items:center;border-radius:12px;background:rgba(198,241,53,.08);color:var(--zq-lime)}
+.more-menu-copy{display:grid;gap:3px;flex:1}.more-menu-copy b{font-size:11px}.more-menu-copy small{font-size:9px;color:var(--zq-muted)}.more-menu-chevron{color:#77917e}
+.dashboard-nav.platform-admin-nav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:50;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;padding:7px;border:1px solid rgba(198,241,53,.18);border-radius:21px;background:rgba(9,24,14,.91);backdrop-filter:blur(24px);box-shadow:0 12px 40px #0007}
+.platform-admin-nav button{display:flex;min-width:0;min-height:48px;align-items:center;justify-content:center;flex-direction:column;gap:4px;border:0;border-radius:14px;background:transparent;color:#9DB8A6;font-size:9px;font-weight:650}
+.platform-admin-nav button.is-active{background:var(--zq-lime);color:#101907}
+.dashboard-nav:not(.platform-admin-nav){position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:50;display:flex;justify-content:space-around;padding:8px;border:1px solid var(--zq-line);border-radius:18px;background:rgba(9,24,14,.94);backdrop-filter:blur(22px)}
+.dashboard-nav:not(.platform-admin-nav) button{border:0;border-radius:12px;padding:10px;background:transparent;color:var(--zq-muted);font-size:11px}
+.dashboard-nav:not(.platform-admin-nav) button.is-active{background:var(--zq-lime);color:#101907}
+.rules-chip-grid{display:flex;flex-wrap:wrap;gap:8px}.rules-chip-grid label{display:flex;align-items:center;gap:7px;padding:9px 11px;border:1px solid rgba(198,241,53,.14);border-radius:99px;background:rgba(255,255,255,.025);font-size:10px;color:#e9f1e9}
+.rules-chip-grid input{accent-color:var(--zq-lime)}
+.rules-save-bar{position:sticky;bottom:calc(80px + env(safe-area-inset-bottom));z-index:5;margin:12px -3px -3px;padding:10px 0 2px;background:linear-gradient(180deg,transparent,rgba(6,17,10,.96) 30%)}
+.rules-save-bar button{width:100%;padding:13px;border:0;border-radius:13px;background:var(--zq-lime);color:#111a08;font-weight:750}
+@media(min-width:700px){
+ .zeroq-dashboard{padding-left:24px;padding-right:24px}
+ .dashboard-topbar{margin:0 -24px;padding:0 24px}
+ .kpi-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .home-workspace{grid-template-columns:1fr 1fr;align-items:start}
+ .home-greeting,.kpi-grid,.attention-card{grid-column:1/-1}
+ .quick-actions,.recent-schools{height:100%}
+ .school-directory{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(min-width:1100px){
-  .role-platform .platform-admin-nav>div{display:flex;flex-direction:column;align-items:stretch;overflow:visible}
-  .role-platform .platform-admin-nav button{justify-content:flex-start;padding-inline:14px}
+ .zeroq-dashboard{padding-bottom:42px}
+ .dashboard-nav.platform-admin-nav{position:fixed;left:auto;right:calc((100vw - min(1180px,100vw - 48px))/2);bottom:24px;width:460px}
+ .more-menu-panel{left:auto;right:calc((100vw - min(1180px,100vw - 48px))/2);width:340px}
 }
-@media(max-width:420px){
-  .role-platform .platform-admin-nav button{font-size:11px;padding-inline:10px;min-height:40px}
+@media(max-width:390px){
+ .dashboard-heading h1{font-size:21px}.home-greeting h2{font-size:22px}
+ .quick-action-grid{gap:5px}.quick-action-grid button span{font-size:8px}
+ .kpi-card{padding:12px;min-height:125px}
 }
-
-/* Client-switched dashboard panels use the native hidden attribute. */
-.zeroq-dashboard [hidden]{display:none!important}
-
-
-/* Finance charts and seven-item admin navigation. */
-.role-platform .platform-admin-nav>div{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:6px;width:100%;overflow-x:auto;overflow-y:hidden;white-space:nowrap;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-.role-platform .platform-admin-nav>div::-webkit-scrollbar{display:none}
-.role-platform .platform-admin-nav button{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;min-width:max-content;min-height:42px;padding:0 12px;white-space:nowrap;line-height:1;font-size:12px}
-@media(min-width:1100px){.role-platform .platform-admin-nav>div{display:flex;flex-direction:column;align-items:stretch;overflow:visible}.role-platform .platform-admin-nav button{justify-content:flex-start;padding-inline:14px}}
-@media(max-width:420px){.role-platform .platform-admin-nav button{font-size:11px;padding-inline:10px;min-height:40px}}
+.zeroq-dashboard .hidden,.zeroq-dashboard [hidden]{display:none!important}

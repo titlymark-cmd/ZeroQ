@@ -27,17 +27,31 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
   const memberships = profile.role === "platform_admin"
     ? (adminSchools ?? []).map(s => ({ school_id: s.id, role: "school_admin", schools: s }))
     : (staffMemberships ?? []);
-  const { data: financeAdmissions } = profile.role === "platform_admin"
-    ? await supabase.from("applications")
-      .select("id,school_id,learner_id,created_at,admission_number")
-      .eq("status", "accepted").not("admission_number", "is", null)
-      .order("created_at", { ascending: true })
-    : { data: [] as any[] };
-  const { data: financePayments } = profile.role === "platform_admin"
-    ? await supabase.from("payment_transactions")
-      .select("id,application_id,amount,created_at,receipt_number,applications(application_number,schools(name))")
-      .eq("status", "succeeded").order("created_at", { ascending: false }).limit(250)
-    : { data: [] as any[] };
+  let financeAdmissions: any[] = [];
+  let financePayments: any[] = [];
+  if (profile.role === "platform_admin") {
+    // Supabase applies a row cap to ordinary selects. Page through the ledger so
+    // finance totals and six-month trends are not silently limited to 250 rows.
+    const pageSize = 1000;
+    for (let offset = 0; ; offset += pageSize) {
+      const { data, error } = await supabase.from("applications")
+        .select("id,school_id,learner_id,created_at,admission_number")
+        .eq("status", "accepted").not("admission_number", "is", null)
+        .order("created_at", { ascending: true }).range(offset, offset + pageSize - 1);
+      if (error) { console.error("[ZeroQ finance] Admissions ledger query failed:", error); break; }
+      financeAdmissions.push(...(data ?? []));
+      if (!data || data.length < pageSize) break;
+    }
+    for (let offset = 0; ; offset += pageSize) {
+      const { data, error } = await supabase.from("payment_transactions")
+        .select("id,application_id,amount,created_at,receipt_number,applications(application_number,schools(name))")
+        .eq("status", "succeeded").order("created_at", { ascending: false })
+        .range(offset, offset + pageSize - 1);
+      if (error) { console.error("[ZeroQ finance] Payment ledger query failed:", error); break; }
+      financePayments.push(...(data ?? []));
+      if (!data || data.length < pageSize) break;
+    }
+  }
   const schoolIds = memberships.map(m => m.school_id);
   const { data: adminPeriods } = profile.role === "platform_admin"
     ? await supabase.from("admissions_periods").select("id,name,academic_year,status,opens_at,closes_at").order("created_at", { ascending: false })
@@ -97,25 +111,40 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
   const pendingApplications = (applications ?? []).filter(a => ["pending","submitted","under_review"].includes(a.status)).length;
   const pendingDocuments = (documents ?? []).filter(d => d.status === "pending").length;
   const pendingIntakes = (learnerIntakes ?? []).filter(item => ["pending","submitted"].includes(item.status)).length;
-  const admittedRecords = financeAdmissions ?? [];
-  const successfulPayments = financePayments ?? [];
+  const admittedRecords = financeAdmissions;
+  const admittedApplicationIds = new Set(admittedRecords.map((item: any) => item.id));
+  const allSuccessfulPayments = financePayments;
+  // Count only confirmed payments linked to an issued admission. Unlinked or
+  // non-admission payments remain visible as reconciliation exceptions.
+  const successfulPayments = allSuccessfulPayments.filter((payment: any) =>
+    Boolean(payment.application_id && admittedApplicationIds.has(payment.application_id))
+  );
+  const unmatchedSuccessfulPayments = allSuccessfulPayments.filter((payment: any) =>
+    !payment.application_id || !admittedApplicationIds.has(payment.application_id)
+  );
   const admittedStudents = new Set(admittedRecords.map((item: any) => item.learner_id).filter(Boolean)).size;
   const grossRevenue = successfulPayments.reduce((total: number, payment: any) => total + Number(payment.amount ?? 0), 0);
-  const schoolAllocation = successfulPayments.length * 30;
-  const zeroqRevenue = Math.max(0, grossRevenue - schoolAllocation);
+  const paidAdmissionIds = new Set(successfulPayments.map((payment: any) => payment.application_id));
+  const paidAdmissions = paidAdmissionIds.size;
+  const expectedAdmissionFees = admittedRecords.length * 180;
+  const schoolAllocation = paidAdmissions * 30;
+  const zeroqRevenue = grossRevenue - schoolAllocation;
+  const outstandingFees = Math.max(0, expectedAdmissionFees - grossRevenue);
   const financeNow = new Date();
+  const monthKey = (date: Date) => new Intl.DateTimeFormat("en-CA", {
+    year: "numeric", month: "2-digit", timeZone: "Africa/Nairobi",
+  }).format(date);
   const financeTrend = Array.from({ length: 6 }, (_, index) => {
-    const date = new Date(financeNow.getFullYear(), financeNow.getMonth() - (5 - index), 1);
-    const monthRecords = successfulPayments.filter((item: any) => {
-      const created = new Date(item.created_at);
-      return created.getFullYear() === date.getFullYear() && created.getMonth() === date.getMonth();
-    });
-    const gross = monthRecords.reduce((total: number, payment: any) => total + Number(payment.amount ?? 0), 0);
+    const date = new Date(Date.UTC(financeNow.getUTCFullYear(), financeNow.getUTCMonth() - (5 - index), 1, 12));
+    const key = monthKey(date);
+    const monthRecords = successfulPayments.filter((item: any) => monthKey(new Date(item.created_at)) === key);
+    const monthGross = monthRecords.reduce((total: number, payment: any) => total + Number(payment.amount ?? 0), 0);
+    const monthPaidAdmissions = new Set(monthRecords.map((payment: any) => payment.application_id)).size;
     return {
       label: date.toLocaleDateString("en-KE", { month: "short", timeZone: "Africa/Nairobi" }),
-      gross,
-      school: monthRecords.length * 30,
-      zeroq: Math.max(0, gross - monthRecords.length * 30),
+      gross: monthGross,
+      school: monthPaidAdmissions * 30,
+      zeroq: monthGross - monthPaidAdmissions * 30,
     };
   });
   const financeMax = Math.max(1, ...financeTrend.map(point => point.gross));

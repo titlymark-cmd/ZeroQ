@@ -71,15 +71,19 @@ export async function POST(request: NextRequest) {
     }
 
     const admin = createAdminClient();
-    const { data: existing } = await admin.from("payment_transactions")
+    const { data: successfulPayment } = await admin.from("payment_transactions")
       .select("id,status,amount,provider_reference,receipt_number")
-      .eq("application_id", applicationId).eq("payer_id", user.id)
-      .order("created_at", { ascending: false }).limit(1).maybeSingle();
-    if (existing?.status === "succeeded") {
-      return NextResponse.json({ payment: existing, message: "This application has already been paid." });
+      .eq("application_id", applicationId).eq("payer_id", user.id).eq("status", "succeeded")
+      .limit(1).maybeSingle();
+    if (successfulPayment) {
+      return NextResponse.json({ payment: successfulPayment, message: "This application has already been paid." });
     }
-    if (existing?.status === "pending") {
-      return NextResponse.json({ payment: existing, message: "A payment attempt is already pending. Wait for its result before trying again." }, { status: 409 });
+    const { data: pendingPayment } = await admin.from("payment_transactions")
+      .select("id,status,amount,provider_reference,receipt_number")
+      .eq("application_id", applicationId).eq("payer_id", user.id).eq("status", "pending")
+      .order("created_at", { ascending: false }).limit(1).maybeSingle();
+    if (pendingPayment) {
+      return NextResponse.json({ payment: pendingPayment, message: "A payment attempt is already pending. Wait for its result before trying again." }, { status: 409 });
     }
 
     const apiKey = process.env.CYZORA_API_KEY;

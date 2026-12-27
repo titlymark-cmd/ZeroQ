@@ -36,9 +36,20 @@ export async function POST(request: NextRequest) {
   if (!reference) return NextResponse.json({ error: "Missing charge reference." }, { status: 400 });
 
   const admin = createAdminClient();
-  const { data: transaction, error } = await admin.from("payment_transactions")
+  let { data: transaction, error } = await admin.from("payment_transactions")
     .select("id,amount,status,provider_reference")
     .eq("provider", "cyzora").eq("provider_reference", reference).maybeSingle();
+  if (error) return NextResponse.json({ error: "Could not locate payment record." }, { status: 500 });
+  // The signed webhook can arrive before the charge-creation response is saved.
+  // Match our transaction_id metadata as a safe fallback for that race.
+  const transactionId = String(event.metadata?.transaction_id ?? "");
+  if (!transaction && /^[0-9a-f-]{36}$/i.test(transactionId)) {
+    const fallback = await admin.from("payment_transactions")
+      .select("id,amount,status,provider_reference")
+      .eq("provider", "cyzora").eq("id", transactionId).maybeSingle();
+    transaction = fallback.data;
+    error = fallback.error;
+  }
   if (error) return NextResponse.json({ error: "Could not locate payment record." }, { status: 500 });
   if (!transaction) return NextResponse.json({ received: true, unmatched: true });
 
@@ -51,6 +62,8 @@ export async function POST(request: NextRequest) {
 
     const { error: updateError } = await admin.from("payment_transactions").update({
       status: "succeeded",
+      provider_reference: reference,
+      provider_charge_id: event.charge_id ? String(event.charge_id) : null,
       receipt_number: event.mpesa_receipt ? String(event.mpesa_receipt).slice(0, 80) : null,
       verified_at: new Date().toISOString(),
       metadata: { webhook_event: eventName, livemode: Boolean(event.livemode), channel: event.channel ?? null },
@@ -62,6 +75,8 @@ export async function POST(request: NextRequest) {
   if (transaction.status !== "succeeded") {
     const { error: updateError } = await admin.from("payment_transactions").update({
       status: "failed",
+      provider_reference: reference,
+      provider_charge_id: event.charge_id ? String(event.charge_id) : null,
       metadata: { webhook_event: eventName, failure_reason: String(event.reason ?? event.message ?? eventName).slice(0, 300) },
     }).eq("id", transaction.id).neq("status", "succeeded");
     if (updateError) return NextResponse.json({ error: "Could not update payment status." }, { status: 500 });

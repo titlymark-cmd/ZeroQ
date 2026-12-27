@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { requireRole } from "@/lib/supabase/require-user";
 import { runRulesVerification } from "@/lib/zeroq/verification";
 
@@ -100,10 +101,39 @@ export async function uploadApplicationDocument(formData: FormData) {
 
   const supabase = await createClient();
   const { data: application, error: applicationError } = await supabase
-    .from("applications").select("id,status,verification_status").eq("id", applicationId).single();
+    .from("applications").select("id,status,verification_status,learner_id").eq("id", applicationId).single();
   if (applicationError || !application || !(application.status === "draft" || application.verification_status === "flagged")) {
     redirect("/dashboard?error=This%20application%20cannot%20accept%20documents");
   }
+
+  const ocrText = String(formData.get("ocrText") ?? "").slice(0, 30000);
+  const ocrConfidence = Math.max(0, Math.min(100, Number(formData.get("ocrConfidence") ?? 0) || 0));
+  const requestedOcrStatus = String(formData.get("ocrStatus") ?? "manual_review");
+  const { data: learner } = await supabase.from("learners")
+    .select("first_name,middle_name,last_name,upi_number,kjsea_reference")
+    .eq("id", application.learner_id).single();
+  const normalizedText = ocrText.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const findings: Array<{ code: string; label: string; detail: string; severity: string }> = [];
+  if (requestedOcrStatus !== "scanned" || ocrText.trim().length < 20) {
+    findings.push({ code: "OCR_UNCLEAR", label: "Manual document review", detail: "Text could not be read reliably. Review the original document.", severity: "review" });
+  } else {
+    const nameParts = [learner?.first_name, learner?.middle_name, learner?.last_name].filter(Boolean).map((part: string) => part.toLowerCase().replace(/[^a-z0-9]/g, ""));
+    if (nameParts.length >= 2 && !nameParts.every((part: string) => normalizedText.includes(part))) {
+      findings.push({ code: "NAME_NOT_CONFIRMED", label: "Learner name needs checking", detail: "The scanned text did not clearly match all learner name parts. Confirm against the original.", severity: "review" });
+    }
+    const upi = String(learner?.upi_number ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    if (upi && !normalizedText.includes(upi)) {
+      findings.push({ code: "UPI_NOT_FOUND", label: "UPI number needs checking", detail: "The learner UPI number was not detected in this document.", severity: "review" });
+    }
+    const kjsea = String(learner?.kjsea_reference ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    if (kjsea && !normalizedText.includes(kjsea)) {
+      findings.push({ code: "KJSEA_REFERENCE_NOT_FOUND", label: "KJSEA reference needs checking", detail: "The learner KJSEA reference was not detected in this document.", severity: "review" });
+    }
+    if (ocrConfidence < 55) {
+      findings.push({ code: "LOW_OCR_CONFIDENCE", label: "Low scan confidence", detail: "The scan quality is low. A school officer should inspect the original.", severity: "review" });
+    }
+  }
+  const ocrStatus = findings.length ? "manual_review" : "scanned";
 
   const cleanName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-100) || "document";
   const storagePath = `${applicationId}/${crypto.randomUUID()}-${cleanName}`;
@@ -114,17 +144,30 @@ export async function uploadApplicationDocument(formData: FormData) {
   });
   if (uploadError) redirect(`/dashboard?error=${encodeURIComponent(uploadError.message)}`);
 
-  const { error: recordError } = await supabase.from("application_documents").insert({
+  const { data: documentRecord, error: recordError } = await supabase.from("application_documents").insert({
     application_id: applicationId,
     document_type: documentType,
     storage_path: storagePath,
     original_filename: cleanName,
     mime_type: file.type,
     file_size_bytes: file.size,
-  });
+  }).select("id").single();
   if (recordError) {
     await supabase.storage.from("zeroq-documents").remove([storagePath]);
     redirect(`/dashboard?error=${encodeURIComponent(recordError.message)}`);
+  }
+  if (documentRecord?.id) {
+    try {
+      const admin = createAdminClient();
+      await admin.from("application_documents").update({
+        ocr_status: ocrStatus,
+        ocr_confidence: ocrConfidence,
+        ocr_findings: findings,
+        ocr_scanned_at: new Date().toISOString(),
+      }).eq("id", documentRecord.id);
+    } catch (error) {
+      console.error("[ZeroQ] Could not save OCR review metadata:", error);
+    }
   }
   if (application.status !== "draft" && application.verification_status === "flagged") {
     try { await runRulesVerification(supabase, applicationId); } catch { /* The school review queue remains available if checks need retrying. */ }

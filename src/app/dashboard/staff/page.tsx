@@ -111,6 +111,10 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
   const pendingApplications = (applications ?? []).filter(a => ["pending","submitted","under_review"].includes(a.status)).length;
   const pendingDocuments = (documents ?? []).filter(d => d.status === "pending").length;
   const pendingIntakes = (learnerIntakes ?? []).filter(item => ["pending","submitted"].includes(item.status)).length;
+  const acceptedApplications = (applications ?? []).filter((item: any) => item.status === "accepted").length;
+  const verifiedDocuments = (documents ?? []).filter((item: any) => item.status === "verified").length;
+  const rejectedDocuments = (documents ?? []).filter((item: any) => item.status === "rejected").length;
+  const upcomingReportingSlots = (slots ?? []).filter((item: any) => new Date(item.starts_at).getTime() > Date.now()).length;
   const admittedRecords = financeAdmissions;
   const admittedApplicationIds = new Set(admittedRecords.map((item: any) => item.id));
   const allSuccessfulPayments = financePayments;
@@ -230,10 +234,10 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
         </div>
         <div className="kpi-grid">
           {[
-            {label:"Applications",value:applications?.length ?? 0,tab:"applications",icon:ClipboardList,meta:"School applications"},
-            {label:"Learners",value:learnerIntakes?.length ?? 0,tab:"learners",icon:Users,meta:"Registered profiles"},
-            {label:"Open reviews",value:pendingApplications + pendingIntakes + pendingDocuments,tab:"applications",icon:ShieldAlert,meta:"Need your attention"},
-            {label:"Reporting slots",value:slots?.length ?? 0,tab:"schedule",icon:CalendarDays,meta:"Scheduled windows"},
+            {label:"Applications",value:applications?.length ?? 0,tab:"applications",icon:ClipboardList,meta:"All school applications"},
+            {label:"Awaiting review",value:pendingApplications + pendingIntakes + pendingDocuments,tab:"applications",icon:ShieldAlert,meta:"Items requiring action"},
+            {label:"Admissions confirmed",value:acceptedApplications,tab:"applications",icon:Check,meta:"Issued admission numbers"},
+            {label:"Documents verified",value:verifiedDocuments,tab:"verification",icon:ShieldCheck,meta:`${rejectedDocuments} rejected · ${pendingDocuments} pending`},
           ].map(metric=><button key={metric.label} type="button" data-dashboard-tab={metric.tab} className="kpi-card">
             <span className="kpi-top"><span className="kpi-icon"><metric.icon size={17}/></span><ArrowUpRight size={16} className="kpi-arrow"/></span>
             <span className="kpi-value">{metric.value}</span><span className="kpi-label">{metric.label}</span><span className="kpi-meta">{metric.meta}</span>

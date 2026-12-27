@@ -32,6 +32,11 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
       .eq("status", "accepted").not("admission_number", "is", null)
       .order("created_at", { ascending: true })
     : { data: [] as any[] };
+  const { data: financePayments } = profile.role === "platform_admin"
+    ? await supabase.from("payment_transactions")
+      .select("id,application_id,amount,created_at,receipt_number,applications(application_number,schools(name))")
+      .eq("status", "succeeded").order("created_at", { ascending: false }).limit(250)
+    : { data: [] as any[] };
   const schoolIds = memberships.map(m => m.school_id);
   const { data: adminPeriods } = profile.role === "platform_admin"
     ? await supabase.from("admissions_periods").select("id,name,academic_year,status,opens_at,closes_at").order("created_at", { ascending: false })
@@ -92,22 +97,24 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
   const pendingDocuments = (documents ?? []).filter(d => d.status === "pending").length;
   const pendingIntakes = (learnerIntakes ?? []).filter(item => ["pending","submitted"].includes(item.status)).length;
   const admittedRecords = financeAdmissions ?? [];
+  const successfulPayments = financePayments ?? [];
   const admittedStudents = new Set(admittedRecords.map((item: any) => item.learner_id).filter(Boolean)).size;
-  const grossRevenue = admittedRecords.length * 180;
-  const schoolAllocation = admittedRecords.length * 30;
-  const zeroqRevenue = admittedRecords.length * 150;
+  const grossRevenue = successfulPayments.reduce((total: number, payment: any) => total + Number(payment.amount ?? 0), 0);
+  const schoolAllocation = successfulPayments.length * 30;
+  const zeroqRevenue = Math.max(0, grossRevenue - schoolAllocation);
   const financeNow = new Date();
   const financeTrend = Array.from({ length: 6 }, (_, index) => {
     const date = new Date(financeNow.getFullYear(), financeNow.getMonth() - (5 - index), 1);
-    const monthRecords = admittedRecords.filter((item: any) => {
+    const monthRecords = successfulPayments.filter((item: any) => {
       const created = new Date(item.created_at);
       return created.getFullYear() === date.getFullYear() && created.getMonth() === date.getMonth();
     });
+    const gross = monthRecords.reduce((total: number, payment: any) => total + Number(payment.amount ?? 0), 0);
     return {
       label: date.toLocaleDateString("en-KE", { month: "short", timeZone: "Africa/Nairobi" }),
-      gross: monthRecords.length * 180,
+      gross,
       school: monthRecords.length * 30,
-      zeroq: monthRecords.length * 150,
+      zeroq: Math.max(0, gross - monthRecords.length * 30),
     };
   });
   const financeMax = Math.max(1, ...financeTrend.map(point => point.gross));
@@ -246,17 +253,17 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
     <div className={`dashboard-content mt-5 grid gap-5 pb-28 ${isPlatformAdmin ? "platform-admin-content" : ""} ${isGateStaff ? "grid-cols-1 max-w-2xl" : "grid-cols-1"}`}>
       {isPlatformAdmin && <section data-dashboard-tab-panel="finance" className={`space-y-5 ${activeTab==="finance" ? "" : "hidden"}`}>
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <div><p className="text-[10px] font-bold tracking-[.18em] text-emerald-300">FIRST ADMISSIONS CYCLE</p><h2 className="mt-1 text-xl font-semibold">Finance</h2><p className="mt-1 text-xs text-white/45">Based on school-confirmed admissions with an issued admission number.</p></div>
+          <div><p className="text-[10px] font-bold tracking-[.18em] text-emerald-300">FIRST ADMISSIONS CYCLE</p><h2 className="mt-1 text-xl font-semibold">Finance</h2><p className="mt-1 text-xs text-white/45">Reconciled from successful Cyzora payments. Admission counts remain separate from money received.</p></div>
           <span className="rounded-full border border-emerald-300/20 bg-emerald-300/10 px-3 py-1.5 text-xs text-emerald-200">KSh 180 / admission</span>
         </div>
-        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-          {[{label:"Schools",value:(adminSchools??[]).length},{label:"Admitted students",value:admittedStudents},{label:"Fees generated",value:`KSh ${grossRevenue.toLocaleString("en-KE")}`},{label:"ZeroQ share",value:`KSh ${zeroqRevenue.toLocaleString("en-KE")}`}].map(item=><article key={item.label} className="rounded-2xl border border-white/10 bg-white/[.045] p-4"><p className="text-xs text-white/45">{item.label}</p><p className="mt-2 text-2xl font-semibold tracking-tight">{item.value}</p></article>)}
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-5">
+          {[{label:"Schools",value:(adminSchools??[]).length},{label:"Admitted students",value:admittedStudents},{label:"Successful payments",value:successfulPayments.length},{label:"Payments received",value:`KSh ${grossRevenue.toLocaleString("en-KE")}`},{label:"ZeroQ share",value:`KSh ${zeroqRevenue.toLocaleString("en-KE")}`}].map(item=><article key={item.label} className="rounded-2xl border border-white/10 bg-white/[.045] p-4"><p className="text-xs text-white/45">{item.label}</p><p className="mt-2 text-2xl font-semibold tracking-tight">{item.value}</p></article>)}
         </div>
         <div className="grid gap-5 xl:grid-cols-[1.5fr_1fr]">
           <section className="rounded-2xl border border-white/10 bg-white/[.045] p-4 sm:p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="text-sm font-semibold">Admission fee trend</h3><p className="mt-1 text-xs text-white/45">Fees generated from issued admissions · last six months</p></div><span className="text-[10px] text-white/40">KSh</span></div>
+            <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="text-sm font-semibold">Admission fee trend</h3><p className="mt-1 text-xs text-white/45">Confirmed Cyzora collections, school allocation and ZeroQ share · last six months</p></div><span className="text-[10px] text-white/40">KSh</span></div>
             <div className="mt-4 overflow-hidden">
-              <svg viewBox="0 0 600 190" role="img" aria-label="Monthly admission fees generated, school allocation and ZeroQ share line graph" className="h-auto w-full">
+              <svg viewBox="0 0 600 190" role="img" aria-label="Monthly confirmed Cyzora payments, school allocation and ZeroQ share line graph" className="h-auto w-full">
                 {[20,60,100,140].map(y=><line key={y} x1="24" x2="580" y1={y} y2={y} stroke="rgba(255,255,255,.09)" strokeDasharray="4 5"/>)}
                 <polyline points={financeLine("gross")} transform="translate(24 0)" fill="none" stroke="#b8ff57" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
                 <polyline points={financeLine("school")} transform="translate(24 0)" fill="none" stroke="#34d399" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
@@ -264,16 +271,20 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
                 {financeTrend.map((point,index)=><g key={point.label}><text x={24+(index/5)*560} y="178" fill="#87958c" fontSize="11" textAnchor="middle">{point.label}</text><circle cx={24+(index/5)*560} cy={150-(point.gross/financeMax)*130} r="3.5" fill="#b8ff57"/></g>)}
               </svg>
             </div>
-            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-[11px] text-white/55"><span><i className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#b8ff57]"/>Fees generated</span><span><i className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#34d399]"/>School fee</span><span><i className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#a78bfa]"/>ZeroQ share</span></div>
+            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-[11px] text-white/55"><span><i className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#b8ff57]"/>Payments received</span><span><i className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#34d399]"/>School fee</span><span><i className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#a78bfa]"/>ZeroQ share</span></div>
           </section>
           <section className="rounded-2xl border border-white/10 bg-white/[.045] p-4 sm:p-5">
             <h3 className="text-sm font-semibold">Per-admission split</h3><p className="mt-1 text-xs text-white/45">Allocation of each KSh 180 fee</p>
             <div className="mt-5 flex items-center justify-center"><div className="relative h-40 w-40 rounded-full" style={{background:"conic-gradient(#b8ff57 0deg 300deg,#34d399 300deg 360deg)"}}><div className="absolute inset-5 flex flex-col items-center justify-center rounded-full bg-[#101812]"><b className="text-2xl">180</b><span className="text-[10px] text-white/45">KSh total</span></div></div></div>
             <div className="mt-5 space-y-3"><div className="flex items-center justify-between gap-3 text-sm"><span className="flex items-center gap-2 text-white/65"><i className="h-2.5 w-2.5 rounded-full bg-[#b8ff57]"/>ZeroQ retains</span><b>KSh 150 · 83.3%</b></div><div className="flex items-center justify-between gap-3 text-sm"><span className="flex items-center gap-2 text-white/65"><i className="h-2.5 w-2.5 rounded-full bg-[#34d399]"/>School fee</span><b>KSh 30 · 16.7%</b></div></div>
-            <p className="mt-4 rounded-xl border border-white/10 bg-black/20 p-3 text-xs leading-5 text-white/45">School fee covers partnership, file processing and data consent for each admitted student. Totals are calculated from issued admissions; they are not payment reconciliation figures.</p>
+            <p className="mt-4 rounded-xl border border-white/10 bg-black/20 p-3 text-xs leading-5 text-white/45">School fee covers partnership, file processing and data consent for each admitted student. The dashboard updates from successful Cyzora payment confirmations. A browser redirect or pending prompt is never counted as revenue.</p>
           </section>
         </div>
-        <div className="grid gap-3 sm:grid-cols-3"><article className="rounded-xl border border-white/10 bg-black/20 p-4"><p className="text-xs text-white/45">School allocation</p><p className="mt-1 text-xl font-semibold">KSh {schoolAllocation.toLocaleString("en-KE")}</p><p className="mt-1 text-[11px] text-white/40">KSh 30 × {admittedRecords.length} admissions</p></article><article className="rounded-xl border border-white/10 bg-black/20 p-4"><p className="text-xs text-white/45">ZeroQ retained</p><p className="mt-1 text-xl font-semibold">KSh {zeroqRevenue.toLocaleString("en-KE")}</p><p className="mt-1 text-[11px] text-white/40">KSh 150 × {admittedRecords.length} admissions</p></article><article className="rounded-xl border border-white/10 bg-black/20 p-4"><p className="text-xs text-white/45">Fees generated</p><p className="mt-1 text-xl font-semibold">KSh {grossRevenue.toLocaleString("en-KE")}</p><p className="mt-1 text-[11px] text-white/40">KSh 180 × {admittedRecords.length} admissions</p></article></div>
+        <div className="grid gap-3 sm:grid-cols-3"><article className="rounded-xl border border-white/10 bg-black/20 p-4"><p className="text-xs text-white/45">School allocation</p><p className="mt-1 text-xl font-semibold">KSh {schoolAllocation.toLocaleString("en-KE")}</p><p className="mt-1 text-[11px] text-white/40">KSh 30 × {successfulPayments.length} successful payments</p></article><article className="rounded-xl border border-white/10 bg-black/20 p-4"><p className="text-xs text-white/45">ZeroQ retained</p><p className="mt-1 text-xl font-semibold">KSh {zeroqRevenue.toLocaleString("en-KE")}</p><p className="mt-1 text-[11px] text-white/40">KES received less KSh 30 × {successfulPayments.length} successful payments</p></article><article className="rounded-xl border border-white/10 bg-black/20 p-4"><p className="text-xs text-white/45">Fees generated</p><p className="mt-1 text-xl font-semibold">KSh {grossRevenue.toLocaleString("en-KE")}</p><p className="mt-1 text-[11px] text-white/40">Sum of confirmed Cyzora transactions</p></article></div>
+        <section className="rounded-2xl border border-white/10 bg-white/[.045] p-4 sm:p-5">
+          <div className="flex items-center justify-between gap-3"><div><h3 className="text-sm font-semibold">Recent Cyzora transactions</h3><p className="mt-1 text-xs text-white/45">Only provider-confirmed successful payments are shown.</p></div><span className="text-xs text-emerald-200">{successfulPayments.length} successful</span></div>
+          {!successfulPayments.length ? <p className="mt-4 text-sm text-white/45">No confirmed payments yet. Test-mode transactions will appear here after the signed webhook is received.</p> : <div className="mt-4 space-y-2">{successfulPayments.slice(0,12).map((payment: any)=><article key={payment.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/20 p-3"><div className="min-w-0"><p className="truncate text-xs font-semibold">{payment.applications?.application_number ?? payment.application_id ?? "Application"}</p><p className="mt-1 text-[11px] text-white/45">{payment.applications?.schools?.name ?? "School"} · {payment.receipt_number ?? "Receipt pending"}</p><p className="mt-1 text-[10px] text-white/35">{new Date(payment.created_at).toLocaleString("en-KE",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Nairobi"})}</p></div><b className="text-sm text-emerald-200">KSh {Number(payment.amount).toLocaleString("en-KE")}</b></article>)}</div>}
+        </section>
       </section>}
       {isPlatformAdmin && <section data-dashboard-tab-panel="more" className={`grid gap-3 sm:grid-cols-2 ${activeTab==="more" ? "" : "hidden"}`}>
         <Link href="/dashboard/staff?tab=intake" data-dashboard-tab="intake" className="rounded-2xl border border-white/10 bg-white/[0.045] p-4 hover:border-emerald-300/30"><p className="text-sm font-semibold">Intake</p><p className="mt-1 text-xs text-white/45">Admissions periods and opening dates</p></Link>

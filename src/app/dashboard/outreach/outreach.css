@@ -1,0 +1,61 @@
+.outreach-page{min-height:100dvh;padding:0 18px 48px;color:#f0f7ef;background:radial-gradient(ellipse at 12% 0%,rgba(49,112,67,.22),transparent 35%),linear-gradient(145deg,#050e09,#0a1b11 60%,#06110b);font-family:Inter,system-ui,sans-serif}
+.outreach-page *{box-sizing:border-box}.outreach-shell{max-width:1180px;margin:0 auto}
+.outreach-topbar{height:68px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff12}
+.outreach-brand{font-size:22px;font-weight:850;letter-spacing:-1px}.outreach-brand span{color:#c6f135}.outreach-brand small{margin-left:9px;font-size:9px;letter-spacing:.16em;color:#8da493}
+.outreach-back{padding:9px 13px;border:1px solid #ffffff18;border-radius:11px;font-size:11px;color:#c7d6ca}
+.outreach-hero{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:32px 0 25px}
+.outreach-kicker{font-size:9px;font-weight:850;letter-spacing:.16em;color:#c6f135;margin:0 0 7px}
+.outreach-hero h1{font-size:clamp(27px,5vw,38px);font-weight:850;letter-spacing:-1.5px;margin:0}
+.outreach-hero p:not(.outreach-kicker){max-width:600px;color:#9aafa0;font-size:13px;line-height:1.6;margin:8px 0 0}
+.outreach-hero-mark{width:66px;height:66px;flex:none;display:grid;place-items:center;border-radius:22px;border:1px solid #c6f13535;background:linear-gradient(145deg,#c6f13522,#ffffff05);font-size:21px;font-weight:900;color:#f2f7ed;box-shadow:0 14px 45px #0004}.outreach-hero-mark span{color:#c6f135}
+.outreach-workspace{display:grid;gap:15px}
+.outreach-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.outreach-metric{position:relative;min-width:0;padding:15px;border:1px solid #ffffff13;border-radius:17px;background:linear-gradient(145deg,#ffffff0b,#ffffff03);display:flex;flex-direction:column;gap:4px}
+.outreach-metric-icon{width:31px;height:31px;border-radius:10px;display:grid;place-items:center;background:#ffffff0a;color:#b4c5b8;margin-bottom:6px}
+.outreach-metric small{font-size:10px;color:#9aafa0}.outreach-metric>b{font-size:27px;line-height:1.1;letter-spacing:-1px;font-variant-numeric:tabular-nums}.outreach-metric>span:last-child{font-size:9px;color:#829688;line-height:1.4}
+.outreach-metric.is-lime .outreach-metric-icon{background:#c6f13515;color:#c6f135}.outreach-metric.is-good .outreach-metric-icon{background:#34d39918;color:#6ee7b7}.outreach-metric.is-warning .outreach-metric-icon{background:#f0b66a15;color:#f0b66a}
+.outreach-notice,.outreach-errors{padding:13px 15px;border-radius:13px;font-size:12px;line-height:1.6}
+.outreach-notice{border:1px solid #c6f1352c;background:#c6f1350c;color:#e9f8b9}.outreach-errors{border:1px solid #fb85852c;background:#fb85850b;color:#ffd4d4}.outreach-errors b{display:block;margin-bottom:5px}.outreach-errors p{margin:3px 0}
+.outreach-main-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.outreach-panel,.outreach-history{min-width:0;padding:17px;border:1px solid #ffffff13;border-radius:19px;background:linear-gradient(145deg,#ffffff08,#ffffff03);box-shadow:inset 0 1px #ffffff08,0 15px 35px #0002}
+.outreach-compose{border-color:#c6f13524;background:linear-gradient(145deg,#c6f13509,#ffffff03)}
+.outreach-section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:9px}
+.outreach-section-heading h2{font-size:16px;font-weight:800;letter-spacing:-.4px;margin:0}
+.outreach-section-heading .outreach-help{margin:5px 0 0}
+.outreach-step-icon{width:36px;height:36px;flex:none;display:grid;place-items:center;border-radius:12px;background:#c6f13513;color:#c6f135}
+.outreach-help{font-size:11px;line-height:1.6;color:#91a698;margin:7px 0 13px}
+.outreach-help code{color:#d7f58a;background:#c6f13512;padding:3px 5px;border-radius:5px}
+.outreach-textarea{display:block;width:100%;min-width:0;resize:vertical;border:1px solid #ffffff18;border-radius:13px;background:#02090480;padding:12px;color:#edf6ee;font:12px/1.65 Inter,system-ui,sans-serif;outline:none}
+.outreach-textarea:focus{border-color:#c6f13570;box-shadow:0 0 0 3px #c6f13512}.outreach-textarea::placeholder{color:#607365}.outreach-mono{font-family:ui-monospace,monospace;font-size:11px}
+.outreach-form-footer{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:9px;font-size:9px;color:#829688}
+.outreach-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:11px;padding:11px 14px;font-size:11px;font-weight:850;transition:transform .16s,opacity .16s}
+.outreach-button:active{transform:scale(.98)}.outreach-button:disabled{opacity:.42;cursor:not-allowed}
+.outreach-button.primary{width:100%;margin-top:13px;background:#c6f135;color:#101907;border:1px solid #c6f135}
+.outreach-button.secondary{background:#ffffff0a;color:#e8f1e8;border:1px solid #ffffff20}
+.outreach-preview{margin-top:12px;padding:12px;border:1px solid #c6f13520;border-radius:12px;background:#02090470}
+.outreach-preview small{font-size:8px;letter-spacing:.14em;font-weight:850;color:#c6f135}.outreach-preview p{margin:8px 0 0;white-space:pre-wrap;font-size:11px;line-height:1.65;color:#c2d0c4}
+.outreach-cost-warning{display:flex;align-items:flex-start;gap:8px;margin-top:11px;padding:10px;border-radius:10px;background:#f0b66a0c;color:#d9b77f;font-size:10px;line-height:1.5}.outreach-cost-warning svg{flex:none;margin-top:1px}
+.outreach-consent{display:flex;align-items:flex-start;gap:9px;margin-top:13px;color:#9eb0a1;font-size:10px;line-height:1.55}.outreach-consent input{width:16px;height:16px;flex:none;margin:1px 0 0;accent-color:#c6f135}
+.outreach-fineprint{font-size:9px;line-height:1.6;color:#718477;margin:9px 0 0}
+.outreach-contacts{padding:17px;border:1px solid #ffffff13;border-radius:19px;background:linear-gradient(145deg,#ffffff08,#ffffff03)}
+.outreach-loaded-count{flex:none;padding:6px 9px;border:1px solid #ffffff15;border-radius:99px;font-size:9px;color:#9aafa0}
+.outreach-filters{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:14px 0}
+.outreach-search,.outreach-select{min-width:0;display:flex;align-items:center;gap:8px;padding:0 11px;border:1px solid #ffffff17;border-radius:11px;background:#02090470;color:#91a698}
+.outreach-search input,.outreach-select select{width:100%;min-width:0;height:39px;border:0;outline:0;background:transparent;color:#edf6ee;font-size:10px}
+.outreach-search input::placeholder{color:#718477}.outreach-select select option{background:#102116;color:#fff}
+.outreach-contact-list{max-height:510px;overflow:auto;border-top:1px solid #ffffff10}
+.outreach-contact-row{display:flex;align-items:center;gap:10px;padding:11px 1px;border-bottom:1px solid #ffffff0c}
+.outreach-school-avatar{width:36px;height:36px;flex:none;display:grid;place-items:center;border-radius:11px;background:#c6f13512;color:#c6f135;font-size:10px;font-weight:850}
+.outreach-contact-name{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.outreach-contact-name b{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.outreach-contact-name small{font-size:9px;color:#829688}.outreach-contact-name .outreach-error-note{white-space:normal;color:#f0ad8b}
+.outreach-status{flex:none;max-width:100px;padding:5px 7px;border-radius:99px;font-size:8px;text-align:center;text-transform:capitalize}
+.outreach-status.is-accepted{background:#34d39915;color:#6ee7b7}.outreach-status.is-failed,.outreach-status.is-opted{background:#fb858515;color:#ffaaa3}.outreach-status.is-ready{background:#c6f13512;color:#c6f135}
+.outreach-empty{padding:25px 10px;text-align:center;color:#91a698;font-size:11px}
+.outreach-history{margin-top:17px}
+.outreach-section-heading>span{font-size:9px;color:#829688}
+.outreach-log-list{display:grid;gap:8px;margin-top:14px}
+.outreach-log-row{position:relative;display:grid;grid-template-columns:1.3fr .6fr .6fr .6fr;align-items:center;gap:9px;padding:12px;border:1px solid #ffffff10;border-radius:13px;background:#02090455}
+.outreach-log-date,.outreach-log-stat{display:flex;flex-direction:column;gap:3px}.outreach-log-date b,.outreach-log-stat b{font-size:11px}.outreach-log-date small,.outreach-log-stat small{font-size:8px;color:#829688}.outreach-log-stat.is-good b{color:#6ee7b7}.outreach-log-stat.is-bad b{color:#ffaaa3}
+.outreach-log-progress{grid-column:1/-1;height:3px;border-radius:99px;background:#ffffff12;overflow:hidden}.outreach-log-progress span{display:block;height:100%;border-radius:99px;background:#c6f135}
+.outreach-footnote{margin:12px 0 0;font-size:9px;line-height:1.6;color:#718477}
+@media(min-width:720px){.outreach-page{padding-left:26px;padding-right:26px}.outreach-metrics{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.outreach-main-grid{grid-template-columns:.9fr 1.1fr}.outreach-panel,.outreach-contacts,.outreach-history{padding:20px}.outreach-filters{grid-template-columns:minmax(0,1.5fr) minmax(150px,.8fr) minmax(150px,.7fr)}}
+@media(max-width:420px){.outreach-page{padding-left:13px;padding-right:13px}.outreach-hero{padding-top:25px}.outreach-hero-mark{width:49px;height:49px;border-radius:16px;font-size:16px}.outreach-panel,.outreach-contacts{padding:14px}.outreach-metric{padding:12px}.outreach-metric>b{font-size:24px}.outreach-log-row{grid-template-columns:1fr .5fr .5fr .5fr;gap:5px;padding:10px}.outreach-log-date b,.outreach-log-stat b{font-size:10px}.outreach-status{max-width:84px}}

@@ -11,7 +11,7 @@ export default function DashboardTabs({ tabs, activeTab, isPlatformAdmin, isScho
 
   useEffect(() => {
     const activate = (tab: string, updateUrl = true) => {
-      const nested = ["learners","intake","access","finance"].includes(tab);
+      const nested = isPlatformAdmin && ["learners","intake","access","finance"].includes(tab);
       const navTab = nested ? "more" : (tabs.some(item => item.id === tab) ? tab : "more");
       setCurrent(navTab);
       if (nested) setMoreOpen(true);
@@ -57,7 +57,7 @@ export default function DashboardTabs({ tabs, activeTab, isPlatformAdmin, isScho
         activate("more");
         return;
       }
-      setMoreOpen(["learners","intake","access","finance"].includes(tab));
+      setMoreOpen(isPlatformAdmin && ["learners","intake","access","finance"].includes(tab));
       activate(tab);
       if (control?.hasAttribute("data-open-add-school")) {
         window.setTimeout(() => {
@@ -77,7 +77,7 @@ export default function DashboardTabs({ tabs, activeTab, isPlatformAdmin, isScho
     };
     const onPopState = () => {
       const tab = new URL(window.location.href).searchParams.get("tab") || "overview";
-      setMoreOpen(["learners","intake","access","finance"].includes(tab) || tab === "more");
+      setMoreOpen(isPlatformAdmin && (["learners","intake","access","finance"].includes(tab) || tab === "more"));
       activate(tab, false);
     };
     document.addEventListener("click", onClick);

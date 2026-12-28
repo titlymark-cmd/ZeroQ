@@ -11,7 +11,7 @@ export default function DashboardTabs({ tabs, activeTab, isPlatformAdmin, isScho
 
   useEffect(() => {
     const activate = (tab: string, updateUrl = true) => {
-      const nested = ["learners","intake","access","finance","applications","staff"].includes(tab);
+      const nested = isPlatformAdmin && ["learners","intake","access","finance","applications"].includes(tab);
       const navTab = nested ? "more" : (tabs.some(item => item.id === tab) ? tab : "more");
       setCurrent(navTab);
       if (nested) setMoreOpen(true);

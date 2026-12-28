@@ -57,7 +57,7 @@ export default function DashboardTabs({ tabs, activeTab, isPlatformAdmin, isScho
         activate("more");
         return;
       }
-      setMoreOpen(["learners","intake","access","finance"].includes(tab));
+      setMoreOpen(["learners","intake","access","finance","applications"].includes(tab));
       activate(tab);
       if (control?.hasAttribute("data-open-add-school")) {
         window.setTimeout(() => {
@@ -111,7 +111,6 @@ export default function DashboardTabs({ tabs, activeTab, isPlatformAdmin, isScho
     {id:"overview",label:"Home",Icon:Home},
     {id:"schools",label:"Schools",Icon:Building2},
     {id:"verification",label:"Verify",Icon:ShieldCheck},
-    {id:"applications",label:"Apps",Icon:ClipboardList},
     {id:"more",label:"More",Icon:MoreHorizontal},
   ];
   const secondary = [

@@ -662,3 +662,22 @@ p,small{font-weight:650}
  .dashboard-metrics{gap:10px}
  .dashboard-content{gap:14px}
 }
+
+
+/* Consistent confirmation for every submitted action */
+.zeroq-action-pending{opacity:.72!important;cursor:wait!important;filter:saturate(.75)!important}
+.zeroq-action-success{background:#14532d!important;border:1px solid #4ade80!important;color:#dcfce7!important;box-shadow:0 0 0 3px rgba(74,222,128,.13),0 8px 24px rgba(34,197,94,.12)!important}
+.zeroq-action-error{border:1px solid #f87171!important;color:#fecaca!important;box-shadow:0 0 0 3px rgba(248,113,113,.12)!important}
+.zeroq-feedback-toast{
+ position:fixed;z-index:9999;top:max(14px,env(safe-area-inset-top));right:14px;
+ display:flex;align-items:center;gap:10px;width:min(420px,calc(100vw - 28px));
+ padding:13px 14px;border-radius:14px;border:1px solid rgba(74,222,128,.35);
+ background:rgba(5,28,16,.96);color:#dcfce7;box-shadow:0 16px 42px rgba(0,0,0,.38);
+ backdrop-filter:blur(18px);font-size:13px;font-weight:750;animation:zeroq-toast-in .22s ease-out;
+}
+.zeroq-feedback-toast.error{border-color:rgba(248,113,113,.4);background:rgba(42,12,12,.97);color:#fee2e2}
+.zeroq-feedback-icon{display:grid;place-items:center;flex:0 0 25px;height:25px;border-radius:50%;background:rgba(74,222,128,.16);color:#86efac;font-size:16px;font-weight:900}
+.zeroq-feedback-toast.error .zeroq-feedback-icon{background:rgba(248,113,113,.16);color:#fca5a5}
+.zeroq-feedback-toast>span:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}
+.zeroq-feedback-toast>button{width:26px;height:26px;border-radius:8px;color:inherit;font-size:20px;line-height:1}
+@keyframes zeroq-toast-in{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}

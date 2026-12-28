@@ -355,6 +355,7 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
       {isSchoolAdmin && <section className={"rounded-2xl border border-emerald-300/20 bg-emerald-300/[0.04] p-5 "+(activeTab==="staff"?"":"hidden")} data-dashboard-tab-panel="staff">
         <h2 className="text-lg font-semibold">Invite a teacher</h2>
         <p className="mt-1 text-sm text-white/50">Send a one-time activation link by SMS. The teacher gets a restricted dashboard with gate scanning and school admission summaries only.</p>
+        <p className="mt-2 text-xs leading-5 text-amber-200/80">SMS delivery requires an active MobileSasa sender. If business or sender approval is still pending, ZeroQ will report that the invitation was not delivered.</p>
         {!memberships.length ? <p className="mt-4 text-sm text-amber-200">Your account has no active school assignment.</p> : <form action={sendSchoolInvitation} className="mt-4 grid gap-3">
           <input type="hidden" name="schoolId" value={memberships[0].school_id}/>
           <input type="hidden" name="role" value="teacher"/>

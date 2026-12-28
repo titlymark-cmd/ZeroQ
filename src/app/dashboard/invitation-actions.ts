@@ -5,7 +5,11 @@ import { redirect } from "next/navigation";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { requireRole } from "@/lib/supabase/require-user";
 
-function redirectInviteError(message: string): never {\n  redirect(`/dashboard/staff?tab=access&error=${encodeURIComponent(message)}`);\n}\n\nfunction normalizeKenyanPhone(value: string) {
+function redirectInviteError(message: string): never {
+  redirect(`/dashboard/staff?tab=access&error=${encodeURIComponent(message)}`);
+}
+
+function normalizeKenyanPhone(value: string) {
   const phone = value.replace(/[\s()-]/g, "");
   if (/^0[17]\d{8}$/.test(phone)) return `+254${phone.slice(1)}`;
   if (/^254[17]\d{8}$/.test(phone)) return `+${phone}`;
@@ -20,9 +24,11 @@ export async function sendSchoolInvitation(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const phone = normalizeKenyanPhone(String(formData.get("phone") ?? ""));
   const role = String(formData.get("role") ?? "school_admin");
-  const channel = String(formData.get("channel") ?? "email");\n  const confirmed = formData.get("confirmSend") === "on";
+  const channel = String(formData.get("channel") ?? "email");
+  const confirmed = formData.get("confirmSend") === "on";
   const validId = /^[0-9a-f-]{36}$/i.test(schoolId);
-  if (!confirmed) redirectInviteError("Tick the confirmation box before sending this invitation.");\n  if (!validId || contactName.length < 2 || contactName.length > 120 ||
+  if (!confirmed) redirectInviteError("Tick the confirmation box before sending this invitation.");
+  if (!validId || contactName.length < 2 || contactName.length > 120 ||
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !phone ||
       !["school_admin", "teacher", "gate_officer"].includes(role) ||
       !["both", "email", "sms"].includes(channel)) {

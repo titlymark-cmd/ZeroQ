@@ -32,13 +32,14 @@ export async function sendSchoolInvitation(formData: FormData) {
   const supabaseUrl = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY ?? process.env.SUPABASE_SECRET_KEY;
   const appUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://zero-q-nova-elimu-pro.vercel.app";
+  const mobileSasaToken = process.env.MOBILESASA_TOKEN ?? process.env.MOBILESASA_API_KEY;
   const wantsEmail = channel === "both" || channel === "email";
   const wantsSms = channel === "both" || channel === "sms";
   if (!supabaseUrl || !serviceKey) redirect("/dashboard/staff?error=Server%20setup%20is%20missing%20the%20Supabase%20admin%20key");
   if (wantsEmail && (!process.env.RESEND_API_KEY || !process.env.RESEND_FROM_EMAIL)) {
     redirect("/dashboard/staff?error=Email%20invites%20need%20RESEND_API_KEY%20and%20RESEND_FROM_EMAIL%20in%20Vercel");
   }
-  if (wantsSms && (!process.env.MOBILESASA_TOKEN || !process.env.MOBILESASA_SENDER_ID)) {
+  if (wantsSms && (!mobileSasaToken || !process.env.MOBILESASA_SENDER_ID)) {
     redirect("/dashboard/staff?error=SMS%20invites%20need%20MOBILESASA_TOKEN%20and%20MOBILESASA_SENDER_ID%20in%20Vercel");
   }
 
@@ -124,7 +125,7 @@ export async function sendSchoolInvitation(formData: FormData) {
     try {
       const response = await fetch("https://api.mobilesasa.com/v1/send/message", {
         method: "POST",
-        headers: { Authorization: `Bearer ${process.env.MOBILESASA_TOKEN}`, "Content-Type": "application/json" },
+        headers: { Authorization: `Bearer ${mobileSasaToken}`, "Content-Type": "application/json" },
         body: JSON.stringify({
           senderID: process.env.MOBILESASA_SENDER_ID,
           phone,

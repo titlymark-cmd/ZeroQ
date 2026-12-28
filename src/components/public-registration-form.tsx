@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { ArrowRight, CheckCircle2, LoaderCircle, ShieldCheck } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { SearchableSchoolSelect } from "@/components/searchable-school-select";
 
 type School = { id: string; name: string; county: string | null; onboarding_status: string; is_active: boolean };
 
@@ -133,7 +134,7 @@ export function PublicRegistrationForm() {
       {guardianMode==="later" && <div className="public-form-success"><b>You can still save your learner details.</b><span>ZeroQ will mark guardian consent as pending. Please ask a parent, recognised guardian or the selected school's admissions office for assistance. Admission cannot be submitted until consent is verified or the school records an authorised exception.</span></div>}
 
       <div className="form-section-heading"><span>03</span><b>School preference</b></div>
-      <label>First-choice senior school<select required value={form.selected_school_id} onChange={e=>change("selected_school_id",e.target.value)}><option value="">Choose a senior school</option>{schools.map(s=><option key={s.id} value={s.id}>{s.name}{s.county ? " · "+s.county : ""}</option>)}</select></label>
+      <label>First-choice senior school<SearchableSchoolSelect schools={schools} name="selectedSchoolSearch" value={form.selected_school_id} onValueChange={value=>change("selected_school_id",value)} placeholder="Type a school name or county…" required disabled={loadingSchools}/></label>
       {loadingSchools && <p className="form-hint">Loading schools…</p>}
       <div className="public-form-grid"><label>Boarding preference<select value={form.boarding_preference} onChange={e=>change("boarding_preference",e.target.value)}><option>Either</option><option>Boarding</option><option>Day</option></select></label><label>Career pathway interest<select value={form.career_interests} onChange={e=>change("career_interests",e.target.value)}><option value="">Not selected</option><option>STEM</option><option>Social Sciences</option><option>Arts and Sports Science</option></select></label></div>
 

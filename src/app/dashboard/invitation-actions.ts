@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { requireRole } from "@/lib/supabase/require-user";
 
-function normalizeKenyanPhone(value: string) {
+function redirectInviteError(message: string): never {\n  redirect(`/dashboard/staff?tab=access&error=${encodeURIComponent(message)}`);\n}\n\nfunction normalizeKenyanPhone(value: string) {
   const phone = value.replace(/[\s()-]/g, "");
   if (/^0[17]\d{8}$/.test(phone)) return `+254${phone.slice(1)}`;
   if (/^254[17]\d{8}$/.test(phone)) return `+${phone}`;
@@ -20,13 +20,13 @@ export async function sendSchoolInvitation(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const phone = normalizeKenyanPhone(String(formData.get("phone") ?? ""));
   const role = String(formData.get("role") ?? "school_admin");
-  const channel = String(formData.get("channel") ?? "both");
+  const channel = String(formData.get("channel") ?? "email");\n  const confirmed = formData.get("confirmSend") === "on";
   const validId = /^[0-9a-f-]{36}$/i.test(schoolId);
-  if (!validId || contactName.length < 2 || contactName.length > 120 ||
+  if (!confirmed) redirectInviteError("Tick the confirmation box before sending this invitation.");\n  if (!validId || contactName.length < 2 || contactName.length > 120 ||
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !phone ||
       !["school_admin", "teacher", "gate_officer"].includes(role) ||
       !["both", "email", "sms"].includes(channel)) {
-    redirect("/dashboard/staff?error=Check%20the%20school%2C%20contact%20details%20and%20delivery%20method");
+    redirectInviteError("Check the school, contact details and delivery method. Use a valid Kenyan mobile number.");
   }
 
   const supabaseUrl = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -35,7 +35,7 @@ export async function sendSchoolInvitation(formData: FormData) {
   const mobileSasaToken = process.env.MOBILESASA_TOKEN ?? process.env.MOBILESASA_API_KEY;
   const wantsEmail = channel === "both" || channel === "email";
   const wantsSms = channel === "both" || channel === "sms";
-  if (!supabaseUrl || !serviceKey) redirect("/dashboard/staff?error=Server%20setup%20is%20missing%20the%20Supabase%20admin%20key");
+  if (!supabaseUrl || !serviceKey) redirectInviteError("Server setup is missing the Supabase admin key. No invitation was sent.");
 
   const admin = createAdminClient(supabaseUrl, serviceKey, {
     auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
@@ -43,7 +43,7 @@ export async function sendSchoolInvitation(formData: FormData) {
   const { data: school, error: schoolError } = await admin.from("schools")
     .select("id,name,is_active").eq("id", schoolId).single();
   if (schoolError || !school || !school.is_active) {
-    redirect("/dashboard/staff?error=Select%20an%20active%20school%20before%20sending%20an%20invitation");
+    redirectInviteError("Select an active school before sending an invitation.");
   }
 
   const { data: invitation, error: insertError } = await admin.from("school_invitations").insert({
@@ -52,7 +52,7 @@ export async function sendSchoolInvitation(formData: FormData) {
     expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
   }).select("id").single();
   if (insertError || !invitation) {
-    redirect(`/dashboard/staff?error=${encodeURIComponent(insertError?.message ?? "Could not create invitation")}`);
+    redirectInviteError(insertError?.message ?? "Could not create the invitation record.");
   }
 
   const acceptPath = `/school-invitation/accept?invite=${invitation.id}`;
@@ -73,7 +73,7 @@ export async function sendSchoolInvitation(formData: FormData) {
   }
   if (linkError || !generated?.properties?.action_link) {
     await admin.from("school_invitations").update({ status: "failed", last_delivery_error: linkError?.message ?? "Invite link generation failed" }).eq("id", invitation.id);
-    redirect(`/dashboard/staff?error=${encodeURIComponent(linkError?.message ?? "Could not generate the secure invitation link")}`);
+    redirectInviteError(linkError?.message ?? "Could not generate the secure invitation link.");
   }
 
   const emailActionLink = generated.properties.action_link;
@@ -151,8 +151,8 @@ export async function sendSchoolInvitation(formData: FormData) {
     entity_id: invitation.id, metadata: { school_id: schoolId, email, role, email_sent: Boolean(emailSentAt), sms_sent: Boolean(smsSentAt) },
   });
 
-  if (!delivered) redirect(`/dashboard/staff?error=${encodeURIComponent(failures.join(" | ") || "No invitation channel accepted the message")}`);
+  if (!delivered) redirectInviteError(`Invitation created but NOT delivered. ${failures.join(" | ") || "No delivery channel accepted the message."}`);
   revalidatePath("/dashboard/staff");
   const status = failures.length ? "Invitation%20sent%20through%20one%20channel%3B%20the%20other%20channel%20needs%20attention" : "School%20activation%20invitation%20sent";
-  redirect(`/dashboard/staff?success=${status}`);
+  redirect(`/dashboard/staff?tab=access&success=${status}`);
 }

@@ -157,8 +157,8 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
           {[
             {label:"Schools",value:adminSchools?.length ?? 0,tab:"schools",icon:Building2,meta:"Registered network"},
             {label:"Applications",value:applications?.length ?? 0,tab:"applications",icon:ClipboardList,meta:"Submitted records"},
-            {label:"Learner intake",value:learnerIntakes?.length ?? 0,tab:"learners",icon:Users,meta:"Learner profiles"},
-            {label:"Open reviews",value:pendingIntakes + pendingApplications + pendingDocuments,tab:"applications",icon:ShieldAlert,meta:"Need attention"},
+            {label:"Learners",value:learnerIntakes?.length ?? 0,tab:"learners",icon:Users,meta:"Learner profiles"},
+            {label:"Revenue generated",value:`KSh ${grossRevenue.toLocaleString("en-KE")}`,tab:"finance",icon:ClipboardList,meta:"From confirmed admissions"},
           ].map(metric=><button key={metric.label} type="button" data-dashboard-tab={metric.tab} className="kpi-card">
             <span className="kpi-top"><span className="kpi-icon"><metric.icon size={17}/></span><ArrowUpRight size={16} className="kpi-arrow"/></span>
             <span className="kpi-value">{metric.value}</span><span className="kpi-label">{metric.label}</span><span className="kpi-meta">{metric.meta}</span>

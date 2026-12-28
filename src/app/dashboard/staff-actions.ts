@@ -82,7 +82,7 @@ export async function createReportingSlot(formData: FormData) {
 }
 
 export async function scanAdmissionPass(formData: FormData) {
-  await requireRole(["gate_officer", "school_admin"]);
+  await requireRole(["gate_officer", "school_admin", "teacher"]);
   const schoolId = String(formData.get("schoolId") ?? "");
   const token = String(formData.get("token") ?? "").trim().toUpperCase();
   if (!/^[0-9a-f-]{36}$/i.test(schoolId) || !/^[A-Z0-9]{10}$/.test(token)) {

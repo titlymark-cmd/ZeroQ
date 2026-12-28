@@ -106,6 +106,7 @@ export async function sendSchoolInvitation(formData: FormData) {
         headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
         body: JSON.stringify({
           from: process.env.RESEND_FROM_EMAIL,
+          reply_to: "titlymark@gmail.com",
           to: [email],
           subject: `Your ZeroQ school access invitation — ${school.name}`,
           html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#17251e"><h2>Welcome to ZeroQ</h2><p>Hello ${contactName.replace(/[&<>"]/g, "")},</p><p>You have been invited to set up your ${role.replaceAll("_", " ")} account for <b>${school.name.replace(/[&<>"]/g, "")}</b>.</p><p>This invitation link expires in 7 days and can only be used by the invited email address.</p><p><a href="${emailActionLink}" style="display:inline-block;background:#a7f3d0;color:#062d20;padding:14px 22px;border-radius:10px;text-decoration:none;font-weight:bold">Activate school account</a></p><p>If you were not expecting this invitation, you can ignore this message.</p><p>ZeroQ Admissions</p></div>`,

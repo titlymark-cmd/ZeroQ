@@ -7,11 +7,11 @@ type Tab = { id: string; label: string };
 
 export default function DashboardTabs({ tabs, activeTab, isPlatformAdmin, isSchoolAdmin = false }: { tabs: Tab[]; activeTab: string; isPlatformAdmin: boolean; isSchoolAdmin?: boolean }) {
   const [current, setCurrent] = useState(activeTab);
-  const [moreOpen, setMoreOpen] = useState(activeTab === "more" || ["learners","intake","access","finance","applications"].includes(activeTab));
+  const [moreOpen, setMoreOpen] = useState(activeTab === "more" || ["learners","intake","access","finance","applications","staff"].includes(activeTab));
 
   useEffect(() => {
     const activate = (tab: string, updateUrl = true) => {
-      const nested = ["learners","intake","access","finance","applications"].includes(tab);
+      const nested = ["learners","intake","access","finance","applications","staff"].includes(tab);
       const navTab = nested ? "more" : (tabs.some(item => item.id === tab) ? tab : "more");
       setCurrent(navTab);
       if (nested) setMoreOpen(true);
@@ -25,7 +25,7 @@ export default function DashboardTabs({ tabs, activeTab, isPlatformAdmin, isScho
         control.setAttribute("aria-current", selected ? "page" : "false");
         control.classList.toggle("is-active", selected);
       });
-      const titles: Record<string,string> = {overview:"Overview",schools:"Schools",verification:"Verification Rules",applications:"Applications",learners:"Learners",finance:"Finance",more:"More",intake:"Intake periods",access:"Access & invitations",schedule:"Reporting schedule",gate:"Gate verification"};
+      const titles: Record<string,string> = {overview:"Overview",schools:"Schools",verification:"Verification Rules",applications:"Applications",learners:"Learners",finance:"Finance",more:"More",intake:"Intake periods",access:"Access & invitations",schedule:"Reporting schedule",staff:"Invite teacher",gate:"Gate verification"};
       const heading = document.querySelector<HTMLElement>("[data-dashboard-title]");
       if (heading) heading.textContent = titles[tab] ?? "Overview";
       if (updateUrl) {
@@ -57,7 +57,7 @@ export default function DashboardTabs({ tabs, activeTab, isPlatformAdmin, isScho
         activate("more");
         return;
       }
-      setMoreOpen(["learners","intake","access","finance","applications"].includes(tab));
+      setMoreOpen(["learners","intake","access","finance","applications","staff"].includes(tab));
       activate(tab);
       if (control?.hasAttribute("data-open-add-school")) {
         window.setTimeout(() => {
@@ -97,6 +97,7 @@ export default function DashboardTabs({ tabs, activeTab, isPlatformAdmin, isScho
       {id:"verification",label:"Verify",Icon:ShieldCheck},
       {id:"schedule",label:"Schedule",Icon:CalendarDays},
       {id:"gate",label:"Gate",Icon:KeyRound},
+      {id:"staff",label:"Staff",Icon:Users},
     ] : [
       {id:"gate",label:"Scan",Icon:KeyRound},
     ];

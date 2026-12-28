@@ -36,12 +36,6 @@ export async function sendSchoolInvitation(formData: FormData) {
   const wantsEmail = channel === "both" || channel === "email";
   const wantsSms = channel === "both" || channel === "sms";
   if (!supabaseUrl || !serviceKey) redirect("/dashboard/staff?error=Server%20setup%20is%20missing%20the%20Supabase%20admin%20key");
-  if (wantsEmail && (!process.env.RESEND_API_KEY || !process.env.RESEND_FROM_EMAIL)) {
-    redirect("/dashboard/staff?error=Email%20invites%20need%20RESEND_API_KEY%20and%20RESEND_FROM_EMAIL%20in%20Vercel");
-  }
-  if (wantsSms && (!mobileSasaToken || !process.env.MOBILESASA_SENDER_ID)) {
-    redirect("/dashboard/staff?error=SMS%20invites%20need%20MOBILESASA_TOKEN%20and%20MOBILESASA_SENDER_ID%20in%20Vercel");
-  }
 
   const admin = createAdminClient(supabaseUrl, serviceKey, {
     auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
@@ -101,7 +95,9 @@ export async function sendSchoolInvitation(formData: FormData) {
   let smsMessageId: string | null = null;
 
   if (wantsEmail) {
-    try {
+    if (!process.env.RESEND_API_KEY || !process.env.RESEND_FROM_EMAIL) {
+      failures.push("Email: configure RESEND_API_KEY and a verified RESEND_FROM_EMAIL in Vercel");
+    } else try {
       const response = await fetch("https://api.resend.com/emails", {
         method: "POST",
         headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
@@ -122,7 +118,9 @@ export async function sendSchoolInvitation(formData: FormData) {
   }
 
   if (wantsSms) {
-    try {
+    if (!mobileSasaToken || !process.env.MOBILESASA_SENDER_ID) {
+      failures.push("SMS: MobileSasa business activation and sender configuration are still pending");
+    } else try {
       const response = await fetch("https://api.mobilesasa.com/v1/send/message", {
         method: "POST",
         headers: { Authorization: `Bearer ${mobileSasaToken}`, "Content-Type": "application/json" },

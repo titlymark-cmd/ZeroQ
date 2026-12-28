@@ -5,8 +5,8 @@ import { redirect } from "next/navigation";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { requireRole } from "@/lib/supabase/require-user";
 
-function redirectInviteError(message: string): never {
-  redirect(`/dashboard/staff?tab=access&error=${encodeURIComponent(message)}`);
+function redirectInviteError(message: string, tab = "access"): never {
+  redirect(`/dashboard/staff?tab=${tab}&error=${encodeURIComponent(message)}`, profile.role === "school_admin" ? "staff" : "access");
 }
 
 function normalizeKenyanPhone(value: string) {
@@ -27,12 +27,12 @@ export async function sendSchoolInvitation(formData: FormData) {
   const channel = String(formData.get("channel") ?? "email");
   const confirmed = formData.get("confirmSend") === "on";
   const validId = /^[0-9a-f-]{36}$/i.test(schoolId);
-  if (!confirmed) redirectInviteError("Tick the confirmation box before sending this invitation.");
+  if (!confirmed) redirectInviteError("Tick the confirmation box before sending this invitation.", profile.role === "school_admin" ? "staff" : "access");
   if (!validId || contactName.length < 2 || contactName.length > 120 ||
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !phone ||
       !["school_admin", "teacher", "gate_officer"].includes(role) ||
       !["both", "email", "sms"].includes(channel)) {
-    redirectInviteError("Check the school, contact details and delivery method. Use a valid Kenyan mobile number.");
+    redirectInviteError("Check the school, contact details and delivery method. Use a valid Kenyan mobile number.", profile.role === "school_admin" ? "staff" : "access");
   }
 
   const supabaseUrl = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -41,22 +41,22 @@ export async function sendSchoolInvitation(formData: FormData) {
   const mobileSasaToken = process.env.MOBILESASA_TOKEN ?? process.env.MOBILESASA_API_KEY;
   const wantsEmail = channel === "both" || channel === "email";
   const wantsSms = channel === "both" || channel === "sms";
-  if (!supabaseUrl || !serviceKey) redirectInviteError("Server setup is missing the Supabase admin key. No invitation was sent.");
+  if (!supabaseUrl || !serviceKey) redirectInviteError("Server setup is missing the Supabase admin key. No invitation was sent.", profile.role === "school_admin" ? "staff" : "access");
 
   const admin = createAdminClient(supabaseUrl, serviceKey, {
     auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
   });
   if (profile.role === "school_admin") {
-    if (role !== "teacher" || channel !== "sms") redirectInviteError("School administrators can invite teachers by SMS only.");
+    if (role !== "teacher" || channel !== "sms") redirectInviteError("School administrators can invite teachers by SMS only.", profile.role === "school_admin" ? "staff" : "access");
     const { data: membership } = await admin.from("school_staff").select("id")
       .eq("school_id", schoolId).eq("user_id", user.id).eq("role", "school_admin").eq("active", true).maybeSingle();
-    if (!membership) redirectInviteError("You can only invite teachers to a school you administer.");
+    if (!membership) redirectInviteError("You can only invite teachers to a school you administer.", profile.role === "school_admin" ? "staff" : "access");
   }
 
   const { data: school, error: schoolError } = await admin.from("schools")
     .select("id,name,is_active").eq("id", schoolId).single();
   if (schoolError || !school || !school.is_active) {
-    redirectInviteError("Select an active school before sending an invitation.");
+    redirectInviteError("Select an active school before sending an invitation.", profile.role === "school_admin" ? "staff" : "access");
   }
 
   const { data: invitation, error: insertError } = await admin.from("school_invitations").insert({
@@ -65,7 +65,7 @@ export async function sendSchoolInvitation(formData: FormData) {
     expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
   }).select("id").single();
   if (insertError || !invitation) {
-    redirectInviteError(insertError?.message ?? "Could not create the invitation record.");
+    redirectInviteError(insertError?.message ?? "Could not create the invitation record.", profile.role === "school_admin" ? "staff" : "access");
   }
 
   const acceptPath = `/school-invitation/accept?invite=${invitation.id}`;
@@ -86,7 +86,7 @@ export async function sendSchoolInvitation(formData: FormData) {
   }
   if (linkError || !generated?.properties?.action_link) {
     await admin.from("school_invitations").update({ status: "failed", last_delivery_error: linkError?.message ?? "Invite link generation failed" }).eq("id", invitation.id);
-    redirectInviteError(linkError?.message ?? "Could not generate the secure invitation link.");
+    redirectInviteError(linkError?.message ?? "Could not generate the secure invitation link.", profile.role === "school_admin" ? "staff" : "access");
   }
 
   const emailActionLink = generated.properties.action_link;
@@ -163,15 +163,15 @@ export async function sendSchoolInvitation(formData: FormData) {
     console.error("[ZeroQ] Invitation delivery status could not be saved:", saveDeliveryError);
     redirectInviteError(delivered
       ? "The delivery provider accepted the message, but ZeroQ could not save its delivery status. Check the invitation record before retrying."
-      : "ZeroQ could not save the failed delivery status. No message was confirmed as sent.");
+      : "ZeroQ could not save the failed delivery status. No message was confirmed as sent.", profile.role === "school_admin" ? "staff" : "access");
   }
   await admin.from("audit_logs").insert({
     actor_id: user.id, action: "school_invitation_created", entity_type: "school_invitation",
     entity_id: invitation.id, metadata: { school_id: schoolId, email, role, email_sent: Boolean(emailSentAt), sms_sent: Boolean(smsSentAt) },
   });
 
-  if (!delivered) redirectInviteError(`Invitation created but NOT delivered. ${failures.join(" | ") || "No delivery channel accepted the message."}`);
+  if (!delivered) redirectInviteError(`Invitation created but NOT delivered. ${failures.join(" | ") || "No delivery channel accepted the message."}`, profile.role === "school_admin" ? "staff" : "access");
   revalidatePath("/dashboard/staff");
   const status = failures.length ? "Invitation%20sent%20through%20one%20channel%3B%20the%20other%20channel%20needs%20attention" : "School%20activation%20invitation%20sent";
-  redirect(`/dashboard/staff?tab=access&success=${status}`);
+  redirect(`/dashboard/staff?tab=${profile.role === "school_admin" ? "staff" : "access"}&success=${status}`);
 }

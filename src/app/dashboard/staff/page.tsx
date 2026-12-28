@@ -28,13 +28,18 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
   const memberships = profile.role === "platform_admin"
     ? (adminSchools ?? []).map(s => ({ school_id: s.id, role: "school_admin", schools: s }))
     : (staffMemberships ?? []);
+  const schoolIds = memberships.map(m => m.school_id);
   const { data: financeAdmissions } = profile.role === "platform_admin"
     ? await supabase.from("applications")
       .select("id,school_id,learner_id,created_at,admission_number")
       .eq("status", "accepted").not("admission_number", "is", null)
       .order("created_at", { ascending: true })
-    : { data: [] as any[] };
-  const schoolIds = memberships.map(m => m.school_id);
+    : schoolIds.length && ["school_admin", "teacher", "gate_officer"].includes(profile.role)
+      ? await supabase.from("applications")
+        .select("id,school_id,learner_id,created_at,admission_number")
+        .in("school_id", schoolIds).eq("status", "accepted")
+        .not("admission_number", "is", null).order("created_at", { ascending: true })
+      : { data: [] as any[] };
   const { data: adminPeriods } = profile.role === "platform_admin"
     ? await supabase.from("admissions_periods").select("id,name,academic_year,status,opens_at,closes_at").order("created_at", { ascending: false })
     : { data: null };
@@ -88,7 +93,7 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
 
   const scanParts = params.scan?.split("|") ?? [];
   const isGateStaff = profile.role === "gate_officer" || profile.role === "teacher";
-  const tabSets = isPlatformAdmin ? ["overview","schools","verification","applications","learners","finance","more","intake","access"] : isSchoolAdmin ? ["overview","applications","learners","verification","gate","schedule","more"] : ["gate"];
+  const tabSets = isPlatformAdmin ? ["overview","schools","verification","applications","learners","finance","more","intake","access"] : isSchoolAdmin ? ["overview","applications","learners","verification","gate","schedule","staff","more"] : ["gate"];
   const activeTab = tabSets.includes(params.tab ?? "") ? params.tab! : (isGateStaff ? "gate" : "overview");
   const pendingApplications = (applications ?? []).filter(a => ["pending","submitted","under_review"].includes(a.status)).length;
   const pendingDocuments = (documents ?? []).filter(d => d.status === "pending").length;
@@ -120,7 +125,7 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
     overview: "Overview", schools: "Schools", verification: "Verification Rules",
     applications: "Applications", learners: "Learners", finance: "Finance",
     more: "More", intake: "Intake periods", access: "Access & invitations",
-    schedule: "Reporting schedule", gate: "Gate verification",
+    schedule: "Reporting schedule", staff: "Invite teacher", gate: "Gate verification",
   };
   const missingCountyCount = (adminSchools ?? []).filter(s => !s.county?.trim()).length;
   const title = pageTitles[activeTab] ?? "Overview";
@@ -244,8 +249,12 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
       <div className="flex items-center justify-between"><h2 className="text-lg font-semibold">Verification queue</h2><span className="text-xs text-white/45">{(verificationRuns??[]).length} processed</span></div>
       {!verificationRuns?.length ? <p className="mt-3 text-sm text-white/45">No verification runs yet.</p> : <div className="mt-3 space-y-2">{verificationRuns.slice(0,8).map(run=>{const app=(applications??[]).find(a=>a.id===run.application_id);return <article key={run.application_id} className="rounded-xl border border-white/10 bg-black/20 p-3"><div className="flex items-center justify-between gap-2"><b className="text-sm">{app?.application_number??"Application"}</b><span className={run.outcome==="provisionally_verified"?"text-xs text-emerald-300":"text-xs text-amber-300"}>{run.outcome.replaceAll("_"," ")}</span></div><p className="mt-1 text-xs text-white/45">{Array.isArray(run.findings)?run.findings.map((x:any)=>x.label).join(" · "):"No flags"} · {new Date(run.processed_at).toLocaleString("en-KE",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Nairobi"})}</p></article>})}</div>}
     </section>}
-    <DashboardTabs tabs={isPlatformAdmin ? [{id:"overview",label:"Home"},{id:"schools",label:"Schools"},{id:"verification",label:"Verify"},{id:"applications",label:"Apps"},{id:"learners",label:"Learners"},{id:"finance",label:"Finance"},{id:"more",label:"More"},{id:"intake",label:"Intake"},{id:"access",label:"Access"}] : isSchoolAdmin ? [{id:"overview",label:"Home"},{id:"applications",label:"Apps"},{id:"learners",label:"Learners"},{id:"verification",label:"Verify"},{id:"schedule",label:"Schedule"},{id:"gate",label:"Gate"}] : [{id:"gate",label:"Scan"}]} activeTab={activeTab} isPlatformAdmin={isPlatformAdmin} isSchoolAdmin={isSchoolAdmin} />
+    <DashboardTabs tabs={isPlatformAdmin ? [{id:"overview",label:"Home"},{id:"schools",label:"Schools"},{id:"verification",label:"Verify"},{id:"applications",label:"Apps"},{id:"learners",label:"Learners"},{id:"finance",label:"Finance"},{id:"more",label:"More"},{id:"intake",label:"Intake"},{id:"access",label:"Access"}] : isSchoolAdmin ? [{id:"overview",label:"Home"},{id:"applications",label:"Apps"},{id:"learners",label:"Learners"},{id:"verification",label:"Verify"},{id:"schedule",label:"Schedule"},{id:"staff",label:"Staff"},{id:"gate",label:"Gate"}] : [{id:"gate",label:"Scan"}]} activeTab={activeTab} isPlatformAdmin={isPlatformAdmin} isSchoolAdmin={isSchoolAdmin} />
     <div className={`dashboard-content mt-5 grid gap-5 pb-28 ${isPlatformAdmin ? "platform-admin-content" : ""} ${isGateStaff ? "grid-cols-1 max-w-2xl" : "grid-cols-1"}`}>
+      {isGateStaff && <section className="grid grid-cols-2 gap-3" aria-label="Admission analytics">
+        <article className="rounded-2xl border border-emerald-300/20 bg-emerald-300/[0.07] p-4"><p className="text-xs text-white/55">Admitted learners</p><p className="mt-2 text-2xl font-semibold">{admittedRecords.length}</p><p className="mt-1 text-[10px] text-white/40">For your assigned school</p></article>
+        <article className="rounded-2xl border border-white/10 bg-white/[0.045] p-4"><p className="text-xs text-white/55">Fees generated</p><p className="mt-2 text-2xl font-semibold">KSh {grossRevenue.toLocaleString("en-KE")}</p><p className="mt-1 text-[10px] text-white/40">Estimated · KSh 180 per admission</p></article>
+      </section>}
       {isPlatformAdmin && <section data-dashboard-tab-panel="finance" className={`space-y-5 ${activeTab==="finance" ? "" : "hidden"}`}>
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div><p className="text-[10px] font-bold tracking-[.18em] text-emerald-300">FIRST ADMISSIONS CYCLE</p><h2 className="mt-1 text-xl font-semibold">Finance</h2><p className="mt-1 text-xs text-white/45">Based on school-confirmed admissions with an issued admission number.</p></div>
@@ -337,6 +346,20 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
         <section className={"rounded-2xl border border-white/10 bg-white/[0.035] p-5 "+(activeTab==="intake"?"":"hidden")} data-dashboard-tab-panel="intake"><h2 className="text-lg font-semibold">Admissions periods</h2><form action={createAdmissionsPeriod} className="mt-4 grid gap-3 sm:grid-cols-2"><input required name="name" maxLength={120} placeholder="Period name e.g. Grade 10 Intake" className="rounded-lg border border-white/10 bg-black/30 px-3 py-3 text-sm text-white"/><input required name="academicYear" inputMode="numeric" pattern="20[0-9]{2}" placeholder="Academic year e.g. 2027" className="rounded-lg border border-white/10 bg-black/30 px-3 py-3 text-sm text-white"/><label className="text-xs text-white/55">Opens (optional)<input type="datetime-local" name="opensAt" className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 text-sm text-white"/></label><label className="text-xs text-white/55">Closes (optional)<input type="datetime-local" name="closesAt" className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 text-sm text-white"/></label><button className="rounded-lg bg-emerald-300 px-4 py-3 text-sm font-semibold text-[#07100d] sm:col-span-2">Create admissions period</button></form><div className="mt-5 space-y-2">{(adminPeriods ?? []).map(period=><form key={period.id} action={setAdmissionsPeriodStatus} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-white/10 bg-black/20 p-3"><div><b className="text-sm">{period.name} · {period.academic_year}</b><p className="mt-1 text-xs capitalize text-white/45">{period.status}{period.opens_at ? ` · Opens ${new Date(period.opens_at).toLocaleString("en-KE",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Nairobi"})}` : ""}</p></div><input type="hidden" name="periodId" value={period.id}/><select name="status" defaultValue={period.status} className="rounded-md border border-white/10 bg-[#101b16] px-3 py-2 text-xs"><option value="draft">Draft</option><option value="open">Open</option><option value="closed">Closed</option></select><button className="rounded-md border border-white/15 px-3 py-2 text-xs">Save</button></form>)}</div></section>
       </div>}
 
+      {isSchoolAdmin && <section className={"rounded-2xl border border-emerald-300/20 bg-emerald-300/[0.04] p-5 "+(activeTab==="staff"?"":"hidden")} data-dashboard-tab-panel="staff">
+        <h2 className="text-lg font-semibold">Invite a teacher</h2>
+        <p className="mt-1 text-sm text-white/50">Send a one-time activation link by SMS. The teacher gets a restricted dashboard with gate scanning and school admission summaries only.</p>
+        {!memberships.length ? <p className="mt-4 text-sm text-amber-200">Your account has no active school assignment.</p> : <form action={sendSchoolInvitation} className="mt-4 grid gap-3">
+          <input type="hidden" name="schoolId" value={memberships[0].school_id}/>
+          <input type="hidden" name="role" value="teacher"/>
+          <input type="hidden" name="channel" value="sms"/>
+          <input required name="contactName" minLength={2} maxLength={120} placeholder="Teacher full name" className="rounded-lg border border-white/10 bg-black/30 px-3 py-3 text-sm text-white"/>
+          <input required type="email" name="email" placeholder="Teacher email address" className="rounded-lg border border-white/10 bg-black/30 px-3 py-3 text-sm text-white"/>
+          <input required type="tel" name="phone" placeholder="Mobile e.g. 0712345678" className="rounded-lg border border-white/10 bg-black/30 px-3 py-3 text-sm text-white"/>
+          <label className="flex items-start gap-3 rounded-xl border border-white/10 bg-black/20 p-3 text-xs leading-5 text-white/65"><input required type="checkbox" name="confirmSend" className="mt-1 accent-emerald-300"/><span>I confirm this teacher should receive a ZeroQ invitation for {String((memberships[0].schools as any)?.name ?? "our school")}.</span></label>
+          <button type="submit" className="rounded-lg bg-emerald-300 px-4 py-3 text-sm font-semibold text-[#07100d]">Send teacher invite by SMS</button>
+        </form>}
+      </section>}
       <section className={"rounded-2xl border border-white/10 bg-white/[0.035] p-5 "+(activeTab==="schedule"?"":"hidden")} data-dashboard-tab-panel="schedule"><h2 className="text-lg font-semibold">Reporting schedule</h2>{!slots?.length ? <p className="mt-3 text-sm text-white/50">No reporting slots yet.</p> : <div className="mt-3 space-y-2">{slots.map(slot=><div key={slot.id} className="rounded-lg bg-black/20 p-3 text-xs"><b>{new Date(slot.starts_at).toLocaleString("en-KE",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Nairobi"})}</b><p className="mt-1 text-white/50">Capacity: {slot.capacity} · Ends {new Date(slot.ends_at).toLocaleTimeString("en-KE",{timeStyle:"short",timeZone:"Africa/Nairobi"})}</p></div>)}</div>}</section>
       </aside>
     </div>

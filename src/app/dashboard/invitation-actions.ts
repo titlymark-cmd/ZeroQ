@@ -18,7 +18,7 @@ function normalizeKenyanPhone(value: string) {
 }
 
 export async function sendSchoolInvitation(formData: FormData) {
-  const { user } = await requireRole(["platform_admin"]);
+  const { user, profile } = await requireRole(["platform_admin", "school_admin"]);
   const schoolId = String(formData.get("schoolId") ?? "");
   const contactName = String(formData.get("contactName") ?? "").trim();
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
@@ -37,7 +37,7 @@ export async function sendSchoolInvitation(formData: FormData) {
 
   const supabaseUrl = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY ?? process.env.SUPABASE_SECRET_KEY;
-  const appUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://zero-q-nova-elimu-pro.vercel.app";
+  const appUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://zero-q-nova.vercel.app";
   const mobileSasaToken = process.env.MOBILESASA_TOKEN ?? process.env.MOBILESASA_API_KEY;
   const wantsEmail = channel === "both" || channel === "email";
   const wantsSms = channel === "both" || channel === "sms";
@@ -46,6 +46,13 @@ export async function sendSchoolInvitation(formData: FormData) {
   const admin = createAdminClient(supabaseUrl, serviceKey, {
     auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
   });
+  if (profile.role === "school_admin") {
+    if (role !== "teacher" || channel !== "sms") redirectInviteError("School administrators can invite teachers by SMS only.");
+    const { data: membership } = await admin.from("school_staff").select("id")
+      .eq("school_id", schoolId).eq("user_id", user.id).eq("role", "school_admin").eq("active", true).maybeSingle();
+    if (!membership) redirectInviteError("You can only invite teachers to a school you administer.");
+  }
+
   const { data: school, error: schoolError } = await admin.from("schools")
     .select("id,name,is_active").eq("id", schoolId).single();
   if (schoolError || !school || !school.is_active) {

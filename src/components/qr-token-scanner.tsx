@@ -83,7 +83,7 @@ export default function QrTokenScanner() {
       </button>
       {token.length === 10 && <span className="inline-flex items-center gap-1 text-xs text-emerald-300"><CheckCircle2 size={14}/> Ready</span>}
     </div>
-    {cameraOpen && <video ref={videoRef} muted playsInline className="max-h-64 w-full rounded-xl border border-emerald-300/20 bg-black object-cover"/>}
+    <video ref={videoRef} muted playsInline className={cameraOpen ? "max-h-64 w-full rounded-xl border border-emerald-300/20 bg-black object-cover" : "hidden"}/>
     {error && <p role="status" className="text-xs leading-5 text-amber-200">{error}</p>}
     <p className="text-[10px] text-white/40">Scan the learner's ZeroQ QR pass or type the 10-character code.</p>
   </div>;

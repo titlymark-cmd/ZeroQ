@@ -31,7 +31,7 @@ export async function sendSchoolInvitation(formData: FormData) {
 
   const supabaseUrl = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY ?? process.env.SUPABASE_SECRET_KEY;
-  const appUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://zero-q-nova.vercel.app";
+  const appUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://zero-q-nova-elimu-pro.vercel.app";
   const wantsEmail = channel === "both" || channel === "email";
   const wantsSms = channel === "both" || channel === "sms";
   if (!supabaseUrl || !serviceKey) redirect("/dashboard/staff?error=Server%20setup%20is%20missing%20the%20Supabase%20admin%20key");
@@ -54,7 +54,7 @@ export async function sendSchoolInvitation(formData: FormData) {
   const { data: invitation, error: insertError } = await admin.from("school_invitations").insert({
     school_id: schoolId, contact_name: contactName, email, phone, role,
     invited_by: user.id, status: "pending",
-    expires_at: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+    expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
   }).select("id").single();
   if (insertError || !invitation) {
     redirect(`/dashboard/staff?error=${encodeURIComponent(insertError?.message ?? "Could not create invitation")}`);
@@ -108,7 +108,7 @@ export async function sendSchoolInvitation(formData: FormData) {
           from: process.env.RESEND_FROM_EMAIL,
           to: [email],
           subject: `Your ZeroQ school access invitation — ${school.name}`,
-          html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#17251e"><h2>Welcome to ZeroQ</h2><p>Hello ${contactName.replace(/[&<>"]/g, "")},</p><p>You have been invited to set up your ${role.replaceAll("_", " ")} account for <b>${school.name.replace(/[&<>"]/g, "")}</b>.</p><p>This invitation link expires in 1 hour and can only be used by the invited email address.</p><p><a href="${emailActionLink}" style="display:inline-block;background:#a7f3d0;color:#062d20;padding:14px 22px;border-radius:10px;text-decoration:none;font-weight:bold">Activate school account</a></p><p>If you were not expecting this invitation, you can ignore this message.</p><p>ZeroQ Admissions</p></div>`,
+          html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#17251e"><h2>Welcome to ZeroQ</h2><p>Hello ${contactName.replace(/[&<>"]/g, "")},</p><p>You have been invited to set up your ${role.replaceAll("_", " ")} account for <b>${school.name.replace(/[&<>"]/g, "")}</b>.</p><p>This invitation link expires in 7 days and can only be used by the invited email address.</p><p><a href="${emailActionLink}" style="display:inline-block;background:#a7f3d0;color:#062d20;padding:14px 22px;border-radius:10px;text-decoration:none;font-weight:bold">Activate school account</a></p><p>If you were not expecting this invitation, you can ignore this message.</p><p>ZeroQ Admissions</p></div>`,
         }),
       });
       const body = await response.json().catch(() => ({}));
@@ -127,7 +127,7 @@ export async function sendSchoolInvitation(formData: FormData) {
         body: JSON.stringify({
           senderID: process.env.MOBILESASA_SENDER_ID,
           phone,
-          message: `ZeroQ: You are invited to set up ${role.replaceAll("_", " ")} access for ${school.name}. Activate securely: ${smsActionLink} (expires in 1 hour).`,
+          message: `ZeroQ: You are invited to set up ${role.replaceAll("_", " ")} access for ${school.name}. Activate securely: ${smsActionLink} (expires in 7 days).`,
         }),
       });
       const body = await response.json().catch(() => ({}));

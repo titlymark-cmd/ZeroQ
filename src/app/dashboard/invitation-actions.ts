@@ -145,13 +145,19 @@ export async function sendSchoolInvitation(formData: FormData) {
   }
 
   const delivered = Boolean(emailSentAt || smsSentAt);
-  await admin.from("school_invitations").update({
+  const { data: savedInvitation, error: saveDeliveryError } = await admin.from("school_invitations").update({
     status: delivered ? "pending" : "failed",
     email_sent_at: emailSentAt,
     sms_sent_at: smsSentAt,
     sms_message_id: smsMessageId,
     last_delivery_error: failures.length ? failures.join(" | ").slice(0, 1000) : null,
-  }).eq("id", invitation.id);
+  }).eq("id", invitation.id).select("id").single();
+  if (saveDeliveryError || !savedInvitation) {
+    console.error("[ZeroQ] Invitation delivery status could not be saved:", saveDeliveryError);
+    redirectInviteError(delivered
+      ? "The delivery provider accepted the message, but ZeroQ could not save its delivery status. Check the invitation record before retrying."
+      : "ZeroQ could not save the failed delivery status. No message was confirmed as sent.");
+  }
   await admin.from("audit_logs").insert({
     actor_id: user.id, action: "school_invitation_created", entity_type: "school_invitation",
     entity_id: invitation.id, metadata: { school_id: schoolId, email, role, email_sent: Boolean(emailSentAt), sms_sent: Boolean(smsSentAt) },

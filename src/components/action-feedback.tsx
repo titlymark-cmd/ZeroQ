@@ -42,7 +42,7 @@ export default function ActionFeedback() {
     if (error) {
       setNotice({ kind: "error", message: error });
       if (isFresh) {
-        const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('button[type="submit"]'));
+        const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('button:not([type]), button[type="submit"]'));
         const match = buttons.find(button => button.innerText.trim() === pending!.label || button.innerText.includes(pending!.label));
         if (match) {
           match.classList.add("zeroq-action-error");
@@ -53,7 +53,7 @@ export default function ActionFeedback() {
       const message = success || scan || "Action completed";
       setNotice({ kind: "success", message });
       if (isFresh) {
-        const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('button[type="submit"]'));
+        const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('button:not([type]), button[type="submit"]'));
         const match = buttons.find(button => button.innerText.trim() === pending!.label || button.innerText.includes(pending!.label));
         if (match) {
           const original = match.innerText.trim();

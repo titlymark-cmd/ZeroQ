@@ -3,6 +3,7 @@ import { AlertCircle, AlertTriangle, ArrowUpRight, Bell, Building2, CalendarDays
 import DashboardTabs from "./DashboardTabs";
 import VerificationDocumentToggles from "./VerificationDocumentToggles";
 import "./dashboard.css";
+import "./dashboard-redesign.css";
 import { signOut } from "@/app/auth/actions";
 import { sendSchoolInvitation } from "@/app/dashboard/invitation-actions";
 import { createReportingSlot, reviewApplication, reviewDocument, scanAdmissionPass, assignStaffToSchool, createSchool, setSchoolVerification, createAdmissionsPeriod, setAdmissionsPeriodStatus, reviewLearnerIntake, reviewGuardianException, saveVerificationCriteria, confirmAdmission } from "@/app/dashboard/staff-actions";

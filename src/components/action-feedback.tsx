@@ -19,7 +19,7 @@ export default function ActionFeedback() {
       try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ label, at: Date.now() } satisfies PendingAction)); } catch {}
       submitter.dataset.feedbackPending = "true";
       submitter.setAttribute("aria-busy", "true");
-      submitter.disabled = true;
+      window.setTimeout(() => { submitter.disabled = true; }, 0);
       submitter.innerText = "Processing…";
       submitter.classList.add("zeroq-action-pending");
     };

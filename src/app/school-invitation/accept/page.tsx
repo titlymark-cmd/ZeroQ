@@ -16,7 +16,7 @@ export default async function AcceptSchoolInvitation({ searchParams }: { searchP
       <Link href="/" className="text-sm font-semibold">zero<span className="text-emerald-300">q</span></Link>
       <p className="mt-8 text-xs font-semibold tracking-[.2em] text-emerald-300">SCHOOL ACCOUNT ACTIVATION</p>
       <h1 className="mt-3 text-3xl font-semibold">Set up your ZeroQ access</h1>
-      <p className="mt-3 text-sm leading-6 text-white/60">Create a password to activate the school account invited by the ZeroQ platform administrator. Your school role is assigned by the invitation, not selected here.</p>
+      <p className="mt-3 text-sm leading-6 text-white/60">Create a password to activate the school account invited by your school or the ZeroQ platform team. Your school role is assigned by the invitation, not selected here.</p>
       {params.error && <p role="alert" className="mt-5 rounded-xl bg-red-400/10 p-3 text-sm text-red-200">{params.error}</p>}
       {!validId ? <p className="mt-5 rounded-xl border border-amber-300/20 bg-amber-300/[0.06] p-3 text-sm text-amber-100">This invitation link is missing or invalid. Ask the ZeroQ administrator to send a fresh invitation.</p>
       : !user ? <div className="mt-6"><p className="text-sm text-white/60">Open the secure invitation link from your email or SMS to verify your invited email address first.</p><Link className="mt-5 block rounded-xl bg-emerald-300 px-4 py-3 text-center text-sm font-semibold text-[#07100d]" href={`/login?next=${encodeURIComponent(next)}`}>Continue to secure sign in</Link></div>

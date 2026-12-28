@@ -133,7 +133,7 @@
 }
 
 .school-topbar-name{max-width:42vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--zq-muted);font-size:10px;font-weight:600}
-.school-admin-nav{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))}
+.school-admin-nav{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))}
 .school-admin-nav button{display:flex;min-width:0;min-height:48px;align-items:center;justify-content:center;flex-direction:column;gap:4px;border:0;border-radius:14px;background:transparent;color:#9DB8A6;font-size:9px;font-weight:650}
 .school-admin-nav button.is-active{background:var(--zq-lime);color:#101907}
 .school-home .home-greeting h2{max-width:min(75vw,620px);overflow-wrap:anywhere}

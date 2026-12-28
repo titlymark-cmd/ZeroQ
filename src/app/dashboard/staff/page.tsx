@@ -30,6 +30,9 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
     ? (adminSchools ?? []).map(s => ({ school_id: s.id, role: "school_admin", schools: s }))
     : (staffMemberships ?? []);
   const schoolIds = memberships.map(m => m.school_id);
+  const { data: staffAnalytics } = ["school_admin", "teacher", "gate_officer"].includes(profile.role) && schoolIds[0]
+    ? await supabase.rpc("zeroq_gate_analytics", { p_school: schoolIds[0] })
+    : { data: null };
   const { data: financeAdmissions } = profile.role === "platform_admin"
     ? await supabase.from("applications")
       .select("id,school_id,learner_id,created_at,admission_number")
@@ -100,10 +103,12 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
   const pendingDocuments = (documents ?? []).filter(d => d.status === "pending").length;
   const pendingIntakes = (learnerIntakes ?? []).filter(item => ["pending","submitted"].includes(item.status)).length;
   const admittedRecords = financeAdmissions ?? [];
-  const admittedStudents = new Set(admittedRecords.map((item: any) => item.learner_id).filter(Boolean)).size;
-  const grossRevenue = admittedRecords.length * 180;
-  const schoolAllocation = admittedRecords.length * 30;
-  const zeroqRevenue = admittedRecords.length * 150;
+  const staffAdmittedCount = Number((staffAnalytics as any)?.admitted_count ?? 0);
+  const totalAdmittedCount = profile.role === "platform_admin" ? admittedRecords.length : staffAdmittedCount;
+  const admittedStudents = profile.role === "platform_admin" ? new Set(admittedRecords.map((item: any) => item.learner_id).filter(Boolean)).size : staffAdmittedCount;
+  const grossRevenue = totalAdmittedCount * 180;
+  const schoolAllocation = totalAdmittedCount * 30;
+  const zeroqRevenue = totalAdmittedCount * 150;
   const financeNow = new Date();
   const financeTrend = Array.from({ length: 6 }, (_, index) => {
     const date = new Date(financeNow.getFullYear(), financeNow.getMonth() - (5 - index), 1);
@@ -253,7 +258,7 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
     <DashboardTabs tabs={isPlatformAdmin ? [{id:"overview",label:"Home"},{id:"schools",label:"Schools"},{id:"verification",label:"Verify"},{id:"applications",label:"Apps"},{id:"learners",label:"Learners"},{id:"finance",label:"Finance"},{id:"more",label:"More"},{id:"intake",label:"Intake"},{id:"access",label:"Access"}] : isSchoolAdmin ? [{id:"overview",label:"Home"},{id:"applications",label:"Apps"},{id:"learners",label:"Learners"},{id:"verification",label:"Verify"},{id:"schedule",label:"Schedule"},{id:"staff",label:"Staff"},{id:"gate",label:"Gate"}] : [{id:"gate",label:"Scan"}]} activeTab={activeTab} isPlatformAdmin={isPlatformAdmin} isSchoolAdmin={isSchoolAdmin} />
     <div className={`dashboard-content mt-5 grid gap-5 pb-28 ${isPlatformAdmin ? "platform-admin-content" : ""} ${isGateStaff ? "grid-cols-1 max-w-2xl" : "grid-cols-1"}`}>
       {isGateStaff && <section className="grid grid-cols-2 gap-3" aria-label="Admission analytics">
-        <article className="rounded-2xl border border-emerald-300/20 bg-emerald-300/[0.07] p-4"><p className="text-xs text-white/55">Admitted learners</p><p className="mt-2 text-2xl font-semibold">{admittedRecords.length}</p><p className="mt-1 text-[10px] text-white/40">For your assigned school</p></article>
+        <article className="rounded-2xl border border-emerald-300/20 bg-emerald-300/[0.07] p-4"><p className="text-xs text-white/55">Admitted learners</p><p className="mt-2 text-2xl font-semibold">{totalAdmittedCount}</p><p className="mt-1 text-[10px] text-white/40">For your assigned school</p></article>
         <article className="rounded-2xl border border-white/10 bg-white/[0.045] p-4"><p className="text-xs text-white/55">Fees generated</p><p className="mt-2 text-2xl font-semibold">KSh {grossRevenue.toLocaleString("en-KE")}</p><p className="mt-1 text-[10px] text-white/40">Estimated · KSh 180 per admission</p></article>
       </section>}
       {isPlatformAdmin && <section data-dashboard-tab-panel="finance" className={`space-y-5 ${activeTab==="finance" ? "" : "hidden"}`}>

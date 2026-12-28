@@ -7,11 +7,11 @@ type Tab = { id: string; label: string };
 
 export default function DashboardTabs({ tabs, activeTab, isPlatformAdmin, isSchoolAdmin = false }: { tabs: Tab[]; activeTab: string; isPlatformAdmin: boolean; isSchoolAdmin?: boolean }) {
   const [current, setCurrent] = useState(activeTab);
-  const [moreOpen, setMoreOpen] = useState(activeTab === "more" || ["learners","intake","access","finance"].includes(activeTab));
+  const [moreOpen, setMoreOpen] = useState(activeTab === "more" || ["learners","intake","access","finance","applications"].includes(activeTab));
 
   useEffect(() => {
     const activate = (tab: string, updateUrl = true) => {
-      const nested = ["learners","intake","access","finance"].includes(tab);
+      const nested = ["learners","intake","access","finance","applications"].includes(tab);
       const navTab = nested ? "more" : (tabs.some(item => item.id === tab) ? tab : "more");
       setCurrent(navTab);
       if (nested) setMoreOpen(true);
@@ -77,7 +77,7 @@ export default function DashboardTabs({ tabs, activeTab, isPlatformAdmin, isScho
     };
     const onPopState = () => {
       const tab = new URL(window.location.href).searchParams.get("tab") || "overview";
-      setMoreOpen(["learners","intake","access","finance"].includes(tab) || tab === "more");
+      setMoreOpen(["learners","intake","access","finance","applications"].includes(tab) || tab === "more");
       activate(tab, false);
     };
     document.addEventListener("click", onClick);
@@ -93,8 +93,7 @@ export default function DashboardTabs({ tabs, activeTab, isPlatformAdmin, isScho
   if (!isPlatformAdmin) {
     const schoolPrimary = isSchoolAdmin ? [
       {id:"overview",label:"Home",Icon:Home},
-      {id:"applications",label:"Apps",Icon:ClipboardList},
-      {id:"learners",label:"Learners",Icon:Users},
+        {id:"learners",label:"Learners",Icon:Users},
       {id:"verification",label:"Verify",Icon:ShieldCheck},
       {id:"schedule",label:"Schedule",Icon:CalendarDays},
       {id:"gate",label:"Gate",Icon:KeyRound},
@@ -116,6 +115,7 @@ export default function DashboardTabs({ tabs, activeTab, isPlatformAdmin, isScho
     {id:"more",label:"More",Icon:MoreHorizontal},
   ];
   const secondary = [
+    {id:"applications",label:"Applications",description:"Review and manage school applications",Icon:ClipboardList},
     {id:"learners",label:"Learners",description:"All learner registrations",Icon:Users},
     {id:"intake",label:"Intake",description:"Admissions periods and dates",Icon:CalendarDays},
     {id:"access",label:"Access",description:"Invitations and staff roles",Icon:KeyRound},

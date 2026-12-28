@@ -6,7 +6,7 @@ import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { requireRole } from "@/lib/supabase/require-user";
 
 function redirectInviteError(message: string, tab = "access"): never {
-  redirect(`/dashboard/staff?tab=${tab}&error=${encodeURIComponent(message)}`, profile.role === "school_admin" ? "staff" : "access");
+  redirect(`/dashboard/staff?tab=${tab}&error=${encodeURIComponent(message)}`);
 }
 
 function normalizeKenyanPhone(value: string) {

@@ -91,12 +91,15 @@ export default function DashboardTabs({ tabs, activeTab, isPlatformAdmin, isScho
   }, [tabs]);
 
   if (!isPlatformAdmin) {
-    const schoolPrimary = [
+    const schoolPrimary = isSchoolAdmin ? [
       {id:"overview",label:"Home",Icon:Home},
       {id:"applications",label:"Apps",Icon:ClipboardList},
       {id:"learners",label:"Learners",Icon:Users},
       {id:"verification",label:"Verify",Icon:ShieldCheck},
-      {id:"more",label:"More",Icon:MoreHorizontal},
+      {id:"schedule",label:"Schedule",Icon:CalendarDays},
+      {id:"gate",label:"Gate",Icon:KeyRound},
+    ] : [
+      {id:"gate",label:"Scan",Icon:KeyRound},
     ];
     return <nav className={`dashboard-nav ${isSchoolAdmin ? "school-admin-nav" : ""}`} aria-label="Dashboard sections">
       {(isSchoolAdmin ? schoolPrimary : tabs.slice(0,5).map(tab=>({...tab,Icon:ClipboardList}))).map(({id,label,Icon}) => <button key={id} type="button" data-dashboard-tab={id} className={current===id?"is-active":""}>

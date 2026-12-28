@@ -44,11 +44,12 @@ export function SearchableSchoolSelect({
 
   return (
     <div className={`relative w-full ${className}`}>
-      <input type="hidden" name={name} value={selectedValue} required={required}/>
+      <input type="hidden" name={name} value={selectedValue}/>
       <div className="relative">
         <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/40"/>
         <input
           type="search"
+          required={required}
           value={open ? query : (selected ? `${selected.name}${selected.county ? ` · ${selected.county}` : ""}` : query)}
           disabled={disabled}
           placeholder={placeholder}
@@ -56,6 +57,7 @@ export function SearchableSchoolSelect({
           aria-label="Search and choose a school"
           aria-expanded={open}
           onFocus={() => { setOpen(true); setQuery(""); }}
+          onBlur={() => { setOpen(false); setQuery(""); }}
           onChange={(event) => { setQuery(event.target.value); setOpen(true); }}
           onKeyDown={(event) => {
             if (event.key === "Escape") { setOpen(false); setQuery(""); }

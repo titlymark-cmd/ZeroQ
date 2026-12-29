@@ -1,0 +1,37 @@
+.parent-portal{background:radial-gradient(ellipse at 85% 12%,#244a292c,transparent 35%),linear-gradient(145deg,#041009,#0a1b10 58%,#06120b)!important;font-family:Inter,'Plus Jakarta Sans',system-ui,sans-serif}
+.parent-portal .portal-header{border:0!important;padding-bottom:10px!important}
+.parent-portal .portal-intro{padding-top:18px!important;padding-bottom:22px!important}
+.parent-reference-home{display:grid;gap:17px;margin:0 0 28px}
+.parent-reference-greeting{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.parent-reference-greeting p{margin:0;color:#91a99a;font-size:16px;font-weight:650}
+.parent-reference-greeting h2{margin:3px 0;font-size:clamp(29px,5vw,40px);font-weight:850;letter-spacing:-.05em}
+.parent-reference-greeting small{color:#9db3a2;font-size:14px}
+.parent-live-pill{padding:8px 13px;border:1px solid #c6f13540;border-radius:99px;color:#d8f58a;font-size:11px;font-weight:800;letter-spacing:.1em}
+.parent-child-card,.parent-progress-card,.parent-documents-card,.parent-fees-placeholder{border:1px solid #d8f5dc24;border-radius:19px;background:linear-gradient(145deg,#ffffff0d,#ffffff04);box-shadow:inset 0 1px #ffffff08,0 16px 35px #0003}
+.parent-child-card{display:flex;align-items:center;gap:12px;padding:14px}
+.parent-child-avatar{display:grid;place-items:center;width:52px;height:52px;flex:none;border-radius:50%;background:linear-gradient(145deg,#dcff63,#a4d72b);color:#12200c;font-size:17px;font-weight:850}
+.parent-child-card>div{display:grid;gap:4px;min-width:0;flex:1}
+.parent-child-card b{font-size:14px}.parent-child-card small{color:#a0b4a4;font-size:11px;overflow-wrap:anywhere}
+.parent-child-status,.parent-section-heading>span{padding:7px 10px;border:1px solid #c6f13530;border-radius:99px;color:#d5f28a;background:#c6f1350c;font-size:10px;white-space:nowrap}
+.parent-progress-card,.parent-documents-card{padding:17px}
+.parent-section-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:18px}
+.parent-section-heading>b{font-size:15px}.parent-section-heading>span{color:#a7b9aa;border-color:#ffffff18;background:#ffffff08}
+.parent-progress-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));position:relative;gap:4px}
+.parent-progress-steps:before{content:"";position:absolute;top:16px;left:12%;right:12%;height:3px;background:#ffffff20}
+.parent-progress-step{position:relative;z-index:1;display:grid;justify-items:center;gap:6px;text-align:center;color:#91a99a}
+.parent-progress-step i{display:grid;place-items:center;width:34px;height:34px;border:2px solid #ffffff25;border-radius:50%;background:#0b1a10;font-style:normal;font-weight:800;font-size:13px}
+.parent-progress-step.is-done i{background:#c6f135;border-color:#c6f135;color:#13200b}
+.parent-progress-step.is-current i{box-shadow:0 0 0 7px #c6f13524,0 0 22px #c6f13565;transform:scale(1.1)}
+.parent-progress-step b{font-size:10px;color:#f0f7ef}.parent-progress-step small{font-size:9px}
+.parent-progress-note{margin-top:18px;padding:12px;border:1px solid #c6f13528;border-radius:12px;background:#c6f1350b;color:#b5c8b6;font-size:12px}
+.parent-progress-note b{color:#d8f58a}
+.parent-document-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #ffffff12}
+.parent-document-row>span{display:grid;place-items:center;width:25px;height:25px;border-radius:50%;font-weight:850}
+.parent-document-row>span.is-verified{background:#c6f13520;color:#c6f135}.parent-document-row>span.is-pending{background:#ffb43b18;color:#ffb43b}
+.parent-document-row>b{flex:1;font-size:12px;font-weight:600;text-transform:capitalize}
+.parent-document-row>small{color:#c6f135;font-size:10px;text-transform:capitalize}
+.parent-empty-docs{font-size:12px;color:#9db3a2}
+.parent-fees-placeholder{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px}
+.parent-fees-placeholder>div{display:grid;gap:4px}.parent-fees-placeholder b{font-size:14px}.parent-fees-placeholder small{max-width:470px;color:#9db3a2;font-size:11px;line-height:1.5}
+.parent-fees-placeholder>span{padding:6px 9px;border-radius:99px;background:#ffffff0a;color:#9db3a2;font-size:9px;white-space:nowrap}
+@media(max-width:460px){.parent-child-status{max-width:90px;white-space:normal;text-align:center}.parent-progress-card,.parent-documents-card{padding:14px}.parent-progress-step b{font-size:9px}.parent-progress-steps:before{left:13%;right:13%}}

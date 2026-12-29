@@ -76,7 +76,7 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
     : { data: [] as any[] };
   const applicationIds = (applications ?? []).map(a => a.id);
   const { data: documentRows } = applicationIds.length
-    ? await supabase.from("application_documents").select("id,application_id,document_type,status,original_filename,review_note,storage_path").in("application_id", applicationIds)
+    ? await supabase.from("application_documents").select("id,application_id,document_type,status,original_filename,review_note,storage_path,file_size_bytes").in("application_id", applicationIds)
     : { data: [] as any[] };
   const documents = await Promise.all((documentRows ?? []).map(async doc => {
     const { data } = await supabase.storage.from("zeroq-documents").createSignedUrl(doc.storage_path, 300);

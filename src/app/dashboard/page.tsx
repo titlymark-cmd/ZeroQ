@@ -6,6 +6,7 @@ import { SearchableSchoolSelect } from "@/components/searchable-school-select";
 import { addLearner, createDraftApplication, uploadApplicationDocument, submitApplication, bookReportingSlot, cancelReportingSlot } from "@/app/dashboard/actions";
 import { requireUser } from "@/lib/supabase/require-user";
 import { createClient } from "@/lib/supabase/server";
+import "./parent-reference.css";
 
 type Search = { error?: string; success?: string; application?: string; passwordUpdated?: string; track?: string };
 
@@ -43,10 +44,25 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     ? await supabase.rpc("zeroq_track", { p_zeroq_id: trackId })
     : { data: null, error: null };
 
+  const featuredApplication = (applications ?? [])[0];
+  const featuredLearner = featuredApplication ? (learners ?? []).find(item => item.id === featuredApplication.learner_id) : (learners ?? [])[0];
+  const featuredDocuments = featuredApplication ? (documents ?? []).filter(item => item.application_id === featuredApplication.id) : [];
+  const completedDocuments = featuredDocuments.filter(item => item.status === "verified" || item.status === "submitted").length;
+  const admissionStage = !featuredApplication || featuredApplication.status === "draft" ? 0
+    : featuredApplication.status === "accepted" ? 3
+    : completedDocuments > 0 ? 1 : 0;
+  const stageLabels = ["Applied", "Documents", "School review", "Admitted"];
   return <main className="parent-portal min-h-screen bg-[#07100d] px-4 py-7 text-[#f4f4ed] sm:px-6">
     <div className="mx-auto max-w-6xl">
       <header className="portal-header flex items-center justify-between border-b border-white/10 pb-5"><Link href="/" className="brand auth-brand" aria-label="ZeroQ home"><span className="brand-symbol"><img src="/images/zeroq-icon.webp" alt="" /></span><span className="brand-word">Zero<span>Q</span><small>ADMISSIONS, MADE CLEAR</small></span></Link><div className="flex items-center gap-4"><span className="hidden text-sm text-white/55 sm:block">{user.email}</span><form action={signOut}><button className="rounded-lg border border-white/15 px-4 py-2 text-sm hover:border-emerald-300">Sign out</button></form></div></header>
       <section className="portal-intro py-9"><p className="text-xs font-semibold tracking-[.2em] text-emerald-300">PARENT / GUARDIAN PORTAL</p><h1 className="mt-2 text-3xl font-semibold">Good day{profile.full_name ? `, ${profile.full_name.split(" ")[0]}` : ""}.</h1><p className="mt-2 text-sm text-white/55">Manage learner profiles and follow their senior school applications.</p></section>
+      {featuredLearner && <section className="parent-reference-home">
+        <div className="parent-reference-greeting"><div><p>Good evening,</p><h2>Karibu, Parent <span aria-hidden="true">👋</span></h2><small>Track your child’s admission</small></div><span className="parent-live-pill">PARENT</span></div>
+        <div className="parent-child-card"><span className="parent-child-avatar">{(featuredLearner.first_name?.[0] ?? "L")+(featuredLearner.last_name?.[0] ?? "")}</span><div><b>{featuredLearner.first_name} {featuredLearner.last_name}</b><small>{featuredApplication ? ((featuredApplication.schools as any)?.name ?? "School application") : "Learner profile"}{featuredApplication?.admission_number ? ` · Adm No. ${featuredApplication.admission_number}` : ""}</small></div><span className="parent-child-status">{featuredApplication ? String(featuredApplication.status).replaceAll("_"," ") : "Profile"}</span></div>
+        {featuredApplication && <section className="parent-progress-card"><div className="parent-section-heading"><b>Admission Progress</b><span>Stage {admissionStage+1} of 4</span></div><div className="parent-progress-steps">{stageLabels.map((label,index)=><div key={label} className={`parent-progress-step ${index<=admissionStage?"is-done":""} ${index===admissionStage?"is-current":""}`}><i>{index<admissionStage?"✓":index+1}</i><b>{label}</b><small>{index<admissionStage?"Done":index===admissionStage?"Current":"Pending"}</small></div>)}</div><div className="parent-progress-note">You are here: <b>{stageLabels[admissionStage]}</b></div></section>}
+        {featuredApplication && <section className="parent-documents-card"><div className="parent-section-heading"><b>Documents</b><span>{featuredDocuments.length} received</span></div>{featuredDocuments.length ? featuredDocuments.map(doc=><div className="parent-document-row" key={doc.id}><span className={doc.status==="verified"?"is-verified":"is-pending"}>{doc.status==="verified"?"✓":"!"}</span><b>{doc.document_type.replaceAll("_"," ")}</b><small>{doc.status==="verified"?"Verified":String(doc.status).replaceAll("_"," ")}</small></div>) : <p className="parent-empty-docs">No documents uploaded for this application yet.</p>}</section>}
+        <section className="parent-fees-placeholder"><div><b>Fees & payment</b><small>School fee balances will appear here when the school payment schedule is connected.</small></div><span>Not connected</span></section>
+      </section>}
       {params.error && <p role="alert" className="mb-5 rounded-xl border border-red-400/20 bg-red-400/10 p-3 text-sm text-red-200">{params.error}</p>}
       {params.success && <p role="status" className="mb-5 rounded-xl border border-emerald-400/20 bg-emerald-400/10 p-3 text-sm text-emerald-200">{params.success}</p>}
       {params.passwordUpdated && <p className="mb-5 rounded-xl bg-emerald-400/10 p-3 text-sm text-emerald-200">Your password has been updated.</p>}

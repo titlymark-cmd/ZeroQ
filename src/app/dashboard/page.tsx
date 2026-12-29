@@ -16,7 +16,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   if (profile.role !== "parent") redirect("/dashboard/staff");
 
   const [{ data: learners }, { data: schools }, { data: periods }] = await Promise.all([
-    supabase.from("learners").select("id,first_name,middle_name,last_name,upi_number,county,zeroq_id,created_at").order("created_at",{ascending:false}),
+    supabase.from("learners").select("id,first_name,middle_name,last_name,upi_number,county,zeroq_id,created_at").eq("parent_id", user.id).order("created_at",{ascending:false}),
     supabase.from("schools").select("id,name,county").eq("is_active",true).eq("verified",true).order("name"),
     supabase.from("admissions_periods").select("id,name,academic_year").eq("status","open").order("created_at",{ascending:false}),
   ]);
@@ -37,6 +37,9 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     : { data: [] as any[] };
   const { data: verificationRuns } = applicationIds.length
     ? await supabase.from("zeroq_verification_runs").select("application_id,outcome,findings,student_message,processed_at").in("application_id",applicationIds)
+    : { data: [] as any[] };
+  const { data: payments } = applicationIds.length
+    ? await supabase.from("payment_transactions").select("application_id,amount,currency,status,receipt_number,created_at").eq("payer_id", user.id).in("application_id", applicationIds).order("created_at", { ascending: false })
     : { data: [] as any[] };
   const trackId = (params.track ?? "").trim().toUpperCase();
   const validTrackId = /^ZQ-[A-Z0-9-]{4,32}$/.test(trackId);

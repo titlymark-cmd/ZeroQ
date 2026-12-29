@@ -123,7 +123,7 @@ export async function uploadApplicationDocument(formData: FormData) {
   ]);
   const criteria = schoolCriteria ?? defaultCriteria;
   const allowedMimeTypes: string[] = criteria?.allowed_mime_types ?? [...ALLOWED_TYPES];
-  const maxFileSizeBytes = Number(criteria?.max_file_size_bytes ?? MAX_FILE_SIZE);
+  const maxFileSizeBytes = Math.min(Number(criteria?.max_file_size_bytes ?? MAX_FILE_SIZE), MAX_FILE_SIZE);
   if (!allowedMimeTypes.includes(detectedMimeType) || file.size > maxFileSizeBytes) {
     const maxMb = Math.max(1, Math.round(maxFileSizeBytes / 1048576));
     redirect(`/dashboard?error=${encodeURIComponent(`This school accepts PDF, JPG or PNG files up to ${maxMb} MB.`)}`);

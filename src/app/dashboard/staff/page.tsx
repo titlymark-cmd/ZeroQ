@@ -96,7 +96,6 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
     ? await supabase.from("zeroq_verification_runs").select("application_id,outcome,findings,student_message,processed_at").in("application_id", applicationIds).order("processed_at",{ascending:false})
     : { data: [] as any[] };
 
-  const scanParts = params.scan?.split("|") ?? [];
   const isGateStaff = profile.role === "gate_officer" || profile.role === "teacher";
   const tabSets = isPlatformAdmin ? ["overview","schools","verification","applications","learners","finance","more","intake","access"] : isSchoolAdmin ? ["overview","applications","learners","verification","gate","schedule","staff","more"] : ["gate"];
   const activeTab = tabSets.includes(params.tab ?? "") ? params.tab! : (isGateStaff ? "gate" : "overview");
@@ -318,7 +317,7 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
         </article>})}</div>}
       </section>
       <aside className={`dashboard-aside space-y-5 ${isGateStaff ? "w-full" : ""}`}>
-        {canScan && <GateOperationsPanel schools={memberships.map(m=>({id:m.school_id,name:(m.schools as any)?.name ?? "Assigned school",county:(m.schools as any)?.county}))} admittedCount={staffAdmittedCount} scan={params.scan}/>}
+        {canScan && <GateOperationsPanel schools={memberships.map(m=>({id:m.school_id,name:(m.schools as any)?.name ?? "Assigned school",county:(m.schools as any)?.county}))} admittedCount={staffAdmittedCount} scan={params.scan} active={activeTab === "gate"}/>}
         {isSchoolAdmin && <section className={"rounded-2xl border border-white/10 bg-white/[0.035] p-5 "+(activeTab==="schedule"?"":"hidden")} data-dashboard-tab-panel="schedule"><h2 className="text-lg font-semibold">Create reporting slot</h2><p className="mt-1 text-sm text-white/50">Set a future admission reporting window and capacity.</p>{!memberships?.length ? <p className="mt-4 text-sm text-amber-200">Assign this account to a school first.</p> : <form action={createReportingSlot} className="mt-4 space-y-3"><select required name="schoolId" className="w-full rounded-lg border border-white/10 bg-[#101b16] px-3 py-3 text-sm">{memberships.map(m=><option key={m.school_id} value={m.school_id}>{(m.schools as any)?.name ?? "Assigned school"}</option>)}</select><label className="block text-xs text-white/60">Starts<input required type="datetime-local" name="startsAt" className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 text-sm text-white"/></label><label className="block text-xs text-white/60">Ends<input required type="datetime-local" name="endsAt" className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 text-sm text-white"/></label><label className="block text-xs text-white/60">Capacity<input required type="number" name="capacity" min="1" max="500" defaultValue="40" className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 text-sm text-white"/></label><button className="w-full rounded-lg bg-emerald-300 px-4 py-3 text-sm font-semibold text-[#07100d]">Create slot</button></form>}</section>}
         {profile.role === "platform_admin" && <div className="space-y-5">
         <section className={"rounded-2xl border border-emerald-300/20 bg-emerald-300/[0.04] p-4 "+(activeTab==="schools"?"":"hidden")} data-dashboard-tab-panel="schools">

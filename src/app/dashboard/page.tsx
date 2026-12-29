@@ -51,6 +51,12 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     supabase.from("admissions_periods").select("id,name,academic_year").eq("status","open").order("created_at",{ascending:false}),
   ]);
   const learnerIds = (learners ?? []).map(x => x.id);
+  const learnerZeroqIds = (learners ?? []).map(x => x.zeroq_id).filter(Boolean);
+  const { data: learnerIntakes } = learnerZeroqIds.length
+    ? await supabase.from("learner_intakes")
+      .select("id,zeroq_id,status,guardian_consent_status,guardian_exception_status,guardian_auth_user_id")
+      .in("zeroq_id", learnerZeroqIds)
+    : { data: [] as any[] };
   const { data: applications } = learnerIds.length
     ? await supabase.from("applications").select("id,learner_id,school_id,admissions_period_id,status,application_number,verification_status,reserved_admission_number,admission_number,stream_name,created_at,schools(name),admissions_periods(name,academic_year)").in("learner_id",learnerIds).order("created_at",{ascending:false})
     : { data: [] as any[] };
@@ -85,6 +91,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
   const featuredApplication = (applications ?? [])[0];
   const featuredLearner = featuredApplication ? (learners ?? []).find(item => item.id === featuredApplication.learner_id) : (learners ?? [])[0];
+  const featuredIntake = featuredLearner?.zeroq_id ? (learnerIntakes ?? []).find(item => item.zeroq_id === featuredLearner.zeroq_id) : null;
+  const getIntakeForLearner = (learner: any) => learner?.zeroq_id ? (learnerIntakes ?? []).find(item => item.zeroq_id === learner.zeroq_id) : null;
   const featuredDocuments = featuredApplication ? (documents ?? []).filter(item => item.application_id === featuredApplication.id) : [];
   const getRequiredDocsForSchool = (schoolId: string) =>
     (schoolCriteriaRows ?? []).find((row: any) => row.school_id === schoolId)?.required_document_types
@@ -130,8 +138,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
       {featuredLearner && <section className="parent-child-card">
         <span className="parent-child-avatar">{(featuredLearner.first_name?.[0] ?? "L")+(featuredLearner.last_name?.[0] ?? "")}</span>
-        <div className="parent-child-info"><b>{featuredLearner.first_name} {featuredLearner.last_name}</b><small>{featuredApplication ? ((featuredApplication.schools as any)?.name ?? "School application") : "Learner profile"}{featuredApplication?.admission_number ? ` · Adm No. ${featuredApplication.admission_number}` : ""}</small></div>
-        <span className="parent-child-status">{stageLabels[admissionStage]} <span>⌄</span></span>
+        <div className="parent-child-info"><b>{featuredLearner.first_name} {featuredLearner.last_name}</b><small>{featuredApplication ? ((featuredApplication.schools as any)?.name ?? "School application") : featuredIntake ? `Learner registration · ${String(featuredIntake.status).replaceAll("_"," ")}` : "Learner profile"}{featuredApplication?.admission_number ? ` · Adm No. ${featuredApplication.admission_number}` : ""}</small></div>
+        <span className="parent-child-status">{featuredApplication ? stageLabels[admissionStage] : featuredIntake ? `Registration ${String(featuredIntake.status).replaceAll("_"," ")}` : "Profile saved"} <span>⌄</span></span>
         <a className="parent-switch-link" href="#admission">Switch <span>›</span></a>
       </section>}
 
@@ -149,7 +157,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               </div>)}
             </div>
             <div className="parent-progress-note"><span>⌖</span><p>You are here: <b>{stageLabels[admissionStage]} stage</b></p><small>{3-admissionStage} {3-admissionStage===1?"step":"steps"} to go</small></div>
-          </> : <p className="parent-card-empty">Create an application to start tracking admission progress.</p>}
+          </> : <p className="parent-card-empty">{featuredIntake && featuredIntake.status !== "verified" ? "Your learner registration is awaiting school verification. The admission application will become available once the school confirms the learner record." : "Create an application to start tracking admission progress."}</p>}
         </article>
 
         <article className="parent-dashboard-card parent-documents-card">
@@ -198,7 +206,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               {!learners?.length ? <p className="parent-card-empty">No learners added yet. Add a learner to begin.</p> : <div className="parent-profile-list">{learners.map(learner=><div key={learner.id}><b>{learner.first_name} {learner.middle_name ?? ""} {learner.last_name}</b><small>{learner.upi_number ? `UPI: ${learner.upi_number} · ` : ""}{learner.county ?? "County not added"}{learner.zeroq_id ? ` · ${learner.zeroq_id}` : ""}</small></div>)}</div>}
             </section>
             <section className="parent-dashboard-card parent-list-card"><h3>Start an application</h3><p className="parent-muted-copy">Choose a learner, an active admissions period and a participating school.</p>
-              {!learners?.length || !schools?.length || !periods?.length ? <p className="parent-card-empty">{!learners?.length ? "Add a learner first." : !schools?.length ? "No participating schools have been published yet." : "There is no open admissions period at the moment."}</p> : <form action={createDraftApplication} className="parent-application-form"><select required name="learnerId"><option value="">Select learner</option>{learners.map(l=><option key={l.id} value={l.id}>{l.first_name} {l.last_name}</option>)}</select><SearchableSchoolSelect schools={schools ?? []} name="schoolId" placeholder="Search and choose a school…" required/><select required name="periodId"><option value="">Admissions period</option>{periods.map(p=><option key={p.id} value={p.id}>{p.name} · {p.academic_year}</option>)}</select><button className="parent-primary-action">Create draft application</button></form>}
+              {!learners?.length || !schools?.length || !periods?.length ? <p className="parent-card-empty">{!learners?.length ? "Add a learner first." : !schools?.length ? "No participating schools have been published yet." : "There is no open admissions period at the moment."}</p> : <><form action={createDraftApplication} className="parent-application-form"><select required name="learnerId"><option value="">Select learner</option>{learners.map(l=>{const intake=getIntakeForLearner(l);const blocked=!!intake&&(intake.status!=="verified"||intake.guardian_consent_status!=="verified"||intake.guardian_auth_user_id!==user.id);return <option key={l.id} value={l.id} disabled={blocked}>{l.first_name} {l.last_name}{blocked?" · Awaiting school verification":""}</option>})}</select><SearchableSchoolSelect schools={schools ?? []} name="schoolId" placeholder="Search and choose a school…" required/><select required name="periodId"><option value="">Admissions period</option>{periods.map(p=><option key={p.id} value={p.id}>{p.name} · {p.academic_year}</option>)}</select><button className="parent-primary-action">Create draft application</button></form><p className="parent-muted-copy">Public learner registrations become eligible after the selected school verifies the learner and the guardian completes phone consent.</p></>}
             </section>
           </div>
         </div>

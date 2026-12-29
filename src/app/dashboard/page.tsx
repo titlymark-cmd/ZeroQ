@@ -50,7 +50,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const featuredApplication = (applications ?? [])[0];
   const featuredLearner = featuredApplication ? (learners ?? []).find(item => item.id === featuredApplication.learner_id) : (learners ?? [])[0];
   const featuredDocuments = featuredApplication ? (documents ?? []).filter(item => item.application_id === featuredApplication.id) : [];
-  const completedDocuments = featuredDocuments.filter(item => item.status === "verified" || item.status === "submitted").length;
+  const completedDocuments = featuredDocuments.length;
   const paidTotal = (payments ?? []).filter(item => item.status === "succeeded").reduce((sum, item) => sum + Number(item.amount ?? 0), 0);
   const admissionStage = featuredApplication?.status === "accepted" ? 3 : paidTotal > 0 ? 2 : completedDocuments > 0 ? 1 : 0;
   const stageLabels = ["Applied", "Documents", "Fees", "Admitted"];
@@ -103,7 +103,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         <article className="parent-dashboard-card parent-documents-card">
           <div className="parent-card-heading"><div><span className="parent-card-icon">▤</span><b>Documents</b></div><span>{completedDocuments} of {Math.max(requiredDocs.length,featuredDocuments.length)} received</span></div>
           {featuredApplication ? <div className="parent-document-list">
-            {requiredDocs.map(type=>{const doc=featuredDocuments.find(item=>item.document_type.toLowerCase().replaceAll("_"," ")===type.toLowerCase());const done=!!doc && (doc.status==="verified" || doc.status==="submitted");return <div className="parent-document-row" key={type}><span className={done?"is-verified":"is-missing"}>{done?"✓":"!"}</span><b>{type}</b><small className={done?"is-sent":"is-missing-text"}>{done?"Sent ✓":"Missing ·"}</small></div>})}
+            {requiredDocs.map(type=>{const doc=featuredDocuments.find(item=>item.document_type.toLowerCase().replaceAll("_"," ")===type.toLowerCase());const done=!!doc;return <div className="parent-document-row" key={type}><span className={done?"is-verified":"is-missing"}>{done?"✓":"!"}</span><b>{type}</b><small className={done?"is-sent":"is-missing-text"}>{done?"Sent ✓":"Missing ·"}</small></div>})}
             {featuredDocuments.filter(doc=>!requiredDocs.some(type=>type.toLowerCase()===doc.document_type.toLowerCase().replaceAll("_"," "))).map(doc=><div className="parent-document-row" key={doc.id}><span className={doc.status==="verified"?"is-verified":"is-missing"}>{doc.status==="verified"?"✓":"!"}</span><b>{doc.document_type.replaceAll("_"," ")}</b><small className={doc.status==="verified"?"is-sent":"is-missing-text"}>{doc.status==="verified"?"Sent ✓":String(doc.status).replaceAll("_"," ")}</small></div>)}
           </div> : <p className="parent-card-empty">Your document checklist will appear after an application is created.</p>}
           {featuredApplication && <Link href="#admission" className="parent-outline-action"><span>⇧</span> Upload Missing</Link>}

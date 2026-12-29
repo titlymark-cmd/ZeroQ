@@ -289,17 +289,17 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
         </div>
         <div className="grid gap-5 xl:grid-cols-[1.5fr_1fr]">
           <section className="rounded-2xl border border-white/10 bg-white/[.045] p-4 sm:p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="text-sm font-semibold">Admission fee trend</h3><p className="mt-1 text-xs text-white/45">Fees generated from issued admissions · last six months</p></div><span className="text-[10px] text-white/40">KSh</span></div>
+            <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="text-sm font-semibold">Confirmed payment trend</h3><p className="mt-1 text-xs text-white/45">Successful KES transactions · last six months</p></div><span className="text-[10px] text-white/40">KSh</span></div>
             <div className="mt-4 overflow-hidden">
-              <svg viewBox="0 0 600 190" role="img" aria-label="Monthly admission fees generated, school allocation and ZeroQ share line graph" className="h-auto w-full">
+              <svg viewBox="0 0 600 190" role="img" aria-label="Monthly confirmed ZeroQ payments received" className="h-auto w-full">
                 {[20,60,100,140].map(y=><line key={y} x1="24" x2="580" y1={y} y2={y} stroke="rgba(255,255,255,.09)" strokeDasharray="4 5"/>)}
-                <polyline points={financeLine("gross")} transform="translate(24 0)" fill="none" stroke="#b8ff57" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
-                <polyline points={financeLine("school")} transform="translate(24 0)" fill="none" stroke="#34d399" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
-                <polyline points={financeLine("zeroq")} transform="translate(24 0)" fill="none" stroke="#a78bfa" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+                <polyline points={financeLine} transform="translate(24 0)" fill="none" stroke="#b8ff57" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
+                
+                
                 {financeTrend.map((point,index)=><g key={point.label}><text x={24+(index/5)*560} y="178" fill="#87958c" fontSize="11" textAnchor="middle">{point.label}</text><circle cx={24+(index/5)*560} cy={150-(point.gross/financeMax)*130} r="3.5" fill="#b8ff57"/></g>)}
               </svg>
             </div>
-            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-[11px] text-white/55"><span><i className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#b8ff57]"/>Fees generated</span><span><i className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#34d399]"/>School fee</span><span><i className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#a78bfa]"/>ZeroQ share</span></div>
+            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-[11px] text-white/55"><span><i className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#b8ff57]"/>Confirmed payments</span></div>{successfulPayments.length===0 && <p className="mt-3 text-xs text-white/40">No confirmed payment transactions recorded yet.</p>}
           </section>
           <section className="rounded-2xl border border-white/10 bg-white/[.045] p-4 sm:p-5">
             <h3 className="text-sm font-semibold">Payment integration</h3>

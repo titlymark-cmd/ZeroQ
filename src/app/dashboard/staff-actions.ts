@@ -5,7 +5,11 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { requireRole } from "@/lib/supabase/require-user";
 
-const REVIEW_STATUSES = new Set(["under_review", "needs_correction", "accepted", "waitlisted", "rejected"]);
+const REVIEW_STATUSES = new Set(["under_review", "needs_correction", "waitlisted", "rejected"]);
+
+function normalizeDocumentType(value: string) {
+  return value.toLowerCase().replace(/[_-]/g, " ").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+}
 
 function parseNairobiDateTime(value: string): number | null {
   if (!value) return null;
@@ -50,12 +54,45 @@ export async function reviewDocument(formData: FormData) {
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.from("application_documents")
+  const { data: document, error: readError } = await supabase.from("application_documents")
+    .select("id,application_id")
+    .eq("id", documentId)
+    .single();
+  if (readError || !document) redirect("/dashboard/staff?error=Document%20not%20found");
+
+  const { data: application, error: appReadError } = await supabase.from("applications")
+    .select("id,status,verification_status")
+    .eq("id", document.application_id)
+    .single();
+  if (appReadError || !application) redirect("/dashboard/staff?error=Application%20not%20found");
+  if (application.status === "accepted" || application.verification_status === "school_confirmed") {
+    redirect("/dashboard/staff?error=Finalised%20admission%20documents%20cannot%20be%20changed%20without%20a%20formal%20reopening");
+  }
+
+  const { data: updated, error } = await supabase.from("application_documents")
     .update({ status, review_note: note || null, reviewed_by: user.id, reviewed_at: new Date().toISOString() })
-    .eq("id", documentId);
+    .eq("id", documentId)
+    .select("id")
+    .maybeSingle();
   if (error) redirect(`/dashboard/staff?error=${encodeURIComponent(error.message)}`);
+  if (!updated) redirect("/dashboard/staff?error=Document%20could%20not%20be%20updated%20for%20this%20school");
+
+  if (status === "rejected") {
+    const { data: flagged, error: flagError } = await supabase.from("applications")
+      .update({ status: "needs_correction", verification_status: "flagged" })
+      .eq("id", document.application_id)
+      .select("id")
+      .maybeSingle();
+    if (flagError || !flagged) redirect("/dashboard/staff?error=Document%20was%20rejected%20but%20the%20application%20could%20not%20be%20flagged");
+  }
+  await supabase.from("audit_logs").insert({
+    actor_id: user.id, action: status === "verified" ? "application_document_verified" : "application_document_rejected",
+    entity_type: "application_document", entity_id: documentId,
+    metadata: { application_id: document.application_id, status, note: note || null },
+  });
   revalidatePath("/dashboard/staff");
-  redirect("/dashboard/staff?success=Document%20review%20saved");
+  revalidatePath("/dashboard");
+  redirect(`/dashboard/staff?success=${status === "verified" ? "Document%20review%20saved" : "Document%20rejected%20and%20returned%20for%20correction"}`);
 }
 
 export async function createReportingSlot(formData: FormData) {
@@ -299,35 +336,86 @@ export async function confirmAdmission(formData: FormData) {
   }
   const supabase = await createClient();
   const { data: app, error: appError } = await supabase.from("applications")
-    .select("id,school_id,application_number,reserved_admission_number,verification_status")
+    .select("id,school_id,learner_id,application_number,reserved_admission_number,verification_status,status")
     .eq("id", applicationId).single();
   if (appError || !app) redirect("/dashboard/staff?error=Application%20not%20found");
+  if (app.status === "accepted" || app.verification_status === "school_confirmed") {
+    redirect("/dashboard/staff?error=This%20admission%20has%20already%20been%20confirmed");
+  }
+  if (!["submitted", "under_review", "needs_correction"].includes(app.status)) {
+    redirect("/dashboard/staff?error=Only%20submitted%20applications%20can%20be%20confirmed");
+  }
   if (profile.role === "school_admin") {
     const { data: membership } = await supabase.from("school_staff").select("id")
       .eq("school_id", app.school_id).eq("user_id", user.id).eq("active", true).eq("role", "school_admin").maybeSingle();
     if (!membership) redirect("/dashboard/staff?error=You%20cannot%20confirm%20this%20school%27s%20admission");
   }
+
+  if (!app.learner_id) {
+    redirect("/dashboard/staff?error=This%20application%20is%20not%20linked%20to%20a%20verified%20guardian%20account%20and%20learner%20profile");
+  }
+  if (app.verification_status !== "provisionally_verified") {
+    redirect("/dashboard/staff?error=Complete%20the%20initial%20document%20checks%20and%20resolve%20all%20flags%20before%20confirming");
+  }
+
+  const { data: learner, error: learnerError } = await supabase.from("learners")
+    .select("id,consent_at")
+    .eq("id", app.learner_id)
+    .single();
+  if (learnerError || !learner) redirect("/dashboard/staff?error=Learner%20profile%20not%20found");
+
+  const [{ data: schoolCriteria }, { data: defaultCriteria }] = await Promise.all([
+    supabase.from("zeroq_verification_criteria")
+      .select("required_document_types,require_guardian_consent")
+      .eq("school_id", app.school_id).eq("active", true).maybeSingle(),
+    supabase.from("zeroq_verification_criteria")
+      .select("required_document_types,require_guardian_consent")
+      .is("school_id", null).eq("active", true).maybeSingle(),
+  ]);
+  const criteria = schoolCriteria ?? defaultCriteria;
+  const requiredDocuments: string[] = criteria?.required_document_types ?? ["Official Grade 10 Admission Letter", "KJSEA Performance Report", "Birth Certificate"];
+  if (criteria?.require_guardian_consent !== false && !learner.consent_at) {
+    redirect("/dashboard/staff?error=Guardian%20consent%20must%20be%20recorded%20before%20admission");
+  }
+
+  const { data: submittedDocuments, error: docsError } = await supabase.from("application_documents")
+    .select("id,document_type,status,created_at")
+    .eq("application_id", applicationId)
+    .order("created_at", { ascending: false });
+  if (docsError) redirect("/dashboard/staff?error=" + encodeURIComponent(docsError.message));
+  if (!submittedDocuments?.length) redirect("/dashboard/staff?error=Upload%20and%20review%20the%20required%20documents%20before%20admission");
+
+  const latestByType = new Map<string, { id: string; document_type: string; status: string }>();
+  for (const document of submittedDocuments) {
+    const key = normalizeDocumentType(document.document_type);
+    if (!latestByType.has(key)) latestByType.set(key, document);
+  }
+  const missingOrUnverified = requiredDocuments.filter(type => latestByType.get(normalizeDocumentType(type))?.status !== "verified");
+  const latestDocuments = [...latestByType.values()];
+  const notReviewed = latestDocuments.filter(document => document.status !== "verified");
+  if (missingOrUnverified.length) {
+    redirect("/dashboard/staff?error=" + encodeURIComponent("Required documents not yet verified: " + missingOrUnverified.join(", ")));
+  }
+  if (notReviewed.length) {
+    redirect("/dashboard/staff?error=Every%20latest%20uploaded%20document%20must%20be%20individually%20reviewed%20before%20admission");
+  }
+
   const admissionNumber = app.reserved_admission_number || app.application_number;
   if (!admissionNumber) redirect("/dashboard/staff?error=No%20reserved%20admission%20reference%20exists");
-  const { data: submittedDocuments } = await supabase.from("application_documents")
-    .select("id").eq("application_id", applicationId);
-  if (!submittedDocuments?.length) redirect("/dashboard/staff?error=At%20least%20one%20document%20must%20be%20reviewed%20before%20admission");
-  const { error: docsError } = await supabase.from("application_documents").update({
-    status: "verified", reviewed_by: user.id, reviewed_at: new Date().toISOString(),
-    review_note: "Confirmed by school officer",
-  }).eq("application_id", applicationId);
-  if (docsError) redirect("/dashboard/staff?error=" + encodeURIComponent(docsError.message));
-  const { error } = await supabase.from("applications").update({
+  const { data: confirmed, error } = await supabase.from("applications").update({
     status: "accepted", verification_status: "school_confirmed",
     admission_number: admissionNumber, stream_name: streamName,
-    decision_note: "Admission confirmed by school officer.",
+    decision_note: "Admission confirmed after individual document review.",
     reviewed_by: user.id, decision_at: new Date().toISOString(),
-  }).eq("id", applicationId);
+  }).eq("id", applicationId).select("id").maybeSingle();
   if (error) redirect("/dashboard/staff?error=" + encodeURIComponent(error.message));
+  if (!confirmed) redirect("/dashboard/staff?error=Admission%20could%20not%20be%20confirmed%20for%20this%20school");
+
   await supabase.from("audit_logs").insert({
     actor_id: user.id, action: "admission_confirmed", entity_type: "application",
-    entity_id: applicationId, metadata: { admission_number: admissionNumber, stream_name: streamName },
+    entity_id: applicationId, metadata: { admission_number: admissionNumber, stream_name: streamName, verified_documents: latestDocuments.length },
   });
   revalidatePath("/dashboard/staff");
-  redirect("/dashboard/staff?success=Admission%20confirmed%20and%20number%20issued");
+  revalidatePath("/dashboard");
+  redirect("/dashboard/staff?success=Admission%20confirmed%20after%20document%20review");
 }

@@ -75,9 +75,22 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
     ? await supabase.from("learners").select("id,first_name,last_name,zeroq_id,kjsea_reference,boarding_preference,career_interests").in("id", learnerIds)
     : { data: [] as any[] };
   const applicationIds = (applications ?? []).map(a => a.id);
-  const { data: documents } = applicationIds.length
-    ? await supabase.from("application_documents").select("id,application_id,document_type,status,original_filename,review_note").in("application_id", applicationIds)
+  const { data: financePayments } = profile.role === "platform_admin"
+    ? await supabase.from("payment_transactions").select("id,application_id,amount,currency,status,created_at").order("created_at", { ascending: false }).limit(5000)
+    : applicationIds.length && profile.role === "school_admin"
+      ? await supabase.from("payment_transactions").select("id,application_id,amount,currency,status,created_at").in("application_id", applicationIds).order("created_at", { ascending: false })
+      : { data: [] as any[] };
+  const { data: documentRows } = applicationIds.length
+    ? await supabase.from("application_documents")
+      .select("id,application_id,document_type,status,original_filename,review_note,storage_path,file_size_bytes,mime_type,created_at")
+      .in("application_id", applicationIds)
+      .order("created_at", { ascending: false })
     : { data: [] as any[] };
+  const documents = await Promise.all((documentRows ?? []).map(async doc => {
+    if (!doc.storage_path || ![ "platform_admin", "school_admin" ].includes(profile.role)) return { ...doc, previewUrl: null };
+    const { data: signed } = await supabase.storage.from("zeroq-documents").createSignedUrl(doc.storage_path, 300);
+    return { ...doc, previewUrl: signed?.signedUrl ?? null };
+  }));
   const { data: slots } = schoolIds.length && (isPlatformAdmin || isAdmin)
     ? await supabase.from("reporting_slots").select("id,school_id,starts_at,ends_at,capacity").in("school_id", schoolIds).order("starts_at")
     : { data: [] as any[] };
@@ -106,26 +119,31 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
   const staffAdmittedCount = Number((staffAnalytics as any)?.admitted_count ?? 0);
   const totalAdmittedCount = profile.role === "platform_admin" ? admittedRecords.length : staffAdmittedCount;
   const admittedStudents = profile.role === "platform_admin" ? new Set(admittedRecords.map((item: any) => item.learner_id).filter(Boolean)).size : staffAdmittedCount;
-  const grossRevenue = totalAdmittedCount * 180;
-  const schoolAllocation = totalAdmittedCount * 30;
-  const zeroqRevenue = totalAdmittedCount * 150;
+  const paymentRows = financePayments ?? [];
+  const successfulPayments = paymentRows.filter((payment: any) => payment.status === "succeeded");
+  const confirmedPaymentTotal = successfulPayments
+    .filter((payment: any) => String(payment.currency ?? "KES").toUpperCase() === "KES")
+    .reduce((sum: number, payment: any) => sum + Number(payment.amount ?? 0), 0);
+  const pendingPaymentCount = paymentRows.filter((payment: any) => payment.status === "pending" || payment.status === "processing").length;
+  const failedPaymentCount = paymentRows.filter((payment: any) => payment.status === "failed").length;
+  const staffPaymentsReceived = Number((staffAnalytics as any)?.payments_received ?? 0);
   const financeNow = new Date();
   const financeTrend = Array.from({ length: 6 }, (_, index) => {
     const date = new Date(financeNow.getFullYear(), financeNow.getMonth() - (5 - index), 1);
-    const monthRecords = admittedRecords.filter((item: any) => {
-      const created = new Date(item.created_at);
-      return created.getFullYear() === date.getFullYear() && created.getMonth() === date.getMonth();
+    const monthPayments = successfulPayments.filter((payment: any) => {
+      const created = new Date(payment.created_at);
+      return String(payment.currency ?? "KES").toUpperCase() === "KES"
+        && created.getFullYear() === date.getFullYear()
+        && created.getMonth() === date.getMonth();
     });
     return {
       label: date.toLocaleDateString("en-KE", { month: "short", timeZone: "Africa/Nairobi" }),
-      gross: monthRecords.length * 180,
-      school: monthRecords.length * 30,
-      zeroq: monthRecords.length * 150,
+      gross: monthPayments.reduce((sum: number, payment: any) => sum + Number(payment.amount ?? 0), 0),
     };
   });
   const financeMax = Math.max(1, ...financeTrend.map(point => point.gross));
-  const financeLine = (key: "gross" | "school" | "zeroq") => financeTrend.map((point, index) =>
-    `${(index / Math.max(1, financeTrend.length - 1)) * 560},${150 - (point[key] / financeMax) * 130}`
+  const financeLine = financeTrend.map((point, index) =>
+    `${(index / Math.max(1, financeTrend.length - 1)) * 560},${150 - (point.gross / financeMax) * 130}`
   ).join(" ");
   const pageTitles: Record<string, string> = {
     overview: "Overview", schools: "Schools", verification: "Verification Rules",
@@ -169,7 +187,7 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
             {label:"Schools",value:adminSchools?.length ?? 0,tab:"schools",icon:Building2,meta:"Registered network"},
             {label:"Applications",value:applications?.length ?? 0,tab:"applications",icon:ClipboardList,meta:"Submitted records"},
             {label:"Learners",value:learnerIntakes?.length ?? 0,tab:"learners",icon:Users,meta:"Learner profiles"},
-            {label:"Revenue generated",value:`KSh ${grossRevenue.toLocaleString("en-KE")}`,tab:"finance",icon:ClipboardList,meta:"From confirmed admissions"},
+            {label:"Payments received",value:`KSh ${confirmedPaymentTotal.toLocaleString("en-KE")}`,tab:"finance",icon:ClipboardList,meta:"Successful payment records only"},
           ].map(metric=><button key={metric.label} type="button" data-dashboard-tab={metric.tab} className="kpi-card">
             <span className="kpi-top"><span className="kpi-icon"><metric.icon size={17}/></span><ArrowUpRight size={16} className="kpi-arrow"/></span>
             <span className="kpi-value">{metric.value}</span><span className="kpi-label">{metric.label}</span><span className="kpi-meta">{metric.meta}</span>
@@ -259,38 +277,43 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
     <div className={`dashboard-content mt-5 grid gap-5 pb-28 ${isPlatformAdmin ? "platform-admin-content" : ""} ${isGateStaff ? "grid-cols-1 max-w-2xl" : "grid-cols-1"}`}>
       {isGateStaff && <section className="grid grid-cols-2 gap-3" aria-label="Admission analytics">
         <article className="rounded-2xl border border-emerald-300/20 bg-emerald-300/[0.07] p-4"><p className="text-xs text-white/55">Admitted learners</p><p className="mt-2 text-2xl font-semibold">{totalAdmittedCount}</p><p className="mt-1 text-[10px] text-white/40">For your assigned school</p></article>
-        <article className="rounded-2xl border border-white/10 bg-white/[0.045] p-4"><p className="text-xs text-white/55">Fees generated</p><p className="mt-2 text-2xl font-semibold">KSh {grossRevenue.toLocaleString("en-KE")}</p><p className="mt-1 text-[10px] text-white/40">Estimated · KSh 180 per admission</p></article>
+        <article className="rounded-2xl border border-white/10 bg-white/[0.045] p-4"><p className="text-xs text-white/55">Payments received</p><p className="mt-2 text-2xl font-semibold">KSh {staffPaymentsReceived.toLocaleString("en-KE")}</p><p className="mt-1 text-[10px] text-white/40">Successful payment records only</p></article>
       </section>}
       {isPlatformAdmin && <section data-dashboard-tab-panel="finance" className={`space-y-5 ${activeTab==="finance" ? "" : "hidden"}`}>
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <div><p className="text-[10px] font-bold tracking-[.18em] text-emerald-300">FIRST ADMISSIONS CYCLE</p><h2 className="mt-1 text-xl font-semibold">Finance</h2><p className="mt-1 text-xs text-white/45">Based on school-confirmed admissions with an issued admission number.</p></div>
-          <span className="rounded-full border border-emerald-300/20 bg-emerald-300/10 px-3 py-1.5 text-xs text-emerald-200">KSh 180 / admission</span>
+          <div><p className="text-[10px] font-bold tracking-[.18em] text-emerald-300">PAYMENT LEDGER</p><h2 className="mt-1 text-xl font-semibold">Finance</h2><p className="mt-1 text-xs text-white/45">Only successful payment transactions are counted. Admissions are not treated as revenue.</p></div>
+          <span className="rounded-full border border-emerald-300/20 bg-emerald-300/10 px-3 py-1.5 text-xs text-emerald-200">KES · confirmed transactions</span>
         </div>
         <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-          {[{label:"Schools",value:(adminSchools??[]).length},{label:"Admitted students",value:admittedStudents},{label:"Fees generated",value:`KSh ${grossRevenue.toLocaleString("en-KE")}`},{label:"ZeroQ share",value:`KSh ${zeroqRevenue.toLocaleString("en-KE")}`}].map(item=><article key={item.label} className="rounded-2xl border border-white/10 bg-white/[.045] p-4"><p className="text-xs text-white/45">{item.label}</p><p className="mt-2 text-2xl font-semibold tracking-tight">{item.value}</p></article>)}
+          {[{label:"Schools",value:(adminSchools??[]).length},{label:"Admitted learners",value:admittedStudents},{label:"Payments received",value:`KSh ${confirmedPaymentTotal.toLocaleString("en-KE")}`},{label:"Pending transactions",value:pendingPaymentCount}].map(item=><article key={item.label} className="rounded-2xl border border-white/10 bg-white/[.045] p-4"><p className="text-xs text-white/45">{item.label}</p><p className="mt-2 text-2xl font-semibold tracking-tight">{item.value}</p></article>)}
         </div>
         <div className="grid gap-5 xl:grid-cols-[1.5fr_1fr]">
           <section className="rounded-2xl border border-white/10 bg-white/[.045] p-4 sm:p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="text-sm font-semibold">Admission fee trend</h3><p className="mt-1 text-xs text-white/45">Fees generated from issued admissions · last six months</p></div><span className="text-[10px] text-white/40">KSh</span></div>
+            <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="text-sm font-semibold">Confirmed payment trend</h3><p className="mt-1 text-xs text-white/45">Successful KES transactions · last six months</p></div><span className="text-[10px] text-white/40">KSh</span></div>
             <div className="mt-4 overflow-hidden">
-              <svg viewBox="0 0 600 190" role="img" aria-label="Monthly admission fees generated, school allocation and ZeroQ share line graph" className="h-auto w-full">
+              <svg viewBox="0 0 600 190" role="img" aria-label="Monthly confirmed ZeroQ payments received" className="h-auto w-full">
                 {[20,60,100,140].map(y=><line key={y} x1="24" x2="580" y1={y} y2={y} stroke="rgba(255,255,255,.09)" strokeDasharray="4 5"/>)}
-                <polyline points={financeLine("gross")} transform="translate(24 0)" fill="none" stroke="#b8ff57" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
-                <polyline points={financeLine("school")} transform="translate(24 0)" fill="none" stroke="#34d399" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
-                <polyline points={financeLine("zeroq")} transform="translate(24 0)" fill="none" stroke="#a78bfa" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+                <polyline points={financeLine} transform="translate(24 0)" fill="none" stroke="#b8ff57" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
+                
+                
                 {financeTrend.map((point,index)=><g key={point.label}><text x={24+(index/5)*560} y="178" fill="#87958c" fontSize="11" textAnchor="middle">{point.label}</text><circle cx={24+(index/5)*560} cy={150-(point.gross/financeMax)*130} r="3.5" fill="#b8ff57"/></g>)}
               </svg>
             </div>
-            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-[11px] text-white/55"><span><i className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#b8ff57]"/>Fees generated</span><span><i className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#34d399]"/>School fee</span><span><i className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#a78bfa]"/>ZeroQ share</span></div>
+            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-[11px] text-white/55"><span><i className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#b8ff57]"/>Confirmed payments</span></div>{successfulPayments.length===0 && <p className="mt-3 text-xs text-white/40">No confirmed payment transactions recorded yet.</p>}
           </section>
           <section className="rounded-2xl border border-white/10 bg-white/[.045] p-4 sm:p-5">
-            <h3 className="text-sm font-semibold">Per-admission split</h3><p className="mt-1 text-xs text-white/45">Allocation of each KSh 180 fee</p>
-            <div className="mt-5 flex items-center justify-center"><div className="relative h-40 w-40 rounded-full" style={{background:"conic-gradient(#b8ff57 0deg 300deg,#34d399 300deg 360deg)"}}><div className="absolute inset-5 flex flex-col items-center justify-center rounded-full bg-[#101812]"><b className="text-2xl">180</b><span className="text-[10px] text-white/45">KSh total</span></div></div></div>
-            <div className="mt-5 space-y-3"><div className="flex items-center justify-between gap-3 text-sm"><span className="flex items-center gap-2 text-white/65"><i className="h-2.5 w-2.5 rounded-full bg-[#b8ff57]"/>ZeroQ retains</span><b>KSh 150 · 83.3%</b></div><div className="flex items-center justify-between gap-3 text-sm"><span className="flex items-center gap-2 text-white/65"><i className="h-2.5 w-2.5 rounded-full bg-[#34d399]"/>School fee</span><b>KSh 30 · 16.7%</b></div></div>
-            <p className="mt-4 rounded-xl border border-white/10 bg-black/20 p-3 text-xs leading-5 text-white/45">School fee covers partnership, file processing and data consent for each admitted student. Totals are calculated from issued admissions; they are not payment reconciliation figures.</p>
+            <h3 className="text-sm font-semibold">Payment integration</h3>
+            <p className="mt-1 text-xs text-white/45">Actual transaction state, not estimated admission fees.</p>
+            <div className="mt-5 grid grid-cols-2 gap-3">
+              <div className="rounded-xl border border-white/10 bg-black/20 p-3"><p className="text-[10px] text-white/40">Successful</p><b className="mt-1 block text-xl">{successfulPayments.length}</b></div>
+              <div className="rounded-xl border border-white/10 bg-black/20 p-3"><p className="text-[10px] text-white/40">Failed</p><b className="mt-1 block text-xl">{failedPaymentCount}</b></div>
+              <div className="rounded-xl border border-white/10 bg-black/20 p-3"><p className="text-[10px] text-white/40">Pending</p><b className="mt-1 block text-xl">{pendingPaymentCount}</b></div>
+              <div className="rounded-xl border border-white/10 bg-black/20 p-3"><p className="text-[10px] text-white/40">KES received</p><b className="mt-1 block text-xl">KSh {confirmedPaymentTotal.toLocaleString("en-KE")}</b></div>
+            </div>
+            <p className="mt-4 rounded-xl border border-amber-300/15 bg-amber-300/[0.05] p-3 text-xs leading-5 text-amber-100/70">Cyzora collection and signed webhook reconciliation are not yet configured. Do not treat an admission as a payment or calculate a school/ZeroQ split until the commercial terms are confirmed.</p>
           </section>
         </div>
-        <div className="grid gap-3 sm:grid-cols-3"><article className="rounded-xl border border-white/10 bg-black/20 p-4"><p className="text-xs text-white/45">School allocation</p><p className="mt-1 text-xl font-semibold">KSh {schoolAllocation.toLocaleString("en-KE")}</p><p className="mt-1 text-[11px] text-white/40">KSh 30 × {admittedRecords.length} admissions</p></article><article className="rounded-xl border border-white/10 bg-black/20 p-4"><p className="text-xs text-white/45">ZeroQ retained</p><p className="mt-1 text-xl font-semibold">KSh {zeroqRevenue.toLocaleString("en-KE")}</p><p className="mt-1 text-[11px] text-white/40">KSh 150 × {admittedRecords.length} admissions</p></article><article className="rounded-xl border border-white/10 bg-black/20 p-4"><p className="text-xs text-white/45">Fees generated</p><p className="mt-1 text-xl font-semibold">KSh {grossRevenue.toLocaleString("en-KE")}</p><p className="mt-1 text-[11px] text-white/40">KSh 180 × {admittedRecords.length} admissions</p></article></div>
+        <div className="grid gap-3 sm:grid-cols-3"><article className="rounded-xl border border-white/10 bg-black/20 p-4"><p className="text-xs text-white/45">Confirmed payments</p><p className="mt-1 text-xl font-semibold">KSh {confirmedPaymentTotal.toLocaleString("en-KE")}</p><p className="mt-1 text-[11px] text-white/40">{successfulPayments.length} successful transactions</p></article><article className="rounded-xl border border-white/10 bg-black/20 p-4"><p className="text-xs text-white/45">Pending transactions</p><p className="mt-1 text-xl font-semibold">{pendingPaymentCount}</p><p className="mt-1 text-[11px] text-white/40">Awaiting provider confirmation</p></article><article className="rounded-xl border border-white/10 bg-black/20 p-4"><p className="text-xs text-white/45">Failed transactions</p><p className="mt-1 text-xl font-semibold">{failedPaymentCount}</p><p className="mt-1 text-[11px] text-white/40">Require reconciliation</p></article></div>
       </section>}
       {isPlatformAdmin && <section data-dashboard-tab-panel="more" className={`grid gap-3 sm:grid-cols-2 ${activeTab==="more" ? "" : "hidden"}`}>
         <Link href="/dashboard/staff?tab=intake" data-dashboard-tab="intake" className="rounded-2xl border border-white/10 bg-white/[0.045] p-4 hover:border-emerald-300/30"><p className="text-sm font-semibold">Intake</p><p className="mt-1 text-xs text-white/45">Admissions periods and opening dates</p></Link>
@@ -310,10 +333,10 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
       </section>}
       <section className={"glass-panel rounded-2xl border border-white/10 bg-white/[0.035] p-5 "+(activeTab==="applications"?"":"hidden")} data-dashboard-tab-panel="applications"><div className="flex items-center justify-between"><h2 className="text-lg font-semibold">{isPlatformAdmin ? "Application activity" : "Applications"}</h2><span className="text-xs text-white/45">{applications?.length ?? 0} records</span></div>
         {!applications?.length ? <div className="empty-state"><span className="empty-icon"><FileText size={21}/></span><b>No applications yet</b><p>Applications will appear here as learners apply to schools.</p><button type="button" data-dashboard-tab="learners">View learners</button></div> : <div className="mt-4 space-y-4">{applications.map(app=>{const learner=learners?.find(l=>l.id===app.learner_id);const intake=learnerIntakes?.find(item=>item.id===app.intake_id);const docs=(documents??[]).filter(d=>d.application_id===app.id);return <article key={app.id} className="rounded-xl border border-white/10 bg-black/20 p-4"><div className="flex flex-wrap items-start justify-between gap-2"><div><b>{intake?.learner_full_name ?? (`${learner?.first_name ?? ""} ${learner?.last_name ?? ""}`.trim() || "Learner")}</b><p className="mt-1 text-xs text-white/45">{app.application_number ?? app.id} · {intake?.zeroq_id ?? learner?.zeroq_id ?? "Learner ID pending"}</p><p className="mt-1 text-xs text-white/45">{intake?.kjsea_reference ? `KJSEA: ${intake.kjsea_reference} · ` : learner?.kjsea_reference ? `KJSEA: ${learner.kjsea_reference} · ` : ""}{intake?.boarding_preference ?? learner?.boarding_preference ?? "Boarding preference not set"}</p></div><span className="rounded-full bg-white/10 px-3 py-1 text-xs capitalize text-emerald-200">{app.status.replace("_"," ")}</span></div>
-          {docs.map(doc=><div key={doc.id} className="mt-3 rounded-lg border border-white/10 p-3"><div className="flex justify-between gap-2 text-xs"><span>{doc.document_type} · {doc.original_filename}</span><span className="capitalize text-white/50">{doc.status}</span></div>{isAdmin && <form action={reviewDocument} className="mt-2 flex flex-wrap gap-2"><input type="hidden" name="documentId" value={doc.id}/><input name="note" placeholder="Review note (optional)" defaultValue={doc.review_note ?? ""} className="min-w-0 flex-1 rounded-md bg-black/30 px-2 py-2 text-xs"/><SendButton name="status" value="verified" className="zeroq-verify-action">Verify</SendButton><button name="status" value="rejected" className="rounded-md border border-red-400/30 px-3 py-2 text-xs text-red-200">Reject</button></form>}</div>)}
-          {isAdmin && <form action={reviewApplication} className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto]"><input type="hidden" name="applicationId" value={app.id}/><select name="status" defaultValue={app.status} className="rounded-lg border border-white/10 bg-[#101b16] px-3 py-2 text-xs"><option value="under_review">Under review</option><option value="needs_correction">Needs correction</option><option value="accepted">Accept</option><option value="waitlisted">Waitlist</option><option value="rejected">Reject</option></select><input name="note" defaultValue={app.decision_note ?? ""} placeholder="Decision note (optional)" className="rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-xs"/><button className="rounded-lg bg-emerald-300 px-3 py-2 text-xs font-semibold text-[#07100d]">Save review</button></form>}
+          {docs.map(doc=><div key={doc.id} className="mt-3 rounded-lg border border-white/10 p-3"><div className="flex flex-wrap items-center justify-between gap-2 text-xs"><span className="min-w-0 break-words">{doc.document_type} · {doc.original_filename} <small className="ml-1 text-white/35">{Math.max(1,Math.round(Number(doc.file_size_bytes ?? 0)/1024))} KB</small></span><span className="capitalize text-white/50">{String(doc.status).replaceAll("_"," ")}</span></div><div className="mt-2 flex flex-wrap items-center gap-3 text-xs">{doc.previewUrl ? <a href={doc.previewUrl} target="_blank" rel="noopener noreferrer" className="text-emerald-200 underline underline-offset-4">Open original document ↗</a> : <span className="text-amber-200/70">Preview unavailable — check storage access</span>}</div>{isAdmin && app.status!=="accepted" && <form action={reviewDocument} className="mt-3 flex flex-wrap gap-2"><input type="hidden" name="documentId" value={doc.id}/><input name="note" placeholder="Review note (optional)" defaultValue={doc.review_note ?? ""} className="min-w-0 flex-1 rounded-md bg-black/30 px-2 py-2 text-xs"/><SendButton name="status" value="verified" className="zeroq-verify-action">Verify</SendButton><button name="status" value="rejected" className="rounded-md border border-red-400/30 px-3 py-2 text-xs text-red-200">Reject</button></form>}</div>)}
+          {isAdmin && !["accepted","rejected","waitlisted"].includes(app.status) && <form action={reviewApplication} className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto]"><input type="hidden" name="applicationId" value={app.id}/><select name="status" defaultValue={app.status} className="rounded-lg border border-white/10 bg-[#101b16] px-3 py-2 text-xs"><option value="under_review">Under review</option><option value="needs_correction">Needs correction</option><option value="waitlisted">Waitlist</option><option value="rejected">Reject</option></select><input name="note" defaultValue={app.decision_note ?? ""} placeholder="Decision note (optional)" className="rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-xs"/><button className="rounded-lg bg-emerald-300 px-3 py-2 text-xs font-semibold text-[#07100d]">Save review</button></form>}
           {app.admission_number && <p className="mt-3 rounded-lg bg-emerald-300/10 p-3 text-xs text-emerald-200">Admission issued: {app.admission_number} · Stream {app.stream_name ?? "Pending"}</p>}
-          {isAdmin && app.status!=="accepted" && app.application_number && <form action={confirmAdmission} className="mt-3 grid gap-2 rounded-lg border border-emerald-300/20 bg-emerald-300/[0.04] p-3 sm:grid-cols-[1fr_auto]"><input type="hidden" name="applicationId" value={app.id}/><label className="text-xs text-white/60">Confirm admission · Reserved {app.reserved_admission_number ?? app.application_number}<input required name="streamName" maxLength={80} placeholder="Assign stream e.g. STEM A" className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-xs"/></label><button className="self-end rounded-lg bg-emerald-300 px-4 py-2.5 text-xs font-semibold text-[#07100d]">Confirm & issue</button></form>}
+          {isAdmin && ["submitted","under_review","needs_correction"].includes(app.status) && app.application_number && <form action={confirmAdmission} className="mt-3 grid gap-2 rounded-lg border border-emerald-300/20 bg-emerald-300/[0.04] p-3 sm:grid-cols-[1fr_auto]"><input type="hidden" name="applicationId" value={app.id}/><label className="text-xs text-white/60">Confirm admission · Reserved {app.reserved_admission_number ?? app.application_number}<input required name="streamName" maxLength={80} placeholder="Assign stream e.g. STEM A" className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-xs"/></label><button className="self-end rounded-lg bg-emerald-300 px-4 py-2.5 text-xs font-semibold text-[#07100d]">Confirm after document review</button></form>}
         </article>})}</div>}
       </section>
       <aside className={`dashboard-aside space-y-5 ${isGateStaff ? "w-full" : ""}`}>

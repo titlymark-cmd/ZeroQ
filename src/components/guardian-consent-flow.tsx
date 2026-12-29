@@ -57,10 +57,9 @@ export function GuardianConsentFlow({ zeroqId, kjseaReference, onVerified }: {
       p_declaration_version:CONSENT_VERSION,
       p_signature_name:signatureName,
     });
-    await supabase.auth.signOut();
     setBusy(false);
     if(consentError||data!==true){setError(consentError?.message||"Guardian consent could not be recorded.");return;}
-    setSuccess("Guardian consent verified and recorded.");
+    setSuccess("Guardian consent verified. Your parent account is active; continue to the parent portal to manage this learner.");
     onVerified();
   }
 

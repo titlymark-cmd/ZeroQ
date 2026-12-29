@@ -9,6 +9,14 @@ import { runRulesVerification } from "@/lib/zeroq/verification";
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const ALLOWED_TYPES = new Set(["application/pdf", "image/jpeg", "image/png"]);
 
+async function detectDocumentMimeType(file: File): Promise<string | null> {
+  const bytes = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+  if (bytes.length >= 5 && String.fromCharCode(...bytes.slice(0, 5)) === "%PDF-") return "application/pdf";
+  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "image/jpeg";
+  if (bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47 && bytes[4] === 0x0d && bytes[5] === 0x0a && bytes[6] === 0x1a && bytes[7] === 0x0a) return "image/png";
+  return null;
+}
+
 export async function addLearner(formData: FormData) {
   const { user } = await requireRole(["parent"]);
   const firstName = String(formData.get("firstName") ?? "").trim();
@@ -61,7 +69,7 @@ export async function addLearner(formData: FormData) {
 }
 
 export async function createDraftApplication(formData: FormData) {
-  await requireRole(["parent"]);
+  const { user } = await requireRole(["parent"]);
   const learnerId = String(formData.get("learnerId") ?? "");
   const schoolId = String(formData.get("schoolId") ?? "");
   const periodId = String(formData.get("periodId") ?? "");
@@ -70,6 +78,17 @@ export async function createDraftApplication(formData: FormData) {
   }
 
   const supabase = await createClient();
+  const { data: learner, error: learnerError } = await supabase.from("learners")
+    .select("id,zeroq_id").eq("id", learnerId).eq("parent_id", user.id).single();
+  if (learnerError || !learner) redirect("/dashboard?error=Choose%20a%20learner%20linked%20to%20your%20parent%20account");
+  if (learner.zeroq_id) {
+    const { data: intake } = await supabase.from("learner_intakes")
+      .select("id,status,guardian_consent_status,guardian_auth_user_id")
+      .eq("zeroq_id", learner.zeroq_id).maybeSingle();
+    if (intake && (intake.status !== "verified" || intake.guardian_consent_status !== "verified" || intake.guardian_auth_user_id !== user.id)) {
+      redirect("/dashboard?error=The%20school%20must%20verify%20the%20learner%20registration%20and%20guardian%20consent%20before%20an%20application%20can%20start");
+    }
+  }
   const { data, error } = await supabase.from("applications").insert({
     learner_id: learnerId,
     school_id: schoolId,
@@ -93,16 +112,32 @@ export async function uploadApplicationDocument(formData: FormData) {
   if (!/^[0-9a-f-]{36}$/i.test(applicationId) || !(file instanceof File) || file.size === 0) {
     redirect("/dashboard?error=Choose%20a%20valid%20document");
   }
-  if (file.size > MAX_FILE_SIZE || !ALLOWED_TYPES.has(file.type)) {
-    redirect("/dashboard?error=Documents%20must%20be%20PDF%2C%20JPG%20or%20PNG%20and%20under%2010MB");
+  const detectedMimeType = await detectDocumentMimeType(file);
+  if (!detectedMimeType || (file.type && file.type !== detectedMimeType)) {
+    redirect("/dashboard?error=The%20file%20content%20does%20not%20match%20a%20supported%20PDF%2C%20JPG%20or%20PNG%20document");
   }
   if (!documentType || documentType.length > 80) redirect("/dashboard?error=Enter%20the%20document%20type");
 
   const supabase = await createClient();
   const { data: application, error: applicationError } = await supabase
-    .from("applications").select("id,status,verification_status").eq("id", applicationId).single();
+    .from("applications").select("id,school_id,status,verification_status").eq("id", applicationId).single();
   if (applicationError || !application || !(application.status === "draft" || application.verification_status === "flagged")) {
     redirect("/dashboard?error=This%20application%20cannot%20accept%20documents");
+  }
+  const [{ data: schoolCriteria }, { data: defaultCriteria }] = await Promise.all([
+    supabase.from("zeroq_verification_criteria")
+      .select("allowed_mime_types,max_file_size_bytes")
+      .eq("school_id", application.school_id).eq("active", true).maybeSingle(),
+    supabase.from("zeroq_verification_criteria")
+      .select("allowed_mime_types,max_file_size_bytes")
+      .is("school_id", null).eq("active", true).maybeSingle(),
+  ]);
+  const criteria = schoolCriteria ?? defaultCriteria;
+  const allowedMimeTypes: string[] = criteria?.allowed_mime_types ?? [...ALLOWED_TYPES];
+  const maxFileSizeBytes = Math.min(Number(criteria?.max_file_size_bytes ?? MAX_FILE_SIZE), MAX_FILE_SIZE);
+  if (!allowedMimeTypes.includes(detectedMimeType) || file.size > maxFileSizeBytes) {
+    const maxMb = Math.max(1, Math.round(maxFileSizeBytes / 1048576));
+    redirect(`/dashboard?error=${encodeURIComponent(`This school accepts PDF, JPG or PNG files up to ${maxMb} MB.`)}`);
   }
 
   const cleanName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-100) || "document";
@@ -119,7 +154,7 @@ export async function uploadApplicationDocument(formData: FormData) {
     document_type: documentType,
     storage_path: storagePath,
     original_filename: cleanName,
-    mime_type: file.type,
+    mime_type: detectedMimeType,
     file_size_bytes: file.size,
   });
   if (recordError) {
@@ -159,7 +194,7 @@ export async function submitApplication(formData: FormData) {
             from: process.env.RESEND_FROM_EMAIL,
             to: [school.contact_email],
             subject: `ZeroQ review required · ${application.application_number ?? "New application"}`,
-            html: `<div style="font-family:Arial,sans-serif;color:#17251c"><h2>ZeroQ document review</h2><p>A submitted application needs a school officer's attention.</p><p><b>School:</b> ${String(school.name ?? "Your school").replace(/[&<>"]/g,"")}</p><p><b>Reference:</b> ${String(application.application_number ?? applicationId).replace(/[&<>"]/g,"")}</p><p><a href="https://zero-q-nova-elimu-pro.vercel.app/dashboard/staff">Open the secure ZeroQ review queue</a></p><p>Documents remain inside ZeroQ and are not attached to this email.</p></div>`,
+            html: `<div style="font-family:Arial,sans-serif;color:#17251c"><h2>ZeroQ document review</h2><p>A submitted application needs a school officer's attention.</p><p><b>School:</b> ${String(school.name ?? "Your school").replace(/[&<>"]/g,"")}</p><p><b>Reference:</b> ${String(application.application_number ?? applicationId).replace(/[&<>"]/g,"")}</p><p><a href="${(process.env.NEXT_PUBLIC_SITE_URL || "https://zero-q-nova-elimu-pro.vercel.app").replace(/\/+$/, "")}/dashboard/staff">Open the secure ZeroQ review queue</a></p><p>Documents remain inside ZeroQ and are not attached to this email.</p></div>`,
           }),
         }).catch(() => null);
       }

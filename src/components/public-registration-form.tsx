@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { ArrowRight, CheckCircle2, LoaderCircle, ShieldCheck } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { SearchableSchoolSelect } from "@/components/searchable-school-select";
@@ -34,6 +35,7 @@ export function PublicRegistrationForm() {
   const [guardianVerified, setGuardianVerified] = useState(false);
   const [declarationAccepted, setDeclarationAccepted] = useState(false);
   const [error, setError] = useState("");
+  const router = useRouter();
   const [form, setForm] = useState({ learner_full_name:"", date_of_birth:"", kjsea_reference:"", junior_school:"", county:"", guardian_name:"", guardian_relationship:"Parent", guardian_phone:"", selected_school_id:"", boarding_preference:"Either", career_interests:"" });
 
   useEffect(() => {
@@ -106,11 +108,10 @@ export function PublicRegistrationForm() {
       p_declaration_version: CONSENT_VERSION,
       p_signature_name: signatureName,
     });
-    await supabase.auth.signOut();
     setVerifying(false);
     if (consentError) { setError(consentError.message); return; }
     setGuardianVerified(true);
-    setMessage("Guardian verified. Their consent has been securely recorded with the learner's school admission record.");
+    setMessage("Guardian verified. Their parent account is active and linked to this learner.");
   }
 
   return <section className="public-register-layout">
@@ -122,7 +123,7 @@ export function PublicRegistrationForm() {
       <div className="public-form-grid"><label>Current junior school<input required maxLength={160} value={form.junior_school} onChange={e=>change("junior_school",e.target.value)} placeholder="Junior school name"/></label><label>County<select required value={form.county} onChange={e=>change("county",e.target.value)}><option value="">Select county</option>{counties.map(c=><option key={c}>{c}</option>)}</select></label></div>
 
       <div className="form-section-heading"><span>02</span><b>Parent / guardian</b></div>
-      <p className="form-hint">A parent or recognised guardian must verify their phone and accept the admission declaration. They do not need to create or use a ZeroQ dashboard.</p>
+      <p className="form-hint">A parent or recognised guardian must verify their phone and accept the declaration. Their verified phone becomes the parent portal sign-in; the learner never gets an account.</p>
       <div className="public-form-grid">
         <label className="public-consent"><input type="radio" name="guardianMode" checked={guardianMode==="available"} disabled={!!intakeId} onChange={()=>setGuardianMode("available")}/><span>Parent / guardian is available</span></label>
         <label className="public-consent"><input type="radio" name="guardianMode" checked={guardianMode==="later"} disabled={!!intakeId} onChange={()=>setGuardianMode("later")}/><span>I need help finding a guardian</span></label>
@@ -131,7 +132,7 @@ export function PublicRegistrationForm() {
         <label>Guardian full name<input required minLength={3} maxLength={160} value={form.guardian_name} onChange={e=>change("guardian_name",e.target.value)} placeholder="Parent or guardian's full name"/></label>
         <div className="public-form-grid"><label>Relationship<select required value={form.guardian_relationship} onChange={e=>change("guardian_relationship",e.target.value)}><option>Parent</option><option>Guardian</option><option>Other</option></select></label><label>Guardian mobile number<input required type="tel" pattern="(\+254|0)[0-9]{9}" value={form.guardian_phone} onChange={e=>change("guardian_phone",e.target.value)} placeholder="0712345678"/></label></div>
       </>}
-      {guardianMode==="later" && <div className="public-form-success"><b>You can still save your learner details.</b><span>ZeroQ will mark guardian consent as pending. Please ask a parent, recognised guardian or the selected school's admissions office for assistance. Admission cannot be submitted until consent is verified or the school records an authorised exception.</span></div>}
+      {guardianMode==="later" && <div className="public-form-success"><b>You can still save your learner details.</b><span>ZeroQ will mark guardian consent as pending. Please ask a parent, recognised guardian or the selected school's admissions office for assistance. Online admission cannot proceed until a parent or recognised guardian verifies. Please ask them to continue or contact the selected school for assistance.</span></div>}
 
       <div className="form-section-heading"><span>03</span><b>School preference</b></div>
       <label>First-choice senior school<SearchableSchoolSelect schools={schools} name="selectedSchoolSearch" value={form.selected_school_id} onValueChange={value=>change("selected_school_id",value)} placeholder="Type a school name or county…" required disabled={loadingSchools}/></label>
@@ -154,7 +155,7 @@ export function PublicRegistrationForm() {
         <button type="button" className="button-primary full-button zeroq-uiverse-send zeroq-verify-action" onClick={confirmGuardian} disabled={verifying || !declarationAccepted}>{verifying ? "Verifying consent…" : "Verify and record guardian consent"}</button>
         <button type="button" className="button-quiet" onClick={sendGuardianCode} disabled={sendingCode}>Resend code</button>
       </>}
-      {guardianVerified && <p className="form-hint"><CheckCircle2 size={16}/> Guardian consent verified and recorded.</p>}
+      {guardianVerified && <><p className="form-hint"><CheckCircle2 size={16}/> Guardian consent verified and recorded.</p><button type="button" className="button-primary full-button" onClick={()=>router.push("/dashboard")}>Open parent dashboard <ArrowRight size={18}/></button></>}
     </section>}
   </section>;
 }

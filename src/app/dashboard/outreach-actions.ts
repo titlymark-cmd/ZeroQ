@@ -48,6 +48,46 @@ export async function importSchoolContacts(raw: string) {
   return { ok: true, message: `Import complete. ${inserted} new contacts saved; ${rows.length - inserted} were already present; ${invalid} entries were skipped. Total saved contacts: ${count ?? "—"}.` };
 }
 
+export async function setSchoolContactVerified(contactId: string) {
+  const { user } = await requireRole(["platform_admin"]);
+  if (!/^[0-9a-f-]{36}$/i.test(contactId)) return { ok: false, message: "Invalid contact record." };
+  const db = adminDb();
+  const { data, error } = await db.from("school_outreach_contacts")
+    .update({ verification_status: "verified" })
+    .eq("id", contactId)
+    .eq("verification_status", "pending")
+    .select("id,school_name,opted_out")
+    .maybeSingle();
+  if (error) return { ok: false, message: `Could not verify contact: ${error.message}` };
+  if (!data) return { ok: false, message: "This contact is no longer pending verification. Refresh the directory." };
+  const { error: auditError } = await db.from("audit_logs").insert({
+    actor_id: user.id, action: "school_outreach_contact_verified", entity_type: "school_outreach_contact",
+    entity_id: data.id, metadata: { school_name: data.school_name, opted_out: data.opted_out },
+  });
+  if (auditError) console.error("[ZeroQ] Contact verification audit failed:", auditError.message);
+  return { ok: true, message: data.opted_out ? "Contact verified, but it remains opted out and cannot receive SMS." : "Contact verified. It is now eligible for review before outreach." };
+}
+
+export async function optOutSchoolContact(contactId: string) {
+  const { user } = await requireRole(["platform_admin"]);
+  if (!/^[0-9a-f-]{36}$/i.test(contactId)) return { ok: false, message: "Invalid contact record." };
+  const db = adminDb();
+  const { data, error } = await db.from("school_outreach_contacts")
+    .update({ opted_out: true })
+    .eq("id", contactId)
+    .eq("opted_out", false)
+    .select("id,school_name")
+    .maybeSingle();
+  if (error) return { ok: false, message: `Could not update opt-out status: ${error.message}` };
+  if (!data) return { ok: false, message: "This contact is already opted out or no longer exists." };
+  const { error: auditError } = await db.from("audit_logs").insert({
+    actor_id: user.id, action: "school_outreach_contact_opted_out", entity_type: "school_outreach_contact",
+    entity_id: data.id, metadata: { school_name: data.school_name },
+  });
+  if (auditError) console.error("[ZeroQ] Contact opt-out audit failed:", auditError.message);
+  return { ok: true, message: "Contact opted out and excluded from future outreach." };
+}
+
 export async function sendSchoolOutreach(messageTemplate: string, confirmed: boolean) {
   const { user } = await requireRole(["platform_admin"]);
   if (!confirmed) return { ok: false, message: "Confirm that these are authorised institutional contacts before sending." };
@@ -55,25 +95,43 @@ export async function sendSchoolOutreach(messageTemplate: string, confirmed: boo
   if (template.length < 20 || template.length > 1000 || !template.includes("{{school_name}}")) {
     return { ok: false, message: "Message must be 20–1,000 characters and include {{school_name}} for personalisation." };
   }
-  if (!process.env.MOBILESASA_TOKEN || !process.env.MOBILESASA_SENDER_ID) {
-    return { ok: false, message: "MobileSasa is not configured. Add MOBILESASA_TOKEN and MOBILESASA_SENDER_ID to Vercel production environment variables." };
+  const mobileSasaToken = process.env.MOBILESASA_TOKEN ?? process.env.MOBILESASA_API_KEY;
+  if (!mobileSasaToken || !process.env.MOBILESASA_SENDER_ID) {
+    return { ok: false, message: "MobileSasa is not configured. Add MOBILESASA_API_KEY (or MOBILESASA_TOKEN) and MOBILESASA_SENDER_ID to Vercel production environment variables." };
   }
   const db = adminDb();
   const { data: contacts, error } = await db.from("school_outreach_contacts")
-    .select("id,school_name,phone").eq("opted_out", false).neq("sms_status", "accepted")
+    .select("id,school_name,phone")
+    .eq("verification_status", "verified")
+    .eq("opted_out", false)
+    .eq("sms_status", "not_sent")
     .order("created_at", { ascending: true }).limit(300);
-  if (error) return { ok: false, message: `Could not load recipients: ${error.message}` };
-  if (!contacts?.length) return { ok: false, message: "There are no eligible unsent contacts in the list." };
+  if (error) return { ok: false, message: `Could not load verified recipients: ${error.message}` };
+  if (!contacts?.length) return { ok: false, message: "No verified, non-opted-out contacts are ready. Verify each school contact before sending." };
 
   let accepted = 0;
   let failed = 0;
   const errors: string[] = [];
   for (const contact of contacts) {
+    const { data: claimed, error: claimError } = await db.from("school_outreach_contacts")
+      .update({ sms_status: "sending", last_sms_at: new Date().toISOString(), last_sms_error: null })
+      .eq("id", contact.id)
+      .eq("verification_status", "verified")
+      .eq("opted_out", false)
+      .eq("sms_status", "not_sent")
+      .select("id")
+      .maybeSingle();
+    if (claimError) {
+      failed++;
+      errors.push(`${contact.school_name}: Could not reserve recipient: ${claimError.message}`);
+      continue;
+    }
+    if (!claimed) continue;
     const message = template.replace(/{{\s*school_name\s*}}/g, contact.school_name);
     try {
       const response = await fetch("https://api.mobilesasa.com/v1/send/message", {
         method: "POST",
-        headers: { Authorization: `Bearer ${process.env.MOBILESASA_TOKEN}`, "Content-Type": "application/json" },
+        headers: { Authorization: `Bearer ${mobileSasaToken}`, "Content-Type": "application/json" },
         body: JSON.stringify({ senderID: process.env.MOBILESASA_SENDER_ID, phone: contact.phone, message }),
         cache: "no-store",
       });
@@ -93,13 +151,16 @@ export async function sendSchoolOutreach(messageTemplate: string, confirmed: boo
       errors.push(`${contact.school_name}: ${message}`);
     }
   }
-  await db.from("school_outreach_campaign_logs").insert({
-    created_by: user.id, message_template: template, total_recipients: contacts.length,
+  const attempted = accepted + failed;
+  const { error: campaignLogError } = await db.from("school_outreach_campaign_logs").insert({
+    created_by: user.id, message_template: template, total_recipients: attempted,
     accepted_count: accepted, failed_count: failed,
   });
-  await db.from("audit_logs").insert({
+  const { error: auditError } = await db.from("audit_logs").insert({
     actor_id: user.id, action: "school_outreach_campaign_sent", entity_type: "school_outreach_campaign",
-    metadata: { total: contacts.length, accepted, failed },
+    metadata: { total: attempted, accepted, failed },
   });
-  return { ok: true, message: `Provider accepted ${accepted} of ${contacts.length} messages; ${failed} failed. Acceptance is not handset delivery confirmation. ${contacts.length === 300 ? "The batch limit was reached; run again for remaining eligible contacts." : ""}`, errors: errors.slice(0, 8) };
+  if (campaignLogError) console.error("[ZeroQ] Outreach campaign log failed:", campaignLogError.message);
+  if (auditError) console.error("[ZeroQ] Outreach audit log failed:", auditError.message);
+  return { ok: true, message: `Provider accepted ${accepted} of ${attempted} verified messages; ${failed} failed. Acceptance is not handset delivery confirmation. ${attempted === 300 ? "The batch limit was reached; review remaining verified contacts before sending again." : ""}`, errors: errors.slice(0, 8) };
 }

@@ -69,7 +69,7 @@ export async function addLearner(formData: FormData) {
 }
 
 export async function createDraftApplication(formData: FormData) {
-  await requireRole(["parent"]);
+  const { user } = await requireRole(["parent"]);
   const learnerId = String(formData.get("learnerId") ?? "");
   const schoolId = String(formData.get("schoolId") ?? "");
   const periodId = String(formData.get("periodId") ?? "");
@@ -79,13 +79,13 @@ export async function createDraftApplication(formData: FormData) {
 
   const supabase = await createClient();
   const { data: learner, error: learnerError } = await supabase.from("learners")
-    .select("id,zeroq_id").eq("id", learnerId).eq("parent_id", (await requireRole(["parent"])).user.id).single();
+    .select("id,zeroq_id").eq("id", learnerId).eq("parent_id", user.id).single();
   if (learnerError || !learner) redirect("/dashboard?error=Choose%20a%20learner%20linked%20to%20your%20parent%20account");
   if (learner.zeroq_id) {
     const { data: intake } = await supabase.from("learner_intakes")
       .select("id,status,guardian_consent_status,guardian_auth_user_id")
       .eq("zeroq_id", learner.zeroq_id).maybeSingle();
-    if (intake && (intake.status !== "verified" || intake.guardian_consent_status !== "verified" || intake.guardian_auth_user_id !== (await requireRole(["parent"])).user.id)) {
+    if (intake && (intake.status !== "verified" || intake.guardian_consent_status !== "verified" || intake.guardian_auth_user_id !== user.id)) {
       redirect("/dashboard?error=The%20school%20must%20verify%20the%20learner%20registration%20and%20guardian%20consent%20before%20an%20application%20can%20start");
     }
   }

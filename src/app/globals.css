@@ -681,3 +681,7 @@ p,small{font-weight:650}
 .zeroq-feedback-toast>span:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}
 .zeroq-feedback-toast>button{width:26px;height:26px;border-radius:8px;color:inherit;font-size:20px;line-height:1}
 @keyframes zeroq-toast-in{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+
+.zeroq-uiverse-send.zeroq-verify-action{background:#39a96b!important;color:#07100d!important;font-size:12px!important;padding:.55em .8em!important;border-radius:12px!important;min-height:36px}
+.zeroq-uiverse-send.zeroq-verify-action.is-verified{background:rgba(52,211,153,.12)!important;border:1px solid rgba(52,211,153,.35)!important;color:#a7f3d0!important}
+.zeroq-uiverse-send.zeroq-verify-action:disabled{opacity:.45!important}

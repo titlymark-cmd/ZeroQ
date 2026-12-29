@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { importSchoolContacts, sendSchoolOutreach } from "../outreach-actions";
+import { importSchoolContacts, sendSchoolOutreach, setSchoolContactVerified } from "../outreach-actions";
 
 type Contact = { id:string; school_name:string; phone:string; category:string; verification_status:string; sms_status:string; opted_out:boolean };
 const initialMessage = "Dear {{school_name}},\n\nLong admission queues, crowded offices and piles of paperwork cost schools valuable time and resources.\n\nZeroQ by ElimuNova helps parents submit supplementary admission documents online while schools receive, verify and manage applications through a dedicated dashboard.\n\nJoin our 2027 Founding Schools Pilot and enjoy FREE access for one complete admissions cycle, with no setup or subscription fees.\n\nInterested in a free demonstration? Call 0798180082.\n\nZEROQ | Powered by ElimuNova";
@@ -17,11 +17,12 @@ export function SchoolOutreachPanel({ initialContacts, totalCount }: { initialCo
   const [errors, setErrors] = useState<string[]>([]);
   const [filter, setFilter] = useState("");
   const [busy, startTransition] = useTransition();
-  const eligible = contacts.filter(c => !c.opted_out && c.sms_status !== "accepted");
+  const eligible = contacts.filter(c => c.verification_status === "verified" && !c.opted_out && c.sms_status === "not_sent");
   const accepted = contacts.filter(c => c.sms_status === "accepted").length;
   const optedOut = contacts.filter(c => c.opted_out).length;
+  const needsVerification = contacts.filter(c => c.verification_status !== "verified").length;
   const preview = useMemo(() => {
-    const sample = contacts.find(c => !c.opted_out);
+    const sample = contacts.find(c => c.verification_status === "verified" && !c.opted_out) ?? contacts.find(c => !c.opted_out);
     return sample ? message.replace(/{{\\s*school_name\\s*}}/g, sample.school_name) : message.replace(/{{\\s*school_name\\s*}}/g, "[School Name]");
   }, [contacts, message]);
   const visibleContacts = contacts.filter(c => (c.school_name + " " + c.phone + " " + c.category).toLowerCase().includes(filter.toLowerCase()));
@@ -31,8 +32,17 @@ export function SchoolOutreachPanel({ initialContacts, totalCount }: { initialCo
     setNotice(result.message);
     if (result.ok) { setVcard(""); window.location.reload(); }
   });
+  const doVerify = (contact: Contact) => {
+    if (!window.confirm("Confirm that " + contact.school_name + " is an authorised institutional contact and this number belongs to its official representative?")) return;
+    startTransition(async () => {
+      setNotice(""); setErrors([]);
+      const result = await setSchoolContactVerified(contact.id);
+      setNotice(result.message);
+      if (result.ok) window.location.reload();
+    });
+  };
   const doSend = () => {
-    if (!window.confirm("Send this SMS to all " + eligible.length + " eligible contacts? This will use your MobileSasa balance.")) return;
+    if (!window.confirm("Send this SMS to all " + eligible.length + " verified, non-opted-out contacts that have not yet been contacted? This will use your MobileSasa balance.")) return;
     startTransition(async () => {
       setNotice(""); setErrors([]);
       const result = await sendSchoolOutreach(message, authorised);
@@ -53,8 +63,8 @@ export function SchoolOutreachPanel({ initialContacts, totalCount }: { initialCo
       </div>
     </section>
 
-    <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-      {[{label:"Total school contacts",value:totalCount,detail:"Saved in your network",icon:"◎"},{label:"Ready to contact",value:eligible.length,detail:"Not opted out or accepted",icon:"↗"},{label:"Provider accepted",value:accepted,detail:"Accepted by SMS provider",icon:"✓"},{label:"Opted out",value:optedOut,detail:"Excluded from campaigns",icon:"—"}].map((item,i)=><div key={item.label} className={panel+" p-4 sm:p-5"}><div className="flex items-center justify-between"><span className="text-xs text-white/45">{item.label}</span><span className="grid h-8 w-8 place-items-center rounded-xl bg-emerald-300/[0.08] text-sm text-emerald-200">{item.icon}</span></div><p className={"mt-4 text-3xl font-semibold tracking-tight "+(i===1?"text-emerald-200":"text-white")}>{item.value.toLocaleString()}</p><p className="mt-1 text-[11px] text-white/35">{item.detail}</p></div>)}
+    <section className="grid grid-cols-2 gap-3 xl:grid-cols-5">
+      {[{label:"Total school contacts",value:totalCount,detail:"Saved in your network",icon:"◎"},{label:"Ready to contact",value:eligible.length,detail:"Verified, not yet contacted",icon:"↗"},{label:"Needs verification",value:needsVerification,detail:"Cannot receive outreach yet",icon:"!"},{label:"Provider accepted",value:accepted,detail:"Accepted by SMS provider",icon:"✓"},{label:"Opted out",value:optedOut,detail:"Excluded from campaigns",icon:"—"}].map((item,i)=><div key={item.label} className={panel+" p-4 sm:p-5"}><div className="flex items-center justify-between"><span className="text-xs text-white/45">{item.label}</span><span className="grid h-8 w-8 place-items-center rounded-xl bg-emerald-300/[0.08] text-sm text-emerald-200">{item.icon}</span></div><p className={"mt-4 text-3xl font-semibold tracking-tight "+(i===1?"text-emerald-200":"text-white")}>{item.value.toLocaleString()}</p><p className="mt-1 text-[11px] text-white/35">{item.detail}</p></div>)}
     </section>
 
     {notice && <div role="status" className="rounded-2xl border border-emerald-300/20 bg-emerald-300/[0.08] px-4 py-3 text-sm text-emerald-100">{notice}</div>}
@@ -77,7 +87,7 @@ export function SchoolOutreachPanel({ initialContacts, totalCount }: { initialCo
         <div className="mt-4 rounded-2xl border border-white/[0.08] bg-[#06100b] p-4"><div className="flex items-center justify-between"><span className="text-[10px] font-semibold tracking-[.15em] text-white/35">LIVE PREVIEW</span><span className="text-[10px] text-emerald-200/70">Example recipient</span></div><p className="mt-3 whitespace-pre-wrap text-xs leading-6 text-white/65">{preview}</p></div>
         <p className="mt-3 rounded-xl bg-amber-200/[0.06] px-3 py-2.5 text-[11px] leading-5 text-amber-100/75">SMS length, segmentation and network rates may affect your MobileSasa balance. Provider acceptance is not proof of handset delivery.</p>
         <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-2xl border border-white/[0.08] bg-white/[0.02] p-3 text-xs leading-5 text-white/55"><input type="checkbox" checked={authorised} onChange={e=>setAuthorised(e.target.checked)} className="mt-1 h-4 w-4 accent-emerald-300"/><span>I confirm these are authorised institutional contact numbers, the outreach has a lawful basis, and all opt-outs are excluded.</span></label>
-        <button disabled={busy || !authorised || eligible.length===0 || !message.includes("{{school_name}}")} onClick={doSend} className="mt-4 w-full rounded-2xl border border-emerald-200/20 bg-emerald-300 px-4 py-3.5 text-sm font-semibold text-[#06110b] transition hover:bg-emerald-200 disabled:cursor-not-allowed disabled:opacity-35">{busy ? "Sending campaign…" : "Review & send to "+eligible.length+" schools"}</button>
+        <button disabled={busy || !authorised || eligible.length===0 || !message.includes("{{school_name}}")} onClick={doSend} className="mt-4 w-full rounded-2xl border border-emerald-200/20 bg-emerald-300 px-4 py-3.5 text-sm font-semibold text-[#06110b] transition hover:bg-emerald-200 disabled:cursor-not-allowed disabled:opacity-35">{busy ? "Sending campaign…" : "Review & send to "+eligible.length+" verified schools"}</button>
         <p className="mt-2 text-center text-[10px] text-white/30">A final confirmation is required before any SMS is sent.</p>
       </section>
     </div>
@@ -85,7 +95,7 @@ export function SchoolOutreachPanel({ initialContacts, totalCount }: { initialCo
     <section className={panel+" overflow-hidden"}>
       <div className="flex flex-col gap-3 border-b border-white/[0.07] p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6"><div><div className="flex items-center gap-2"><span className="grid h-8 w-8 place-items-center rounded-xl bg-white/[0.05] text-xs text-emerald-200">03</span><h3 className="font-semibold text-white">School contact directory</h3></div><p className="mt-1 text-xs text-white/40">Review saved numbers and contact eligibility.</p></div><div className="w-full sm:w-64"><input value={filter} onChange={e=>setFilter(e.target.value)} placeholder="Search school, phone or category…" className={field}/></div></div>
       <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 bg-white/[0.025] px-5 py-3 text-[10px] font-semibold uppercase tracking-[.13em] text-white/30 sm:grid-cols-[minmax(0,1fr)_minmax(130px,.7fr)_auto]"><span>Institution</span><span className="hidden sm:block">Phone</span><span>Status</span></div>
-      <div className="max-h-[28rem] overflow-auto">{visibleContacts.length===0 ? <p className="p-8 text-center text-sm text-white/35">{contacts.length===0?"No contacts imported yet. Import a vCard to build your directory.":"No schools match your search."}</p> : visibleContacts.map(c=><div key={c.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-t border-white/[0.05] px-5 py-3.5 sm:grid-cols-[minmax(0,1fr)_minmax(130px,.7fr)_auto]"><div className="min-w-0"><p className="truncate text-sm font-medium text-white/85">{c.school_name}</p><p className="mt-0.5 text-[10px] text-white/35">{c.category || "School"}</p></div><span className="hidden text-xs tabular-nums text-white/45 sm:block">{c.phone}</span><span className={"whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] font-medium "+(c.opted_out?"bg-white/[0.06] text-white/35":c.sms_status==="accepted"?"bg-emerald-300/10 text-emerald-200":"bg-amber-200/10 text-amber-100")}>{c.opted_out?"Opted out":c.sms_status==="accepted"?"Provider accepted":c.sms_status.replaceAll("_"," ") || "Not contacted"}</span></div>)}</div>
+      <div className="max-h-[28rem] overflow-auto">{visibleContacts.length===0 ? <p className="p-8 text-center text-sm text-white/35">{contacts.length===0?"No contacts imported yet. Import a vCard to build your directory.":"No schools match your search."}</p> : visibleContacts.map(c=><div key={c.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-t border-white/[0.05] px-5 py-3.5 sm:grid-cols-[minmax(0,1fr)_minmax(130px,.7fr)_auto]"><div className="min-w-0"><p className="truncate text-sm font-medium text-white/85">{c.school_name}</p><p className="mt-0.5 text-[10px] text-white/35">{c.category || "School"}</p></div><span className="hidden text-xs tabular-nums text-white/45 sm:block">{c.phone}</span><span className={"whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] font-medium "+(c.opted_out?"bg-white/[0.06] text-white/35":c.verification_status!=="verified"?"bg-amber-200/10 text-amber-100":c.sms_status==="accepted"?"bg-emerald-300/10 text-emerald-200":"bg-white/[0.06] text-white/55")}>{c.opted_out?"Opted out":c.verification_status!=="verified"?"Needs verification":c.sms_status==="accepted"?"Provider accepted":c.sms_status.replaceAll("_"," ") || "Not contacted"}</span>{!c.opted_out && c.verification_status!=="verified" && <button type="button" disabled={busy} onClick={()=>doVerify(c)} className="rounded-xl border border-emerald-300/20 px-3 py-2 text-[10px] font-semibold text-emerald-200 transition hover:bg-emerald-300/10 disabled:opacity-40">Verify contact</button>}</div>)}</div>
       <div className="border-t border-white/[0.07] px-5 py-3 text-[10px] text-white/30 sm:px-6">Showing {visibleContacts.length} of {contacts.length} loaded contacts · {totalCount.toLocaleString()} total saved</div>
     </section>
   </div>;

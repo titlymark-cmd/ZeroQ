@@ -37,7 +37,7 @@ export async function sendSchoolInvitation(formData: FormData) {
 
   const supabaseUrl = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY ?? process.env.SUPABASE_SECRET_KEY;
-  const appUrl = "https://zero-q-nova.vercel.app";
+  const appUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://zero-q-nova-elimu-pro.vercel.app").replace(/\/+$/, "");
   const mobileSasaToken = process.env.MOBILESASA_TOKEN ?? process.env.MOBILESASA_API_KEY;
   const wantsEmail = channel === "both" || channel === "email";
   const wantsSms = channel === "both" || channel === "sms";

@@ -117,7 +117,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           <span className="parent-role-pill"><i/> PARENT</span>
         </Link>
         <div className="flex items-center gap-2">
-          <span className="hidden max-w-[180px] truncate text-xs text-white/50 sm:block">{user.email}</span>
+          <span className="hidden max-w-[180px] truncate text-xs text-white/50 sm:block">{user.email ?? user.phone ?? profile.phone ?? "Verified guardian"}</span>
           <form action={signOut}><button aria-label="Sign out" className="parent-icon-button">↗</button></form>
         </div>
       </header>

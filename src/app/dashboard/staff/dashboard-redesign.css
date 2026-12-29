@@ -201,3 +201,52 @@
 .gate-bottom-note svg{flex:none;color:#c6f135}
 @media(max-width:720px){.gate-welcome{flex-direction:column;padding:18px}.gate-main-grid{grid-template-columns:1fr}.gate-instructions-card{gap:13px}.gate-metric-card{padding:14px}.gate-scan-card,.gate-instructions-card{padding:16px}}
 @media(max-width:380px){.gate-metric-grid{grid-template-columns:1fr}.gate-live-mark{font-size:8px}}
+
+
+/* Screenshot-led gate officer home */
+.gate-home{display:grid;gap:22px;max-width:900px;margin:0 auto;padding-bottom:20px}
+.gate-home.hidden{display:none!important}
+.gate-home-heading{display:flex;align-items:end;justify-content:space-between;gap:12px;padding:8px 2px 2px}
+.gate-home-heading p{margin:0;color:#9caf9f;font-size:clamp(15px,2vw,19px);font-weight:650}
+.gate-home-heading h2{margin:2px 0 4px;font-size:clamp(30px,5vw,42px);font-weight:850;letter-spacing:-.055em}
+.gate-home-heading small{color:#91a99a;font-size:14px}
+.gate-live-pill{display:flex;align-items:center;gap:8px;padding:9px 13px;border:1px solid #c6f13530;border-radius:99px;background:#c6f1350b;color:#d8f58a;font-size:12px;white-space:nowrap}
+.gate-live-pill i,.gate-scan-caption i{width:9px;height:9px;border-radius:50%;background:#3bd28a;box-shadow:0 0 12px #3bd28a}
+.gate-hero-scan{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;flex-direction:column;gap:12px;min-height:470px;padding:55px 22px 30px;border:1px solid #d8ff9a50;border-radius:27px;background:radial-gradient(ellipse at 50% 40%,#a7dc341f,transparent 47%),linear-gradient(145deg,#19391fbd,#0c2013ed 60%,#0b1a10);box-shadow:inset 0 0 35px #c6f13512,0 0 28px #b4f34217,0 22px 50px #0005}
+.gate-hero-scan:before{content:"";position:absolute;inset:14px;border:1px solid #d8ff9a15;border-radius:20px;pointer-events:none}
+.gate-scan-glow{display:grid;place-items:center;width:190px;height:190px;border-radius:50%;color:#071a0d;background:radial-gradient(circle,#dcff62 0 56%,#a8dc35 57% 62%,#c6f13522 63% 72%,transparent 73%);filter:drop-shadow(0 0 24px #c6f13565);animation:gate-pulse 2.8s ease-in-out infinite}
+.gate-hero-scan>h3{font-size:clamp(36px,6vw,54px);font-weight:750;letter-spacing:-.04em;margin:0}
+.gate-hero-scan>p{display:flex;align-items:center;gap:8px;color:#b5c8b7;font-size:16px;margin:0}
+.gate-hero-form{width:min(100%,440px);display:grid;gap:12px;margin-top:8px}
+.gate-hero-form>div:first-child{width:100%}
+.gate-hero-form select{min-height:44px}
+.gate-hero-submit{min-height:48px!important;border-radius:13px!important}
+.gate-scan-caption{display:inline-flex;align-items:center;gap:8px;padding:9px 13px;border:1px solid #c6f13555;border-radius:99px;color:#d7f47c;font-size:12px}
+.gate-scan-caption i{width:8px;height:8px;background:#c6f135;box-shadow:0 0 10px #c6f135}
+.gate-students-card{overflow:hidden;border:1px solid #d8f5dc20;border-radius:20px;background:linear-gradient(140deg,#ffffff0a,#ffffff03);box-shadow:0 15px 35px #0003}
+.gate-students-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:17px 18px;border-bottom:1px solid #ffffff12}
+.gate-students-heading>span{display:flex;align-items:center;gap:9px;font-size:15px;font-weight:750}
+.gate-students-heading svg{color:#c6f135}
+.gate-see-all{color:#c6f135;font-size:12px!important;font-weight:650!important}
+.gate-students-count{display:grid;grid-template-columns:auto 1fr;align-items:baseline;column-gap:10px;padding:18px}
+.gate-students-count strong{font-size:34px;font-weight:850;letter-spacing:-.04em}
+.gate-students-count>span{color:#a8bcaa;font-size:13px}
+.gate-students-count small{grid-column:1/-1;color:#7f9986;font-size:11px;margin-top:3px}
+.gate-privacy-note{display:flex;gap:9px;padding:13px 18px;border-top:1px solid #ffffff10;color:#a5bba9;font-size:11px;line-height:1.55}
+.gate-privacy-note svg{flex:none;color:#c6f135}
+.gate-bottom-hint{margin:0;padding:0 5px;color:#91a99a;font-size:12px;line-height:1.6}
+.gate-result-card{display:flex;gap:12px;padding:15px;border:1px solid;border-radius:16px}
+.gate-result-card.success{color:#dfffc1;background:#a6ec2514;border-color:#a6ec2550}
+.gate-result-card.warning{color:#ffe1a0;background:#ffbd3510;border-color:#ffbd3540}
+.gate-result-card.danger{color:#ffc5bd;background:#fb766e10;border-color:#fb766e40}
+.gate-result-card strong{display:block;margin-top:4px}.gate-result-card p{font-size:12px;opacity:.8;margin-top:4px}.gate-result-card>div strong{display:block}.gate-result-card>div>strong{font-size:14px}.gate-result-card>div>strong+ p{margin-top:5px}.gate-result-card>div>strong:not(:first-child){display:block}
+.zeroq-qr-scanner{display:grid;gap:9px}
+.zeroq-qr-scanner input{min-height:51px!important;text-align:center;font-family:ui-monospace,monospace!important;letter-spacing:.16em;font-size:15px!important}
+.zeroq-camera-button{display:flex;align-items:center;justify-content:center;gap:9px;min-height:46px;padding:10px;border:1px solid #c6f13538;border-radius:12px;background:#c6f1350e;color:#dff58b;font-size:12px;font-weight:750}
+.zeroq-qr-scanner video{width:100%;max-height:310px;object-fit:cover;border:1px solid #c6f13555;border-radius:15px;background:#000}
+.zeroq-qr-scanner small{color:#809888;font-size:10px;line-height:1.5}
+.zeroq-scan-ready{display:flex;align-items:center;gap:6px;color:#c6f135;font-size:12px}
+.zeroq-scan-error{color:#ffd28b;font-size:11px;line-height:1.5}
+@keyframes gate-pulse{50%{transform:scale(1.035);filter:drop-shadow(0 0 34px #c6f1358a)}}
+@media(max-width:560px){.gate-home{gap:17px}.gate-home-heading{align-items:flex-start}.gate-home-heading h2{font-size:32px}.gate-home-heading small{font-size:12px}.gate-live-pill{font-size:10px;padding:7px 9px}.gate-hero-scan{min-height:440px;padding:38px 15px 25px}.gate-scan-glow{width:165px;height:165px}.gate-hero-scan>h3{font-size:40px}.gate-hero-scan>p{font-size:14px}.gate-students-heading{padding:14px}.gate-students-count{padding:15px}}
+@media(prefers-reduced-motion:reduce){.gate-scan-glow{animation:none}}

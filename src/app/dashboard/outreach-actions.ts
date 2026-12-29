@@ -68,6 +68,26 @@ export async function setSchoolContactVerified(contactId: string) {
   return { ok: true, message: data.opted_out ? "Contact verified, but it remains opted out and cannot receive SMS." : "Contact verified. It is now eligible for review before outreach." };
 }
 
+export async function optOutSchoolContact(contactId: string) {
+  const { user } = await requireRole(["platform_admin"]);
+  if (!/^[0-9a-f-]{36}$/i.test(contactId)) return { ok: false, message: "Invalid contact record." };
+  const db = adminDb();
+  const { data, error } = await db.from("school_outreach_contacts")
+    .update({ opted_out: true })
+    .eq("id", contactId)
+    .eq("opted_out", false)
+    .select("id,school_name")
+    .maybeSingle();
+  if (error) return { ok: false, message: `Could not update opt-out status: ${error.message}` };
+  if (!data) return { ok: false, message: "This contact is already opted out or no longer exists." };
+  const { error: auditError } = await db.from("audit_logs").insert({
+    actor_id: user.id, action: "school_outreach_contact_opted_out", entity_type: "school_outreach_contact",
+    entity_id: data.id, metadata: { school_name: data.school_name },
+  });
+  if (auditError) console.error("[ZeroQ] Contact opt-out audit failed:", auditError.message);
+  return { ok: true, message: "Contact opted out and excluded from future outreach." };
+}
+
 export async function sendSchoolOutreach(messageTemplate: string, confirmed: boolean) {
   const { user } = await requireRole(["platform_admin"]);
   if (!confirmed) return { ok: false, message: "Confirm that these are authorised institutional contacts before sending." };

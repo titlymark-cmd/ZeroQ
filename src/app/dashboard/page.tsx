@@ -48,75 +48,120 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const featuredLearner = featuredApplication ? (learners ?? []).find(item => item.id === featuredApplication.learner_id) : (learners ?? [])[0];
   const featuredDocuments = featuredApplication ? (documents ?? []).filter(item => item.application_id === featuredApplication.id) : [];
   const completedDocuments = featuredDocuments.filter(item => item.status === "verified" || item.status === "submitted").length;
-  const admissionStage = !featuredApplication || featuredApplication.status === "draft" ? 0
-    : featuredApplication.status === "accepted" ? 3
-    : completedDocuments > 0 ? 1 : 0;
-  const stageLabels = ["Applied", "Documents", "School review", "Admitted"];
-  return <main className="parent-portal min-h-screen bg-[#07100d] px-4 py-7 text-[#f4f4ed] sm:px-6">
-    <div className="mx-auto max-w-6xl">
-      <header className="portal-header flex items-center justify-between border-b border-white/10 pb-5"><Link href="/" className="brand auth-brand" aria-label="ZeroQ home"><span className="brand-symbol"><img src="/images/zeroq-icon.webp" alt="" /></span><span className="brand-word">Zero<span>Q</span><small>ADMISSIONS, MADE CLEAR</small></span></Link><div className="flex items-center gap-4"><span className="hidden text-sm text-white/55 sm:block">{user.email}</span><form action={signOut}><button className="rounded-lg border border-white/15 px-4 py-2 text-sm hover:border-emerald-300">Sign out</button></form></div></header>
-      <section className="portal-intro py-9"><p className="text-xs font-semibold tracking-[.2em] text-emerald-300">PARENT / GUARDIAN PORTAL</p><h1 className="mt-2 text-3xl font-semibold">Good day{profile.full_name ? `, ${profile.full_name.split(" ")[0]}` : ""}.</h1><p className="mt-2 text-sm text-white/55">Manage learner profiles and follow their senior school applications.</p></section>
-      {featuredLearner && <section className="parent-reference-home">
-        <div className="parent-reference-greeting"><div><p>Good evening,</p><h2>Karibu, Parent <span aria-hidden="true">👋</span></h2><small>Track your child’s admission</small></div><span className="parent-live-pill">PARENT</span></div>
-        <div className="parent-child-card"><span className="parent-child-avatar">{(featuredLearner.first_name?.[0] ?? "L")+(featuredLearner.last_name?.[0] ?? "")}</span><div><b>{featuredLearner.first_name} {featuredLearner.last_name}</b><small>{featuredApplication ? ((featuredApplication.schools as any)?.name ?? "School application") : "Learner profile"}{featuredApplication?.admission_number ? ` · Adm No. ${featuredApplication.admission_number}` : ""}</small></div><span className="parent-child-status">{featuredApplication ? String(featuredApplication.status).replaceAll("_"," ") : "Profile"}</span></div>
-        {featuredApplication && <section className="parent-progress-card"><div className="parent-section-heading"><b>Admission Progress</b><span>Stage {admissionStage+1} of 4</span></div><div className="parent-progress-steps">{stageLabels.map((label,index)=><div key={label} className={`parent-progress-step ${index<=admissionStage?"is-done":""} ${index===admissionStage?"is-current":""}`}><i>{index<admissionStage?"✓":index+1}</i><b>{label}</b><small>{index<admissionStage?"Done":index===admissionStage?"Current":"Pending"}</small></div>)}</div><div className="parent-progress-note">You are here: <b>{stageLabels[admissionStage]}</b></div></section>}
-        {featuredApplication && <section className="parent-documents-card"><div className="parent-section-heading"><b>Documents</b><span>{featuredDocuments.length} received</span></div>{featuredDocuments.length ? featuredDocuments.map(doc=><div className="parent-document-row" key={doc.id}><span className={doc.status==="verified"?"is-verified":"is-pending"}>{doc.status==="verified"?"✓":"!"}</span><b>{doc.document_type.replaceAll("_"," ")}</b><small>{doc.status==="verified"?"Verified":String(doc.status).replaceAll("_"," ")}</small></div>) : <p className="parent-empty-docs">No documents uploaded for this application yet.</p>}</section>}
-        <section className="parent-fees-placeholder"><div><b>Fees & payment</b><small>School fee balances will appear here when the school payment schedule is connected.</small></div><span>Not connected</span></section>
+  const paidTotal = (payments ?? []).filter(item => item.status === "succeeded").reduce((sum, item) => sum + Number(item.amount ?? 0), 0);
+  const admissionStage = featuredApplication?.status === "accepted" ? 3 : paidTotal > 0 ? 2 : completedDocuments > 0 ? 1 : 0;
+  const stageLabels = ["Applied", "Documents", "Fees", "Admitted"];
+  const money = new Intl.NumberFormat("en-KE", { style: "currency", currency: "KES", maximumFractionDigits: 0 });
+  const requiredDocs = ["Birth Certificate", "KJSEA Assessment Report", "Passport Photo", "Leaving Certificate", "Medical Form"];
+  return <main id="home" className="parent-portal min-h-screen px-4 pb-28 pt-4 text-[#f4f4ed] sm:px-6">
+    <div className="mx-auto max-w-5xl">
+      <header className="parent-topbar flex items-center justify-between gap-4">
+        <Link href="/" className="flex items-center gap-3" aria-label="ZeroQ home">
+          <span className="parent-logo-mark"><img src="/images/zeroq-icon.webp" alt="" /></span>
+          <span className="parent-logo-word">ZEROQ<small>COMMAND CENTRE</small></span>
+          <span className="parent-role-pill"><i/> PARENT</span>
+        </Link>
+        <div className="flex items-center gap-2">
+          <span className="hidden max-w-[180px] truncate text-xs text-white/50 sm:block">{user.email}</span>
+          <form action={signOut}><button aria-label="Sign out" className="parent-icon-button">↗</button></form>
+        </div>
+      </header>
+
+      <section className="parent-welcome">
+        <p>Good day,</p>
+        <h1>Karibu, {profile.full_name?.split(" ")[0] || "Parent"} <span>👋</span></h1>
+        <p className="parent-welcome-sub">Track your child’s admission</p>
+      </section>
+
+      {featuredLearner && <section className="parent-child-card">
+        <span className="parent-child-avatar">{(featuredLearner.first_name?.[0] ?? "L")+(featuredLearner.last_name?.[0] ?? "")}</span>
+        <div className="parent-child-info"><b>{featuredLearner.first_name} {featuredLearner.last_name}</b><small>{featuredApplication ? ((featuredApplication.schools as any)?.name ?? "School application") : "Learner profile"}{featuredApplication?.admission_number ? ` · Adm No. ${featuredApplication.admission_number}` : ""}</small></div>
+        <span className="parent-child-status">{stageLabels[admissionStage]} <span>⌄</span></span>
+        <a className="parent-switch-link" href="#admission">Switch <span>›</span></a>
       </section>}
-      {params.error && <p role="alert" className="mb-5 rounded-xl border border-red-400/20 bg-red-400/10 p-3 text-sm text-red-200">{params.error}</p>}
-      {params.success && <p role="status" className="mb-5 rounded-xl border border-emerald-400/20 bg-emerald-400/10 p-3 text-sm text-emerald-200">{params.success}</p>}
-      {params.passwordUpdated && <p className="mb-5 rounded-xl bg-emerald-400/10 p-3 text-sm text-emerald-200">Your password has been updated.</p>}
-      {params.track && <section className="portal-panel mb-6 rounded-2xl border border-emerald-300/20 bg-emerald-300/[0.04] p-5">
-        <p className="text-xs font-semibold tracking-[.18em] text-emerald-300">APPLICATION TRACKING</p>
-        <h2 className="mt-2 text-lg font-semibold">Tracking {trackId || "learner"}</h2>
-        {!validTrackId ? <p className="mt-2 text-sm text-amber-200">Enter a valid ZeroQ ID to view its progress.</p>
-          : trackingError ? <p className="mt-2 text-sm text-red-200">We could not retrieve this record. Please try again.</p>
-          : Array.isArray(trackingRows) && trackingRows.length > 0 ? <div className="mt-4 grid gap-3 sm:grid-cols-2">{trackingRows.map((row: any, index: number) => <article key={row.application_number ?? index} className="rounded-xl border border-white/10 bg-black/20 p-4">
-            <b>{row.school ?? "School application"}</b>
-            <p className="mt-2 text-xs capitalize text-emerald-200">{String(row.status ?? "in progress").replaceAll("_", " ")}</p>
-            <p className="mt-1 text-xs text-white/45">{row.application_number ?? "Application reference pending"}</p>
-            {row.slot_starts_at && <p className="mt-2 text-xs text-white/60">Reporting: {new Date(row.slot_starts_at).toLocaleString("en-KE", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Nairobi" })}</p>}
-          </article>)}</div>
-          : <p className="mt-2 text-sm text-white/55">No application is linked to this ID in your account yet. Check the ID or sign in with the guardian account that created the learner profile.</p>}
-      </section>}
-      <div className="grid gap-6 lg:grid-cols-[.85fr_1.15fr]">
-        <section className="portal-panel h-fit rounded-2xl border border-white/10 bg-white/[0.035] p-5">
-          <h2 className="text-lg font-semibold">Add a learner</h2><p className="mt-1 text-sm text-white/50">Create a learner profile before starting an application.</p>
-          <form action={addLearner} className="mt-5 space-y-3">
-            <div className="grid grid-cols-2 gap-3"><label className="text-xs text-white/65">First name<input required name="firstName" maxLength={80} className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 text-sm text-white" /></label><label className="text-xs text-white/65">Last name<input required name="lastName" maxLength={80} className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 text-sm text-white" /></label></div>
-            <label className="block text-xs text-white/65">Middle name (optional)<input name="middleName" maxLength={80} className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 text-sm text-white" /></label>
-            <div className="grid grid-cols-2 gap-3"><label className="text-xs text-white/65">Date of birth<input type="date" name="dateOfBirth" className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 text-sm text-white" /></label><label className="text-xs text-white/65">Gender<select name="gender" defaultValue="" className="mt-1 w-full rounded-lg border border-white/10 bg-[#101b16] px-3 py-2.5 text-sm text-white"><option value="">Select</option><option value="female">Female</option><option value="male">Male</option><option value="other">Other</option><option value="prefer_not_to_say">Prefer not to say</option></select></label></div>
-            <label className="block text-xs text-white/65">UPI number (optional)<input name="upiNumber" maxLength={80} className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 text-sm text-white" /></label>
-            <label className="block text-xs text-white/65">County<input name="county" maxLength={80} className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 text-sm text-white" /></label>
-            <label className="block text-xs text-white/65">KJSEA assessment reference (optional)<input name="kjseaReference" maxLength={80} className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 text-sm text-white" /></label>
-            <div className="grid grid-cols-2 gap-3"><label className="text-xs text-white/65">Guardian name<input name="guardianName" maxLength={100} className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 text-sm text-white" /></label><label className="text-xs text-white/65">Relationship<select name="guardianRelationship" defaultValue="" className="mt-1 w-full rounded-lg border border-white/10 bg-[#101b16] px-3 py-2.5 text-sm text-white"><option value="">Select</option><option>Parent</option><option>Guardian</option><option>Other</option></select></label></div>
-            <label className="block text-xs text-white/65">Guardian phone<input name="guardianPhone" type="tel" placeholder="07XXXXXXXX or +2547XXXXXXXX" className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 text-sm text-white" /></label>
-            <label className="block text-xs text-white/65">Boarding preference<select name="boardingPreference" defaultValue="" className="mt-1 w-full rounded-lg border border-white/10 bg-[#101b16] px-3 py-2.5 text-sm text-white"><option value="">Not selected</option><option>Boarding</option><option>Day</option><option>Either</option></select></label>
-            <label className="block text-xs text-white/65">Career interests (optional)<textarea name="careerInterests" maxLength={300} rows={2} className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 text-sm text-white" /></label>
-            <label className="flex items-start gap-2 text-xs leading-5 text-white/60"><input required type="checkbox" name="consent" className="mt-1 accent-emerald-300" /><span>I confirm that I am the parent or authorised guardian and consent to ZeroQ processing this learner’s information for admissions purposes.</span></label>
-            <button className="w-full rounded-lg bg-emerald-300 px-4 py-3 text-sm font-semibold text-[#07100d]">Save learner</button>
-          </form>
+
+      {params.error && <p role="alert" className="my-4 rounded-xl border border-red-400/20 bg-red-400/10 p-3 text-sm text-red-200">{params.error}</p>}
+      {params.success && <p role="status" className="my-4 rounded-xl border border-lime-300/20 bg-lime-300/10 p-3 text-sm text-lime-100">{params.success}</p>}
+      {params.passwordUpdated && <p className="my-4 rounded-xl bg-lime-300/10 p-3 text-sm text-lime-100">Your password has been updated.</p>}
+
+      <section className="parent-dashboard-stack" aria-label="Admission overview">
+        <article className="parent-dashboard-card parent-progress-card">
+          <div className="parent-card-heading"><div><span className="parent-card-icon">▥</span><b>Admission Progress</b></div><span>Stage {admissionStage+1} of 4</span></div>
+          {featuredApplication ? <>
+            <div className="parent-progress-track">
+              {stageLabels.map((label,index)=><div key={label} className={`parent-progress-step ${index<admissionStage?"is-done":""} ${index===admissionStage?"is-current":""}`}>
+                <i>{index<admissionStage ? "✓" : index===admissionStage ? (index===2?"◈":index+1) : ""}</i><b>{label}</b><small>{index<admissionStage?"Done":index===admissionStage?"Current":"Pending"}</small>
+              </div>)}
+            </div>
+            <div className="parent-progress-note"><span>⌖</span><p>You are here: <b>{stageLabels[admissionStage]} stage</b></p><small>{3-admissionStage} {3-admissionStage===1?"step":"steps"} to go</small></div>
+          </> : <p className="parent-card-empty">Create an application to start tracking admission progress.</p>}
+        </article>
+
+        <article className="parent-dashboard-card parent-documents-card">
+          <div className="parent-card-heading"><div><span className="parent-card-icon">▤</span><b>Documents</b></div><span>{completedDocuments} of {Math.max(requiredDocs.length,featuredDocuments.length)} received</span></div>
+          {featuredApplication ? <div className="parent-document-list">
+            {requiredDocs.map(type=>{const doc=featuredDocuments.find(item=>item.document_type.toLowerCase().replaceAll("_"," ")===type.toLowerCase());const done=!!doc && (doc.status==="verified" || doc.status==="submitted");return <div className="parent-document-row" key={type}><span className={done?"is-verified":"is-missing"}>{done?"✓":"!"}</span><b>{type}</b><small className={done?"is-sent":"is-missing-text"}>{done?"Sent ✓":"Missing ·"}</small></div>})}
+            {featuredDocuments.filter(doc=>!requiredDocs.some(type=>type.toLowerCase()===doc.document_type.toLowerCase().replaceAll("_"," "))).map(doc=><div className="parent-document-row" key={doc.id}><span className={doc.status==="verified"?"is-verified":"is-missing"}>{doc.status==="verified"?"✓":"!"}</span><b>{doc.document_type.replaceAll("_"," ")}</b><small className={doc.status==="verified"?"is-sent":"is-missing-text"}>{doc.status==="verified"?"Sent ✓":String(doc.status).replaceAll("_"," ")}</small></div>)}
+          </div> : <p className="parent-card-empty">Your document checklist will appear after an application is created.</p>}
+          {featuredApplication && <Link href="#admission" className="parent-outline-action"><span>⇧</span> Upload Missing</Link>}
+        </article>
+
+        <article className="parent-dashboard-card parent-fees-card">
+          <div className="parent-card-heading"><div><span className="parent-card-icon">▱</span><b>Fees</b></div><span>{(featuredApplication?.admissions_periods as any)?.academic_year ?? "Current term"}</span></div>
+          <div className="parent-fee-values">
+            <div><small>Paid</small><strong>{money.format(paidTotal)}</strong><em>✓ Confirmed payments</em></div>
+            <div><small>Balance</small><strong className="parent-fee-balance">Not available</strong><em>School fee schedule pending</em></div>
+          </div>
+          <div className="parent-fee-progress"><i style={{width:paidTotal>0?"100%":"0%"}}/></div>
+          <div className="parent-fee-caption">{paidTotal>0?"Payments recorded":"No confirmed payments yet"} <span>Balance requires school invoice</span></div>
+          <button type="button" disabled className="parent-pay-button" title="Payment will be enabled when the school publishes its fee schedule">▦ &nbsp; Pay Balance</button>
+        </article>
+      </section>
+
+      <section id="admission" className="parent-secondary-section">
+        <div className="parent-section-title"><span>ADMISSION WORKSPACE</span><h2>Manage learners & applications</h2><p>Add a learner, upload documents and follow school decisions.</p></div>
+        <div className="parent-admission-grid">
+          <section className="parent-dashboard-card parent-form-card">
+            <h3>Add a learner</h3><p>Create a learner profile before starting an application.</p>
+            <form action={addLearner} className="mt-5 space-y-3">
+              <div className="grid grid-cols-2 gap-3"><label>First name<input required name="firstName" maxLength={80}/></label><label>Last name<input required name="lastName" maxLength={80}/></label></div>
+              <label>Middle name (optional)<input name="middleName" maxLength={80}/></label>
+              <div className="grid grid-cols-2 gap-3"><label>Date of birth<input type="date" name="dateOfBirth"/></label><label>Gender<select name="gender" defaultValue=""><option value="">Select</option><option value="female">Female</option><option value="male">Male</option><option value="other">Other</option><option value="prefer_not_to_say">Prefer not to say</option></select></label></div>
+              <label>UPI number (optional)<input name="upiNumber" maxLength={80}/></label>
+              <label>County<input name="county" maxLength={80}/></label>
+              <label>KJSEA assessment reference (optional)<input name="kjseaReference" maxLength={80}/></label>
+              <div className="grid grid-cols-2 gap-3"><label>Guardian name<input name="guardianName" maxLength={100}/></label><label>Relationship<select name="guardianRelationship" defaultValue=""><option value="">Select</option><option>Parent</option><option>Guardian</option><option>Other</option></select></label></div>
+              <label>Guardian phone<input name="guardianPhone" type="tel" placeholder="07XXXXXXXX or +2547XXXXXXXX"/></label>
+              <label>Boarding preference<select name="boardingPreference" defaultValue=""><option value="">Not selected</option><option>Boarding</option><option>Day</option><option>Either</option></select></label>
+              <label>Career interests (optional)<textarea name="careerInterests" maxLength={300} rows={2}/></label>
+              <label className="parent-consent"><input required type="checkbox" name="consent"/><span>I confirm that I am the parent or authorised guardian and consent to ZeroQ processing this learner’s information for admissions purposes.</span></label>
+              <button className="parent-primary-action">Save learner</button>
+            </form>
+          </section>
+          <div className="space-y-5">
+            <section className="parent-dashboard-card parent-list-card"><div className="parent-card-heading"><b>Learner profiles</b><span>{learners?.length ?? 0} saved</span></div>
+              {!learners?.length ? <p className="parent-card-empty">No learners added yet. Add a learner to begin.</p> : <div className="parent-profile-list">{learners.map(learner=><div key={learner.id}><b>{learner.first_name} {learner.middle_name ?? ""} {learner.last_name}</b><small>{learner.upi_number ? `UPI: ${learner.upi_number} · ` : ""}{learner.county ?? "County not added"}{learner.zeroq_id ? ` · ${learner.zeroq_id}` : ""}</small></div>)}</div>}
+            </section>
+            <section className="parent-dashboard-card parent-list-card"><h3>Start an application</h3><p className="parent-muted-copy">Choose a learner, an active admissions period and a participating school.</p>
+              {!learners?.length || !schools?.length || !periods?.length ? <p className="parent-card-empty">{!learners?.length ? "Add a learner first." : !schools?.length ? "No participating schools have been published yet." : "There is no open admissions period at the moment."}</p> : <form action={createDraftApplication} className="parent-application-form"><select required name="learnerId"><option value="">Select learner</option>{learners.map(l=><option key={l.id} value={l.id}>{l.first_name} {l.last_name}</option>)}</select><SearchableSchoolSelect schools={schools ?? []} name="schoolId" placeholder="Search and choose a school…" required/><select required name="periodId"><option value="">Admissions period</option>{periods.map(p=><option key={p.id} value={p.id}>{p.name} · {p.academic_year}</option>)}</select><button className="parent-primary-action">Create draft application</button></form>}
+            </section>
+          </div>
+        </div>
+        <section className="parent-dashboard-card parent-applications-card"><div className="parent-card-heading"><h3>Applications</h3><span>{applications?.length ?? 0} records</span></div>
+          {!applications?.length ? <p className="parent-card-empty">No applications yet.</p> : <div className="space-y-4">{applications.map(app=>{const learner=learners?.find(l=>l.id===app.learner_id);const docs=(documents??[]).filter(d=>d.application_id===app.id);const booking=(bookings??[]).find(b=>b.application_id===app.id);const appSlots=(slots??[]).filter(s=>s.school_id===app.school_id);return <article key={app.id} className="parent-application-item"><div className="flex flex-wrap items-start justify-between gap-2"><div><b>{learner?.first_name} {learner?.last_name}</b><p>{(app.schools as any)?.name ?? "School"} · {(app.admissions_periods as any)?.academic_year ?? "Admissions"}</p></div><span>{app.status.replace("_"," ")}</span></div><p className="parent-application-meta">{app.application_number ?? "Draft · Not submitted"} · {docs.length} document(s)</p>
+            {app.verification_status && app.verification_status!=="not_run" && <div className="parent-verification-note"><b>{app.verification_status.replaceAll("_"," ")}</b><p>{verificationRuns?.find(r=>r.application_id===app.id)?.student_message ?? "Your application is being processed."}</p>{app.reserved_admission_number && <small>Reserved reference: {app.reserved_admission_number}</small>}</div>}
+            {app.verification_status==="flagged" && <form action={uploadApplicationDocument} encType="multipart/form-data" className="parent-upload-form"><input type="hidden" name="applicationId" value={app.id}/><b>Resubmit a corrected document</b><input required name="documentType" placeholder="Document type e.g. Birth Certificate"/><input required type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"/><button className="parent-outline-action">Upload correction</button></form>}
+            {app.status==="draft" && <div className="parent-app-actions"><form action={uploadApplicationDocument} encType="multipart/form-data"><input type="hidden" name="applicationId" value={app.id}/><input required name="documentType" placeholder="Document type e.g. assessment report"/><input required type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"/><button className="parent-outline-action">Upload document</button></form><form action={submitApplication}><input type="hidden" name="applicationId" value={app.id}/><button disabled={!docs.length} className="parent-primary-action disabled:opacity-40">Submit application</button></form></div>}
+            {docs.length>0 && <ul className="parent-doc-list">{docs.map(d=><li key={d.id}>{d.document_type} · {d.status}</li>)}</ul>}
+            {app.status==="accepted" && docs.length>0 && docs.every(d=>d.status==="verified") && <AdmissionPassButton applicationId={app.id}/>}
+            {app.status==="accepted" && <div className="parent-reporting-box"><b>Reporting appointment</b>{booking ? <><p>Booked: {new Date((booking.reporting_slots as any)?.starts_at ?? "").toLocaleString("en-KE",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Nairobi"})}</p><form action={cancelReportingSlot}><input type="hidden" name="applicationId" value={app.id}/><button className="parent-outline-action">Cancel appointment</button></form></> : appSlots.length ? <form action={bookReportingSlot}><input type="hidden" name="applicationId" value={app.id}/><select required name="slotId">{appSlots.map(slot=><option key={slot.id} value={slot.id}>{new Date(slot.starts_at).toLocaleString("en-KE",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Nairobi"})} · Capacity {slot.capacity}</option>)}</select><button className="parent-primary-action">Book slot</button></form> : <p>No reporting slots have been published for this school yet.</p>}</div>}
+          </article>})}</div>}
         </section>
-        <section className="space-y-5">
-          <div className="portal-panel rounded-2xl border border-white/10 bg-white/[0.035] p-5"><div className="flex items-center justify-between"><h2 className="text-lg font-semibold">Learner profiles</h2><span className="text-xs text-white/45">{learners?.length ?? 0} saved</span></div>
-            {!learners?.length ? <p className="mt-5 text-sm text-white/50">No learners added yet. Add a learner to begin.</p> : <div className="mt-4 divide-y divide-white/10">{learners.map(learner=><div key={learner.id} className="py-3"><b>{learner.first_name} {learner.middle_name ?? ""} {learner.last_name}</b><p className="mt-1 text-xs text-white/45">{learner.upi_number ? `UPI: ${learner.upi_number} · ` : ""}{learner.county ?? "County not added"}{learner.zeroq_id ? ` · ${learner.zeroq_id}` : ""}</p></div>)}</div>}
-          </div>
-          <div className="rounded-2xl border border-white/10 bg-white/[0.035] p-5"><h2 className="text-lg font-semibold">Start an application</h2><p className="mt-1 text-sm text-white/50">Choose a learner, an active admissions period and a participating school.</p>
-            {!learners?.length || !schools?.length || !periods?.length ? <p className="mt-4 rounded-xl bg-black/20 p-4 text-sm text-white/50">{!learners?.length ? "Add a learner first." : !schools?.length ? "No participating schools have been published yet." : "There is no open admissions period at the moment."}</p> : <form action={createDraftApplication} className="mt-4 grid gap-3 sm:grid-cols-3"><select required name="learnerId" className="rounded-lg border border-white/10 bg-[#101b16] px-3 py-3 text-sm"><option value="">Select learner</option>{learners.map(l=><option key={l.id} value={l.id}>{l.first_name} {l.last_name}</option>)}</select><SearchableSchoolSelect schools={schools ?? []} name="schoolId" placeholder="Search and choose a school…" required/><select required name="periodId" className="rounded-lg border border-white/10 bg-[#101b16] px-3 py-3 text-sm"><option value="">Admissions period</option>{periods.map(p=><option key={p.id} value={p.id}>{p.name} · {p.academic_year}</option>)}</select><button className="rounded-lg bg-emerald-300 px-4 py-3 text-sm font-semibold text-[#07100d] sm:col-span-3">Create draft application</button></form>}
-          </div>
-          <div className="rounded-2xl border border-white/10 bg-white/[0.035] p-5"><h2 className="text-lg font-semibold">Applications</h2>
-            {!applications?.length ? <p className="mt-4 text-sm text-white/50">No applications yet.</p> : <div className="mt-4 space-y-4">{applications.map(app=>{const learner=learners?.find(l=>l.id===app.learner_id);const docs=(documents??[]).filter(d=>d.application_id===app.id);const booking=(bookings??[]).find(b=>b.application_id===app.id);const appSlots=(slots??[]).filter(s=>s.school_id===app.school_id);return <article key={app.id} className="rounded-xl border border-white/10 bg-black/20 p-4"><div className="flex flex-wrap items-start justify-between gap-2"><div><b>{learner?.first_name} {learner?.last_name}</b><p className="mt-1 text-xs text-white/50">{(app.schools as any)?.name ?? "School"} · {(app.admissions_periods as any)?.academic_year ?? "Admissions"}</p></div><span className="rounded-full bg-white/10 px-3 py-1 text-xs capitalize text-emerald-200">{app.status.replace("_"," ")}</span></div><p className="mt-3 text-xs text-white/45">{app.application_number ?? "Draft · Not submitted"} · {docs.length} document(s)</p>
-              {app.verification_status && app.verification_status!=="not_run" && <div className="mt-3 rounded-lg border border-white/10 bg-white/[0.035] p-3"><p className={app.verification_status==="provisionally_verified"?"text-xs font-semibold text-emerald-300":"text-xs font-semibold text-amber-300"}>{app.verification_status.replaceAll("_"," ")}</p><p className="mt-1 text-xs leading-5 text-white/60">{verificationRuns?.find(r=>r.application_id===app.id)?.student_message ?? "Your application is being processed."}</p>{app.reserved_admission_number && <p className="mt-2 text-[11px] text-white/40">Reserved reference: {app.reserved_admission_number}</p>}</div>}
-              {app.verification_status==="flagged" && <form action={uploadApplicationDocument} encType="multipart/form-data" className="mt-3 grid gap-2 rounded-lg border border-amber-300/20 bg-amber-300/[0.04] p-3"><input type="hidden" name="applicationId" value={app.id}/><b className="text-xs text-amber-200">Resubmit a corrected document</b><input required name="documentType" placeholder="Document type e.g. Birth Certificate" className="w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-xs text-white"/><input required type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" className="w-full text-xs text-white/60"/><button className="rounded-lg bg-emerald-300 px-3 py-2.5 text-xs font-semibold text-[#07100d]">Upload correction</button></form>}
-              {app.status==="draft" && <div className="mt-4 grid gap-3 md:grid-cols-2"><form action={uploadApplicationDocument} encType="multipart/form-data" className="space-y-2"><input type="hidden" name="applicationId" value={app.id}/><input required name="documentType" placeholder="Document type e.g. assessment report" className="w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-xs text-white"/><input required type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" className="w-full text-xs text-white/60"/><button className="rounded-lg border border-white/15 px-3 py-2 text-xs hover:border-emerald-300">Upload document</button></form><form action={submitApplication} className="flex items-end"><input type="hidden" name="applicationId" value={app.id}/><button disabled={!docs.length} className="w-full rounded-lg bg-emerald-300 px-3 py-2.5 text-xs font-semibold text-[#07100d] disabled:cursor-not-allowed disabled:opacity-40">Submit application</button></form></div>}
-              {docs.length>0 && <ul className="mt-3 space-y-1">{docs.map(d=><li key={d.id} className="text-xs text-white/55">{d.document_type} · {d.status}</li>)}</ul>}
-              {app.status==="accepted" && docs.length>0 && docs.every(d=>d.status==="verified") && <AdmissionPassButton applicationId={app.id} />}
-              {app.status==="accepted" && <div className="mt-3 rounded-lg border border-white/10 bg-white/[0.025] p-3"><p className="text-xs font-semibold text-white/75">Reporting appointment</p>{booking ? <><p className="mt-2 text-xs text-emerald-200">Booked: {new Date((booking.reporting_slots as any)?.starts_at ?? "").toLocaleString("en-KE",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Nairobi"})}</p><form action={cancelReportingSlot} className="mt-2"><input type="hidden" name="applicationId" value={app.id}/><button className="rounded-md border border-white/15 px-3 py-2 text-xs">Cancel appointment</button></form></> : appSlots.length ? <form action={bookReportingSlot} className="mt-2 flex flex-wrap gap-2"><input type="hidden" name="applicationId" value={app.id}/><select required name="slotId" className="min-w-0 flex-1 rounded-md border border-white/10 bg-[#101b16] px-3 py-2 text-xs">{appSlots.map(slot=><option key={slot.id} value={slot.id}>{new Date(slot.starts_at).toLocaleString("en-KE",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Nairobi"})} · Capacity {slot.capacity}</option>)}</select><button className="rounded-md bg-emerald-300 px-3 py-2 text-xs font-semibold text-[#07100d]">Book slot</button></form> : <p className="mt-2 text-xs text-white/45">No reporting slots have been published for this school yet.</p>}</div>}
-            </article>})}</div>}
-          </div>
-        </section>
-      </div>
-      <footer className="mt-10 border-t border-white/10 pt-5 text-xs text-white/35">ZeroQ · Secure admissions workspace</footer>
+      </section>
+
+      <section id="messages" className="parent-secondary-section parent-message-section"><div className="parent-section-title"><span>MESSAGES</span><h2>School updates</h2><p>Important admission updates and school notices will appear here.</p></div><div className="parent-dashboard-card parent-message-empty"><span>✉</span><b>No new messages</b><small>When a school sends an update about your child’s application, it will appear here.</small></div></section>
+      <section id="more" className="parent-secondary-section parent-more-section"><div className="parent-section-title"><span>MORE</span><h2>Account & support</h2></div><div className="parent-dashboard-card parent-more-card"><div><b>Signed in as</b><small>{user.email}</small></div><Link href="/auth/forgot-password">Change password <span>›</span></Link><form action={signOut}><button>Sign out <span>↗</span></button></form></div></section>
     </div>
+    <nav aria-label="Parent navigation" className="parent-bottom-nav"><a className="is-active" href="#home"><span>⌂</span>Home</a><a href="#admission"><span>♙</span>Admission</a><a href="#messages"><span>▤</span>Messages</a><a href="#more"><span>•••</span>More</a></nav>
   </main>;
 }

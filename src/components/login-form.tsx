@@ -72,7 +72,7 @@ export function LoginForm({ next }: { next: string }) {
   }
 
   return (
-    <section className="parent-auth-form">
+    <div className="space-y-4">
       <div className="flex rounded-xl border border-white/10 bg-black/20 p-1">
         <button type="button" onClick={() => { setMode("email"); setOtpError(""); }} className={`flex-1 rounded-lg px-3 py-2 text-xs font-semibold transition ${mode === "email" ? "bg-emerald-300 text-[#07100d]" : "text-white/55 hover:text-white"}`}>Email & password</button>
         <button type="button" onClick={() => { setMode("phone"); setOtpError(""); }} className={`flex-1 rounded-lg px-3 py-2 text-xs font-semibold transition ${mode === "phone" ? "bg-emerald-300 text-[#07100d]" : "text-white/55 hover:text-white"}`}>Guardian phone OTP</button>
@@ -90,7 +90,7 @@ export function LoginForm({ next }: { next: string }) {
           </button>
         </form>
       ) : (
-        <form onSubmit={otpSent ? verifyPhoneCode : sendPhoneCode} className="space-y-4">
+        <form onSubmit={otpSent ? verifyPhoneCode : sendPhoneCode} className="parent-auth-form space-y-4">
           {!otpSent ? <>
             <label>Guardian mobile number<input required type="tel" autoComplete="tel" placeholder="0712345678" value={phone} onChange={event => setPhone(event.target.value)} /></label>
             <p className="text-xs leading-5 text-white/45">Use the same number that completed guardian verification for the learner. Student accounts are not created.</p>
@@ -104,6 +104,6 @@ export function LoginForm({ next }: { next: string }) {
           {otpError && <p role="alert" className="parent-auth-alert login-inline-error">{otpError}</p>}
         </form>
       )}
-    </section>
+    </div>
   );
 }

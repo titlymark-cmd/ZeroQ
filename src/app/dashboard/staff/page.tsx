@@ -1,15 +1,15 @@
 import Link from "next/link";
 import { AlertCircle, AlertTriangle, ArrowUpRight, Bell, Building2, CalendarDays, Check, ChevronRight, ClipboardList, FileText, LogOut, Plus, RefreshCw, Search, ShieldAlert, ShieldCheck, Sparkles, UserPlus, Users } from "lucide-react";
 import DashboardTabs from "./DashboardTabs";
+import GateOperationsPanel from "./GateOperationsPanel";
 import { SearchableSchoolSelect } from "@/components/searchable-school-select";
 import VerificationDocumentToggles from "./VerificationDocumentToggles";
-import QrTokenScanner from "@/components/qr-token-scanner";
 import SendButton from "@/components/send-button";
 import "./dashboard.css";
 import "./dashboard-redesign.css";
 import { signOut } from "@/app/auth/actions";
 import { sendSchoolInvitation } from "@/app/dashboard/invitation-actions";
-import { createReportingSlot, reviewApplication, reviewDocument, scanAdmissionPass, createSchool, setSchoolVerification, createAdmissionsPeriod, setAdmissionsPeriodStatus, reviewLearnerIntake, reviewGuardianException, saveVerificationCriteria, confirmAdmission } from "@/app/dashboard/staff-actions";
+import { createReportingSlot, reviewApplication, reviewDocument, createSchool, setSchoolVerification, createAdmissionsPeriod, setAdmissionsPeriodStatus, reviewLearnerIntake, reviewGuardianException, saveVerificationCriteria, confirmAdmission } from "@/app/dashboard/staff-actions";
 import { requireRole } from "@/lib/supabase/require-user";
 import { createClient } from "@/lib/supabase/server";
 
@@ -242,7 +242,7 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
       </section>}
     {params.error && <div role="alert" className="friendly-error"><span className="error-icon"><AlertCircle size={18}/></span><div><b>Invitation not sent</b><p>{params.error}</p></div><Link href="/dashboard/staff?tab=access"><RefreshCw size={14}/> Review</Link></div>}
     {params.success && <p role="status" className="mb-4 rounded-xl bg-emerald-400/10 p-3 text-sm text-emerald-200">{params.success}</p>}
-    {params.scan && <div className="mb-5 rounded-xl border border-white/10 bg-white/[0.04] p-4"><b className="capitalize">Scan result: {scanParts[0]}</b><p className="mt-1 text-sm text-white/60">{scanParts.slice(1).join(" · ") || "No additional details"}</p></div>}
+    
     {(isPlatformAdmin || isSchoolAdmin) && <section className={"glass-panel mb-5 rounded-2xl border border-emerald-300/20 p-5 "+(activeTab==="verification"?"":"hidden")} data-dashboard-tab-panel="verification">\n      {verificationCriteriaError && <div className="friendly-error"><span className="error-icon"><AlertCircle size={18}/></span><div><b>Verification rules couldn’t be loaded</b><p>Your existing rules are safe. Check access permissions, then retry.</p></div><Link href="/dashboard/staff?tab=verification"><RefreshCw size={14}/> Retry</Link></div>}
       <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-[10px] font-bold tracking-[.18em] text-emerald-300">RULES ENGINE / RULES-V1</p><h2 className="mt-1 text-lg font-semibold">Verification criteria</h2><p className="mt-1 text-xs text-white/45">{isPlatformAdmin ? "Default rules inherited by participating schools." : "School-specific rules override the ZeroQ default."}</p></div><span className="rounded-full border border-emerald-300/20 bg-emerald-300/10 px-3 py-1 text-[10px] text-emerald-200">NO AI TOKEN REQUIRED</span></div>
       <form action={saveVerificationCriteria} className="mt-4 grid gap-3 md:grid-cols-[1.4fr_.6fr]">
@@ -318,7 +318,7 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
         </article>})}</div>}
       </section>
       <aside className={`dashboard-aside space-y-5 ${isGateStaff ? "w-full" : ""}`}>
-        {canScan && <section className={"glass-panel rounded-2xl border border-emerald-300/20 bg-white/[0.045] p-5 "+(activeTab==="gate"?"":"hidden")} data-dashboard-tab-panel="gate"><div className="mb-4 flex items-center justify-between"><h2 className="text-lg font-semibold">Gate pass scan</h2><span className="rounded-full bg-emerald-300/10 px-2.5 py-1 text-[10px] font-bold text-emerald-200">LIVE CHECK</span></div><p className="mt-1 text-xs text-white/45">Enter the admission pass code to verify entry.</p>{!memberships?.length ? <p className="mt-4 text-sm text-amber-200">Your account has no active school assignment.</p> : <form action={scanAdmissionPass} className="mt-4 space-y-3"><SearchableSchoolSelect schools={memberships.map(m=>({id:m.school_id,name:(m.schools as any)?.name ?? "Assigned school",county:(m.schools as any)?.county}))} name="schoolId" placeholder="Search assigned schools…" required/><QrTokenScanner/><SendButton className="w-full zeroq-verify-action">Verify pass</SendButton></form>}</section>}
+        {canScan && <GateOperationsPanel schools={memberships.map(m=>({id:m.school_id,name:(m.schools as any)?.name ?? "Assigned school",county:(m.schools as any)?.county}))} admittedCount={staffAdmittedCount} scan={params.scan}/>}
         {isSchoolAdmin && <section className={"rounded-2xl border border-white/10 bg-white/[0.035] p-5 "+(activeTab==="schedule"?"":"hidden")} data-dashboard-tab-panel="schedule"><h2 className="text-lg font-semibold">Create reporting slot</h2><p className="mt-1 text-sm text-white/50">Set a future admission reporting window and capacity.</p>{!memberships?.length ? <p className="mt-4 text-sm text-amber-200">Assign this account to a school first.</p> : <form action={createReportingSlot} className="mt-4 space-y-3"><select required name="schoolId" className="w-full rounded-lg border border-white/10 bg-[#101b16] px-3 py-3 text-sm">{memberships.map(m=><option key={m.school_id} value={m.school_id}>{(m.schools as any)?.name ?? "Assigned school"}</option>)}</select><label className="block text-xs text-white/60">Starts<input required type="datetime-local" name="startsAt" className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 text-sm text-white"/></label><label className="block text-xs text-white/60">Ends<input required type="datetime-local" name="endsAt" className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 text-sm text-white"/></label><label className="block text-xs text-white/60">Capacity<input required type="number" name="capacity" min="1" max="500" defaultValue="40" className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 text-sm text-white"/></label><button className="w-full rounded-lg bg-emerald-300 px-4 py-3 text-sm font-semibold text-[#07100d]">Create slot</button></form>}</section>}
         {profile.role === "platform_admin" && <div className="space-y-5">
         <section className={"rounded-2xl border border-emerald-300/20 bg-emerald-300/[0.04] p-4 "+(activeTab==="schools"?"":"hidden")} data-dashboard-tab-panel="schools">

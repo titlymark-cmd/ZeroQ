@@ -1,4 +1,4 @@
-import { Activity, ArrowDownRight, ArrowUpRight, CheckCircle2, Clock3, ShieldAlert, ShieldCheck, ScanLine, School } from "lucide-react";
+import { Activity, ArrowUpRight, CheckCircle2, Clock3, ShieldAlert, ShieldCheck, ScanLine, School } from "lucide-react";
 import QrTokenScanner from "@/components/qr-token-scanner";
 import SendButton from "@/components/send-button";
 import { SearchableSchoolSelect } from "@/components/searchable-school-select";
@@ -25,10 +25,12 @@ export default function GateOperationsPanel({
   schools,
   admittedCount,
   scan,
+  active = true,
 }: {
   schools: GateSchool[];
   admittedCount: number;
   scan?: string;
+  active?: boolean;
 }) {
   const parts = scan?.split("|") ?? [];
   const result = parts[0] ?? "";
@@ -37,7 +39,7 @@ export default function GateOperationsPanel({
   const feedback = resultCopy[result];
 
   return (
-    <section data-dashboard-tab-panel="gate" className="gate-workspace">
+    <section data-dashboard-tab-panel="gate" className={`gate-workspace ${active ? "" : "hidden"}`}>
       <div className="gate-welcome">
         <div>
           <p className="gate-eyebrow">ADMISSION-DAY OPERATIONS</p>

@@ -4,3 +4,9 @@ out
 .env*
 .vercel
 *.tsbuildinfo
+
+# Cloudflare Workers / OpenNext
+.open-next/
+.wrangler/
+.dev.vars
+cloudflare-env.d.ts

@@ -50,10 +50,24 @@ export async function reviewDocument(formData: FormData) {
   }
 
   const supabase = await createClient();
+  const { data: document, error: readError } = await supabase.from("application_documents")
+    .select("id,application_id,applications!inner(school_id)").eq("id",documentId).maybeSingle();
+  if (readError || !document) redirect("/dashboard/staff?error=Document%20not%20found");
+  const app = (document as any).applications;
+  if (!app?.school_id) redirect("/dashboard/staff?error=Document%20school%20could%20not%20be%20verified");
+  if (user && (await supabase.auth.getUser()).data.user) {
+    const { data: profile } = await supabase.from("profiles").select("role").eq("id",user.id).maybeSingle();
+    if (profile?.role !== "platform_admin") {
+      const { data: membership } = await supabase.from("school_staff").select("id")
+        .eq("user_id",user.id).eq("school_id",app.school_id).eq("active",true).eq("role","school_admin").maybeSingle();
+      if (!membership) redirect("/dashboard/staff?error=You%20are%20not%20an%20administrator%20of%20this%20school");
+    }
+  }
   const { error } = await supabase.from("application_documents")
     .update({ status, review_note: note || null, reviewed_by: user.id, reviewed_at: new Date().toISOString() })
     .eq("id", documentId);
   if (error) redirect(`/dashboard/staff?error=${encodeURIComponent(error.message)}`);
+  await supabase.from("audit_logs").insert({actor_id:user.id,action:"document_reviewed",entity_type:"application_document",entity_id:documentId,metadata:{application_id:document.application_id,school_id:app.school_id,status}});
   revalidatePath("/dashboard/staff");
   redirect("/dashboard/staff?success=Document%20review%20saved");
 }

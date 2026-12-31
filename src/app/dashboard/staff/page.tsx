@@ -4,6 +4,7 @@ import DashboardTabs from "./DashboardTabs";
 import GateOperationsPanel from "./GateOperationsPanel";
 import { SearchableSchoolSelect } from "@/components/searchable-school-select";
 import VerificationDocumentToggles from "./VerificationDocumentToggles";
+import MexAiScanButton from "@/components/mex-ai-scan-button";
 import SendButton from "@/components/send-button";
 import "./dashboard.css";
 import "./dashboard-redesign.css";
@@ -76,8 +77,13 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
     : { data: [] as any[] };
   const applicationIds = (applications ?? []).map(a => a.id);
   const { data: documents } = applicationIds.length
-    ? await supabase.from("application_documents").select("id,application_id,document_type,status,original_filename,review_note").in("application_id", applicationIds)
+    ? await supabase.from("application_documents").select("id,application_id,document_type,status,original_filename,review_note,storage_path,ocr_status,ocr_confidence,ocr_findings,ocr_duration_ms,ocr_scanned_at").in("application_id", applicationIds)
     : { data: [] as any[] };
+  const flaggedDocumentRows = (documents ?? []).filter((d: any) => d.ocr_status === "flagged" || d.ocr_status === "failed" || d.ocr_status === "manual_review");
+  const flaggedDocumentLinks = await Promise.all(flaggedDocumentRows.map(async (d: any) => {
+    const { data } = await supabase.storage.from("zeroq-documents").createSignedUrl(d.storage_path, 300);
+    return { id: d.id, url: data?.signedUrl ?? null };
+  }));
   const { data: slots } = schoolIds.length && (isPlatformAdmin || isAdmin)
     ? await supabase.from("reporting_slots").select("id,school_id,starts_at,ends_at,capacity").in("school_id", schoolIds).order("starts_at")
     : { data: [] as any[] };
@@ -254,6 +260,10 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
     {(isPlatformAdmin || isSchoolAdmin) && <section className={"glass-panel mb-5 rounded-2xl border border-white/10 bg-white/[0.055] p-5 shadow-[0_12px_40px_rgba(0,0,0,.18)] backdrop-blur-2xl "+(activeTab==="verification"?"":"hidden")}>
       <div className="flex items-center justify-between"><h2 className="text-lg font-semibold">Verification queue</h2><span className="text-xs text-white/45">{(verificationRuns??[]).length} processed</span></div>
       {!verificationRuns?.length ? <p className="mt-3 text-sm text-white/45">No verification runs yet.</p> : <div className="mt-3 space-y-2">{verificationRuns.slice(0,8).map(run=>{const app=(applications??[]).find(a=>a.id===run.application_id);return <article key={run.application_id} className="rounded-xl border border-white/10 bg-black/20 p-3"><div className="flex items-center justify-between gap-2"><b className="text-sm">{app?.application_number??"Application"}</b><span className={run.outcome==="provisionally_verified"?"text-xs text-emerald-300":"text-xs text-amber-300"}>{run.outcome.replaceAll("_"," ")}</span></div><p className="mt-1 text-xs text-white/45">{Array.isArray(run.findings)?run.findings.map((x:any)=>x.label).join(" · "):"No flags"} · {new Date(run.processed_at).toLocaleString("en-KE",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Nairobi"})}</p></article>})}</div>}
+    </section>}
+    {(isPlatformAdmin || isSchoolAdmin) && <section className={"glass-panel mb-5 rounded-2xl border border-amber-300/20 bg-amber-300/[0.035] p-5 "+(activeTab==="verification"?"":"hidden")}>
+      <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-[10px] font-bold tracking-[.18em] text-amber-200">MEX AI / DOCUMENT INTELLIGENCE</p><h2 className="mt-1 text-lg font-semibold">Flagged files</h2><p className="mt-1 text-xs text-white/45">AI assists with extraction and triage. Staff must manually confirm identity and authenticity.</p></div><span className="rounded-full bg-amber-300/10 px-3 py-1 text-xs text-amber-200">{flaggedDocumentRows.length} require review</span></div>
+      {!flaggedDocumentRows.length ? <p className="mt-3 text-sm text-white/45">No flagged files in the current application queue. Run Mex AI on a submitted document to begin review.</p> : <div className="mt-4 space-y-3">{flaggedDocumentRows.map((d:any)=>{const app=(applications??[]).find(a=>a.id===d.application_id);const link=flaggedDocumentLinks.find(x=>x.id===d.id)?.url;return <article key={d.id} className="rounded-xl border border-white/10 bg-black/20 p-3"><div className="flex flex-wrap items-center justify-between gap-2"><div><b className="text-sm">{d.original_filename??d.document_type}</b><p className="mt-1 text-xs text-white/45">{app?.application_number??"Application"} · {d.document_type} · OCR {d.ocr_status}</p></div><span className="text-xs text-amber-200">{d.ocr_confidence==null?"Confidence unavailable":`${d.ocr_confidence}% confidence`}</span></div><div className="mt-3 flex flex-wrap gap-2">{link&&<a href={link} target="_blank" rel="noreferrer" className="rounded-lg border border-white/15 px-3 py-2 text-xs">Preview / download PDF</a>}<MexAiScanButton documentId={d.id}/></div><pre className="mt-2 whitespace-pre-wrap break-words text-[11px] text-amber-100/70">{JSON.stringify(d.ocr_findings??[],null,2)}</pre></article>})}</div>}
     </section>}
     <DashboardTabs tabs={isPlatformAdmin ? [{id:"overview",label:"Home"},{id:"schools",label:"Schools"},{id:"verification",label:"Verify"},{id:"applications",label:"Apps"},{id:"learners",label:"Learners"},{id:"finance",label:"Finance"},{id:"more",label:"More"},{id:"intake",label:"Intake"},{id:"access",label:"Access"}] : isSchoolAdmin ? [{id:"overview",label:"Home"},{id:"applications",label:"Apps"},{id:"learners",label:"Learners"},{id:"verification",label:"Verify"},{id:"schedule",label:"Schedule"},{id:"staff",label:"Staff"},{id:"gate",label:"Gate"}] : [{id:"gate",label:"Scan"}]} activeTab={activeTab} isPlatformAdmin={isPlatformAdmin} isSchoolAdmin={isSchoolAdmin} />
     <div className={`dashboard-content mt-5 grid gap-5 pb-28 ${isPlatformAdmin ? "platform-admin-content" : ""} ${isGateStaff ? "grid-cols-1 max-w-2xl" : "grid-cols-1"}`}>

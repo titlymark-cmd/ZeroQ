@@ -124,3 +124,32 @@
 @media(min-width:760px){.parent-dashboard-stack{gap:18px}.parent-progress-card,.parent-documents-card,.parent-fees-card{padding:22px 24px}.parent-admission-grid{grid-template-columns:.9fr 1.1fr}.parent-app-actions{grid-template-columns:1fr 1fr}.parent-bottom-nav{bottom:18px}}
 @media(max-width:520px){.parent-logo-mark{width:40px;height:40px}.parent-logo-word{font-size:16px}.parent-role-pill{font-size:9px;padding:6px 8px}.parent-child-card{gap:8px;padding:10px}.parent-child-avatar{width:43px;height:43px}.parent-child-info b{font-size:12px}.parent-child-info small{max-width:145px;font-size:9px}.parent-child-status{padding:7px 8px;font-size:9px}.parent-switch-link{padding-left:8px;font-size:10px}.parent-progress-card,.parent-documents-card,.parent-fees-card{padding:15px}.parent-card-heading b{font-size:14px}.parent-progress-step b{font-size:9px}.parent-progress-step small{font-size:9px}.parent-progress-step i{width:31px;height:31px}.parent-progress-track:before{top:15px;left:11%;right:11%}.parent-progress-note{flex-wrap:wrap}.parent-progress-note small{margin-left:auto}.parent-document-row>b{font-size:11px}.parent-fee-values{gap:8px}.parent-fee-values>div+div{padding-left:10px}.parent-fee-caption{font-size:9px}.parent-fee-caption span{max-width:48%}}
 @media(prefers-reduced-motion:reduce){.parent-portal *{scroll-behavior:auto!important;transition:none!important}}
+
+
+/* Parent portal tab views: keep the redesign, show one workspace at a time. */
+.parent-portal .parent-secondary-section{display:none}
+.parent-portal:has(#admission:target) .parent-secondary-section#messages,
+.parent-portal:has(#admission:target) .parent-secondary-section#more,
+.parent-portal:has(#messages:target) .parent-secondary-section#admission,
+.parent-portal:has(#messages:target) .parent-secondary-section#more,
+.parent-portal:has(#more:target) .parent-secondary-section#admission,
+.parent-portal:has(#more:target) .parent-secondary-section#messages{display:none}
+.parent-portal:has(#admission:target) .parent-secondary-section#admission,
+.parent-portal:has(#messages:target) .parent-secondary-section#messages,
+.parent-portal:has(#more:target) .parent-secondary-section#more{display:block;margin-top:20px}
+.parent-portal:has(#admission:target) .parent-dashboard-stack,
+.parent-portal:has(#messages:target) .parent-dashboard-stack,
+.parent-portal:has(#more:target) .parent-dashboard-stack{display:none}
+.parent-portal:has(#admission:target) .parent-welcome,
+.parent-portal:has(#messages:target) .parent-welcome,
+.parent-portal:has(#more:target) .parent-welcome{display:none}
+.parent-portal:has(#admission:target) .parent-child-card,
+.parent-portal:has(#messages:target) .parent-child-card,
+.parent-portal:has(#more:target) .parent-child-card{margin-top:8px}
+.parent-portal:has(#admission:target) .parent-bottom-nav a[href="#admission"],
+.parent-portal:has(#messages:target) .parent-bottom-nav a[href="#messages"],
+.parent-portal:has(#more:target) .parent-bottom-nav a[href="#more"]{background:linear-gradient(120deg,#b9ed38,#dfff63);color:#10200b;box-shadow:0 0 18px #c6f13535}
+.parent-portal:has(#admission:target) .parent-bottom-nav a[href="#home"],
+.parent-portal:has(#messages:target) .parent-bottom-nav a[href="#home"],
+.parent-portal:has(#more:target) .parent-bottom-nav a[href="#home"]{background:transparent;color:#d1ded1;box-shadow:none}
+.parent-portal .parent-bottom-nav a{transition:background .18s ease,color .18s ease}

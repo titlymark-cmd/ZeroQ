@@ -354,17 +354,17 @@ export default async function StaffDashboard({ searchParams }: { searchParams: P
 
       {isSchoolAdmin && <section className={"rounded-2xl border border-emerald-300/20 bg-emerald-300/[0.04] p-5 "+(activeTab==="staff"?"":"hidden")} data-dashboard-tab-panel="staff">
         <h2 className="text-lg font-semibold">Invite a teacher</h2>
-        <p className="mt-1 text-sm text-white/50">Send a one-time activation link by SMS. The teacher gets a restricted dashboard with gate scanning and school admission summaries only.</p>
-        <p className="mt-2 text-xs leading-5 text-amber-200/80">SMS delivery requires an active MobileSasa sender. If business or sender approval is still pending, ZeroQ will report that the invitation was not delivered.</p>
+        <p className="mt-1 text-sm text-white/50">Send a secure one-time activation link by SMS, email or both. Staff receive only the permissions assigned to their role.</p>
+        <p className="mt-2 text-xs leading-5 text-amber-200/80">Email uses Resend and SMS uses MobileSasa. Choose either channel or both; ZeroQ records each provider result separately.</p>
         {!memberships.length ? <p className="mt-4 text-sm text-amber-200">Your account has no active school assignment.</p> : <form action={sendSchoolInvitation} className="mt-4 grid gap-3">
-          <input type="hidden" name="schoolId" value={memberships[0].school_id}/>
-          <input type="hidden" name="role" value="teacher"/>
-          <input type="hidden" name="channel" value="sms"/>
-          <input required name="contactName" minLength={2} maxLength={120} placeholder="Teacher full name" className="rounded-lg border border-white/10 bg-black/30 px-3 py-3 text-sm text-white"/>
-          <input required type="email" name="email" placeholder="Teacher email address" className="rounded-lg border border-white/10 bg-black/30 px-3 py-3 text-sm text-white"/>
+          <label className="block text-xs text-white/60">School<select required name="schoolId" className="mt-1 w-full rounded-lg border border-white/10 bg-[#101b16] px-3 py-3 text-sm text-white">{memberships.map(m=><option key={m.school_id} value={m.school_id}>{(m.schools as any)?.name ?? "Assigned school"}</option>)}</select></label>
+          <label className="block text-xs text-white/60">Staff role<select required name="role" defaultValue="teacher" className="mt-1 w-full rounded-lg border border-white/10 bg-[#101b16] px-3 py-3 text-sm text-white"><option value="teacher">Teacher</option><option value="gate_officer">Gate officer</option></select></label>
+          <label className="block text-xs text-white/60">Delivery method<select required name="channel" defaultValue="both" className="mt-1 w-full rounded-lg border border-white/10 bg-[#101b16] px-3 py-3 text-sm text-white"><option value="both">Email + SMS</option><option value="sms">SMS only</option><option value="email">Email only</option></select></label>
+          <input required name="contactName" minLength={2} maxLength={120} placeholder="Staff full name" className="rounded-lg border border-white/10 bg-black/30 px-3 py-3 text-sm text-white"/>
+          <input required type="email" name="email" placeholder="Staff email address" className="rounded-lg border border-white/10 bg-black/30 px-3 py-3 text-sm text-white"/>
           <input required type="tel" name="phone" placeholder="Mobile e.g. 0712345678" className="rounded-lg border border-white/10 bg-black/30 px-3 py-3 text-sm text-white"/>
-          <label className="flex items-start gap-3 rounded-xl border border-white/10 bg-black/20 p-3 text-xs leading-5 text-white/65"><input required type="checkbox" name="confirmSend" className="mt-1 accent-emerald-300"/><span>I confirm this teacher should receive a ZeroQ invitation for {String((memberships[0].schools as any)?.name ?? "our school")}.</span></label>
-          <SendButton>Send teacher invite by SMS</SendButton>
+          <label className="flex items-start gap-3 rounded-xl border border-white/10 bg-black/20 p-3 text-xs leading-5 text-white/65"><input required type="checkbox" name="confirmSend" className="mt-1 accent-emerald-300"/><span>I confirm this staff member should receive a ZeroQ invitation for the selected school.</span></label>
+          <SendButton>Send staff invitation</SendButton>
         </form>}
       </section>}
       <section className={"rounded-2xl border border-white/10 bg-white/[0.035] p-5 "+(activeTab==="schedule"?"":"hidden")} data-dashboard-tab-panel="schedule"><h2 className="text-lg font-semibold">Reporting schedule</h2>{!slots?.length ? <p className="mt-3 text-sm text-white/50">No reporting slots yet.</p> : <div className="mt-3 space-y-2">{slots.map(slot=><div key={slot.id} className="rounded-lg bg-black/20 p-3 text-xs"><b>{new Date(slot.starts_at).toLocaleString("en-KE",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Nairobi"})}</b><p className="mt-1 text-white/50">Capacity: {slot.capacity} · Ends {new Date(slot.ends_at).toLocaleTimeString("en-KE",{timeStyle:"short",timeZone:"Africa/Nairobi"})}</p></div>)}</div>}</section>

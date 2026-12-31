@@ -168,7 +168,7 @@ export async function uploadApplicationDocument(formData: FormData) {
     const concerns = value("visible_concerns");
     if (Array.isArray(concerns)) concerns.slice(0,8).forEach((x:unknown)=>findings.push({code:"VISIBLE_CONCERN",severity:"review",detail:String(x).slice(0,300)}));
     if (confidence === null || confidence < 85) findings.push({code:"LOW_CONFIDENCE",severity:"review",detail:"OCR confidence is below the review threshold."});
-    await supabase.from("application_documents").update({ocr_status:findings.length?"flagged":"scanned",ocr_confidence:confidence,ocr_findings:findings,ocr_summary:"Mex AI extracted document details; human confirmation remains required.",ocr_scanned_at:new Date().toISOString(),ocr_duration_ms:Date.now()-scanStarted}).eq("id",documentRecord.id);
+    await supabase.from("application_documents").update({ocr_status:findings.length?"flagged":"scanned",ocr_confidence:confidence,ocr_findings:findings,ocr_extracted:Object.fromEntries(Object.keys({document_type:1,learner_full_name:1,date_of_birth:1,registration_reference:1,guardian_name:1,handwriting_legibility:1,visible_concerns:1}).map(k=>[k,value(k)])),ocr_summary:"Mex AI extracted document details; human confirmation remains required.",ocr_scanned_at:new Date().toISOString(),ocr_duration_ms:Date.now()-scanStarted}).eq("id",documentRecord.id);
   } catch (scanError) {
     console.error("[Mex AI] Automatic scan failed", scanError);
     await supabase.from("application_documents").update({ocr_status:"failed",ocr_summary:"Automatic OCR unavailable; manual review required.",ocr_scanned_at:new Date().toISOString(),ocr_duration_ms:Date.now()-scanStarted}).eq("id",documentRecord.id);

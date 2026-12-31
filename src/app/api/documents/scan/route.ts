@@ -68,7 +68,7 @@ export async function POST(request: Request) {
     const status = findings.length ? "flagged" : "scanned";
     const duration = Date.now()-started;
     const { error: saveError } = await supabase.from("application_documents").update({
-      ocr_status:status, ocr_confidence:confidence, ocr_findings:findings,
+      ocr_status:status, ocr_confidence:confidence, ocr_findings:findings, ocr_extracted:Object.fromEntries(Object.keys(fields).map(k=>[k,value(k)])),
       ocr_summary:"Mex AI extracted key document fields. Human confirmation remains required; OCR does not prove authenticity.",
       ocr_scanned_at:new Date().toISOString(), ocr_duration_ms:duration
     }).eq("id",documentId);

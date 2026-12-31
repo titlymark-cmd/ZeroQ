@@ -105,3 +105,41 @@ export async function sendSchoolOutreach(messageTemplate: string, confirmed: boo
   });
   return { ok: true, message: `Provider accepted ${accepted} of ${contacts.length} messages; ${failed} failed. Acceptance is not handset delivery confirmation. ${contacts.length === 300 ? "The batch limit was reached; run again for remaining eligible contacts." : ""}`, errors: errors.slice(0, 8) };
 }
+
+
+export async function sendSingleTestSms(contactId: string, messageTemplate: string, confirmed: boolean) {
+  const { user } = await requireRole(["platform_admin"]);
+  if (!confirmed) return { ok: false, message: "Confirm the single test recipient before sending." };
+  if (!contactId || contactId.length > 100) return { ok: false, message: "Choose one valid test contact." };
+  const template = messageTemplate.trim();
+  if (template.length < 1 || template.length > 1000 || !template.includes("{{school_name}}")) {
+    return { ok: false, message: "Message must be 1–1,000 characters and include {{school_name}}." };
+  }
+  const mobileSasaKey = process.env.MOBILESASA_API_KEY ?? process.env.MOBILESASA_TOKEN;
+  const mobileSasaSender = process.env.MOBILESASA_SENDER_ID;
+  if (!mobileSasaKey || !mobileSasaSender) return { ok: false, message: "MobileSasa is not configured. Check the Cloudflare API-key and sender-ID bindings." };
+  const db = adminDb();
+  const { data: contact, error } = await db.from("school_outreach_contacts")
+    .select("id,school_name,phone,opted_out").eq("id", contactId).maybeSingle();
+  if (error || !contact) return { ok: false, message: "The selected contact could not be found." };
+  if (contact.opted_out) return { ok: false, message: "This contact has opted out and cannot receive a test SMS." };
+  const message = template.replace(/{{\\s*school_name\\s*}}/g, contact.school_name);
+  try {
+    const response = await fetch("https://api.mobilesasa.com/v1/send/message", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${mobileSasaKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ senderID: mobileSasaSender, phone: contact.phone, message }),
+      cache: "no-store",
+    });
+    const body: any = await response.json().catch(() => ({}));
+    const ok = response.ok && body?.status !== false;
+    await db.from("audit_logs").insert({
+      actor_id: user.id, action: "school_outreach_test_sms", entity_type: "school_outreach_contact",
+      entity_id: contact.id, metadata: { provider_accepted: ok, provider_message: String(body?.message ?? response.statusText).slice(0, 300) },
+    });
+    return { ok, message: ok ? `MobileSasa accepted the test SMS for ${contact.school_name}. Check the recipient handset for delivery.` : `MobileSasa rejected the test SMS: ${String(body?.message ?? response.statusText).slice(0, 300)}` };
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : "Network error";
+    return { ok: false, message: `MobileSasa request failed: ${detail}` };
+  }
+}

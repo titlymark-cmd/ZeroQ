@@ -37,7 +37,7 @@ export async function sendSchoolInvitation(formData: FormData) {
 
   const supabaseUrl = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY ?? process.env.SUPABASE_SECRET_KEY;
-  const appUrl = "https://zero-q-nova.vercel.app";
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "https://zeroq.titlymark.workers.dev";
   const mobileSasaToken = process.env.MOBILESASA_TOKEN ?? process.env.MOBILESASA_API_KEY;
   const wantsEmail = channel === "both" || channel === "email";
   const wantsSms = channel === "both" || channel === "sms";
@@ -47,7 +47,7 @@ export async function sendSchoolInvitation(formData: FormData) {
     auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
   });
   if (profile.role === "school_admin") {
-    if (role !== "teacher" || channel !== "sms") redirectInviteError("School administrators can invite teachers by SMS only.", profile.role === "school_admin" ? "staff" : "access");
+    if (!["teacher", "gate_officer"].includes(role)) redirectInviteError("School administrators can invite teachers and gate officers only.", "staff");
     const { data: membership } = await admin.from("school_staff").select("id")
       .eq("school_id", schoolId).eq("user_id", user.id).eq("role", "school_admin").eq("active", true).maybeSingle();
     if (!membership) redirectInviteError("You can only invite teachers to a school you administer.", profile.role === "school_admin" ? "staff" : "access");
@@ -108,14 +108,14 @@ export async function sendSchoolInvitation(formData: FormData) {
   let smsMessageId: string | null = null;
 
   if (wantsEmail) {
-    if (!process.env.RESEND_API_KEY || !process.env.RESEND_FROM_EMAIL) {
-      failures.push("Email: configure RESEND_API_KEY and a verified RESEND_FROM_EMAIL in Vercel");
+    const resendApiKey = process.env.RESEND_API_KEY ?? process.env.RESEND_API_KEYS;\n    const resendFrom = process.env.RESEND_FROM_EMAIL;\n    if (!resendApiKey || !resendFrom) {
+      failures.push("Email: configure RESEND_API_KEYS and a verified RESEND_FROM_EMAIL in Cloudflare");
     } else try {
       const response = await fetch("https://api.resend.com/emails", {
         method: "POST",
-        headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+        headers: { Authorization: `Bearer ${resendApiKey}`, "Content-Type": "application/json" },
         body: JSON.stringify({
-          from: process.env.RESEND_FROM_EMAIL,
+          from: resendFrom,
           reply_to: "titlymark@gmail.com",
           to: [email],
           subject: `Your ZeroQ school access invitation — ${school.name}`,

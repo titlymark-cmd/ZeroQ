@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { importSchoolContacts, sendSchoolOutreach } from "../outreach-actions";
+import { importSchoolContacts, sendSchoolOutreach, sendSingleTestSms } from "../outreach-actions";
 
 type Contact = { id:string; school_name:string; phone:string; category:string; verification_status:string; sms_status:string; opted_out:boolean };
 const initialMessage = "Dear {{school_name}},\n\nLong admission queues, crowded offices and piles of paperwork cost schools valuable time and resources.\n\nZeroQ by ElimuNova helps parents submit supplementary admission documents online while schools receive, verify and manage applications through a dedicated dashboard.\n\nJoin our 2027 Founding Schools Pilot and enjoy FREE access for one complete admissions cycle, with no setup or subscription fees.\n\nInterested in a free demonstration? Call 0798180082.\n\nZEROQ | Powered by ElimuNova";
@@ -13,6 +13,7 @@ export function SchoolOutreachPanel({ initialContacts, totalCount }: { initialCo
   const [vcard, setVcard] = useState("");
   const [message, setMessage] = useState(initialMessage);
   const [authorised, setAuthorised] = useState(false);
+  const [testContactId, setTestContactId] = useState("");
   const [notice, setNotice] = useState("");
   const [errors, setErrors] = useState<string[]>([]);
   const [filter, setFilter] = useState("");
@@ -77,6 +78,23 @@ export function SchoolOutreachPanel({ initialContacts, totalCount }: { initialCo
         <div className="mt-4 rounded-2xl border border-white/[0.08] bg-[#06100b] p-4"><div className="flex items-center justify-between"><span className="text-[10px] font-semibold tracking-[.15em] text-white/35">LIVE PREVIEW</span><span className="text-[10px] text-emerald-200/70">Example recipient</span></div><p className="mt-3 whitespace-pre-wrap text-xs leading-6 text-white/65">{preview}</p></div>
         <p className="mt-3 rounded-xl bg-amber-200/[0.06] px-3 py-2.5 text-[11px] leading-5 text-amber-100/75">SMS length, segmentation and network rates may affect your MobileSasa balance. Provider acceptance is not proof of handset delivery.</p>
         <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-2xl border border-white/[0.08] bg-white/[0.02] p-3 text-xs leading-5 text-white/55"><input type="checkbox" checked={authorised} onChange={e=>setAuthorised(e.target.checked)} className="mt-1 h-4 w-4 accent-emerald-300"/><span>I confirm these are authorised institutional contact numbers, the outreach has a lawful basis, and all opt-outs are excluded.</span></label>
+        <div className="mt-5 rounded-2xl border border-emerald-200/15 bg-emerald-200/[0.04] p-4">
+          <div className="text-xs font-semibold text-emerald-100">TEST FIRST · ONE RECIPIENT</div>
+          <p className="mt-1 text-[11px] leading-5 text-white/45">Send only one SMS to a selected, opted-in school contact. This does not mark the contact as campaign-sent.</p>
+          <select aria-label="Choose one test recipient" value={testContactId} onChange={e=>setTestContactId(e.target.value)} className={field+" mt-3"}>
+            <option value="">Select a test recipient</option>
+            {contacts.filter(c=>!c.opted_out).map(c=><option key={c.id} value={c.id}>{c.school_name} · {c.phone}</option>)}
+          </select>
+          <button type="button" disabled={busy || !authorised || !testContactId || !message.includes("{{school_name}}")} onClick={()=>{
+            const chosen=contacts.find(c=>c.id===testContactId);
+            if(!chosen || !window.confirm("Send exactly ONE test SMS to "+chosen.school_name+" ("+chosen.phone+")?")) return;
+            startTransition(async()=>{
+              setNotice("");setErrors([]);
+              const result=await sendSingleTestSms(testContactId,message,authorised);
+              setNotice(result.message);
+            });
+          }} className="mt-3 w-full rounded-2xl border border-emerald-200/20 bg-transparent px-4 py-3 text-sm font-semibold text-emerald-100 transition hover:bg-emerald-200/10 disabled:cursor-not-allowed disabled:opacity-35">{busy ? "Sending test SMS…" : "Send one test SMS"}</button>
+        </div>
         <button disabled={busy || !authorised || eligible.length===0 || !message.includes("{{school_name}}")} onClick={doSend} className="mt-4 w-full rounded-2xl border border-emerald-200/20 bg-emerald-300 px-4 py-3.5 text-sm font-semibold text-[#06110b] transition hover:bg-emerald-200 disabled:cursor-not-allowed disabled:opacity-35">{busy ? "Sending campaign…" : "Review & send to "+eligible.length+" schools"}</button>
         <p className="mt-2 text-center text-[10px] text-white/30">A final confirmation is required before any SMS is sent.</p>
       </section>

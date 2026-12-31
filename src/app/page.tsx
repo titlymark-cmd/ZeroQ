@@ -59,11 +59,18 @@ export default function Home() {
   const [trackRows,setTrackRows]=useState<any[]>([]);
   async function trackApplication(event:React.FormEvent<HTMLFormElement>) {
     event.preventDefault();setTracking(true);setTrackError("");setTrackRows([]);
-    const supabase=createClient();
-    const {data,error}=await supabase.rpc("zeroq_public_track",{p_zeroq_id:applicationId.trim().toUpperCase(),p_kjsea_reference:assessmentReference.trim()});
-    setTracking(false);
-    if(error||!Array.isArray(data)||!data.length){setTrackError("No matching record was found. Check the ZeroQ ID or contact the selected school.");return;}
-    setTrackRows(data);
+    try {
+      const supabase=createClient();
+      const {data,error}=await supabase.rpc("zeroq_public_track",{p_zeroq_id:applicationId.trim().toUpperCase(),p_kjsea_reference:assessmentReference.trim()});
+      if(error) throw error;
+      if(!Array.isArray(data)||!data.length){setTrackError("No matching record was found. Check the ZeroQ ID or contact the selected school.");return;}
+      setTrackRows(data);
+    } catch (error) {
+      console.error("ZeroQ public tracking failed", error);
+      setTrackError("We could not check the record right now. Please try again shortly.");
+    } finally {
+      setTracking(false);
+    }
   }
   async function startAdmissionApplication(row:any) {
     setStartingApplication(row.id);setTrackError("");

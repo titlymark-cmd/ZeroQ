@@ -206,7 +206,7 @@
 /* Screenshot-led gate officer home */
 .gate-home{display:grid;gap:22px;max-width:900px;margin:0 auto;padding-bottom:20px}
 .gate-home.hidden{display:none!important}
-.gate-home-heading{display:flex;align-items:end;justify-content:space-between;gap:12px;padding:8px 2px 2px}
+.gate-home-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:8px 2px 2px}
 .gate-home-heading p{margin:0;color:#9caf9f;font-size:clamp(15px,2vw,19px);font-weight:650}
 .gate-home-heading h2{margin:2px 0 4px;font-size:clamp(30px,5vw,42px);font-weight:850;letter-spacing:-.055em}
 .gate-home-heading small{color:#91a99a;font-size:14px}

@@ -38,13 +38,31 @@ function AnimatedCount({ value }: { value:number }) {
 export function PublicSchoolsDirectory() {
   const [schools,setSchools]=useState<School[]>([]);
   const [loading,setLoading]=useState(true);
+  const [loadError,setLoadError]=useState("");
   const [query,setQuery]=useState("");
   const [county,setCounty]=useState("");
   const [boarding,setBoarding]=useState("");
   const [gender,setGender]=useState("");
   const [pathway,setPathway]=useState("");
   const [status,setStatus]=useState("");
-  useEffect(()=>{const supabase=createClient();supabase.from("schools").select("id,name,county,gender_type,boarding_type,pathways,cluster,verified,is_active,onboarding_status").eq("is_active",true).order("name").then(({data})=>{setSchools((data??[]) as School[]);setLoading(false);});},[]);
+  useEffect(()=>{
+    let active=true;
+    const loadSchools=async()=>{
+      try {
+        const supabase=createClient();
+        const {data,error}=await supabase.from("schools").select("id,name,county,gender_type,boarding_type,pathways,cluster,verified,is_active,onboarding_status").eq("is_active",true).order("name");
+        if(error) throw error;
+        if(active) setSchools((data??[]) as School[]);
+      } catch(error) {
+        console.error("ZeroQ school directory failed",error);
+        if(active) setLoadError("The school directory could not load. Check your connection and try again.");
+      } finally {
+        if(active) setLoading(false);
+      }
+    };
+    void loadSchools();
+    return()=>{active=false;};
+  },[]);
   const counties=useMemo(()=>Array.from(new Set(schools.map(s=>s.county).filter(Boolean) as string[])).sort(),[schools]);
   const filtered=schools.filter(s=>
     s.name.toLowerCase().includes(query.toLowerCase()) &&
@@ -65,6 +83,7 @@ export function PublicSchoolsDirectory() {
       <select aria-label="Registration status" value={status} onChange={e=>setStatus(e.target.value)}><option value="">All statuses</option><option value="registered">Registered</option><option value="pending">Pending confirmation</option><option value="not_registered">Not registered</option></select>
     </div>
     <div className="schools-results-line"><span><SlidersHorizontal size={15}/> {loading?"Loading directory…":`Showing ${filtered.length} of ${schools.length} listed schools`}</span><button onClick={()=>{setQuery("");setCounty("");setBoarding("");setGender("");setPathway("");setStatus("");}}>Clear filters</button></div>
+    {loadError&&<div className="schools-empty" role="alert">{loadError} <button type="button" onClick={()=>{setLoading(true);setLoadError("");const supabase=createClient();supabase.from("schools").select("id,name,county,gender_type,boarding_type,pathways,cluster,verified,is_active,onboarding_status").eq("is_active",true).order("name").then(({data,error})=>{if(error)setLoadError("The school directory could not load. Please try again.");else setSchools((data??[]) as School[]);setLoading(false);});}}>Retry</button></div>}
     <div className="schools-grid">{filtered.map(s=><article className="school-card" key={s.id}><div className="school-card-top"><span className="school-monogram">{s.name.split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase()}</span><span className={"school-status status-"+s.onboarding_status}>{statusLabel[s.onboarding_status]??"Awaiting confirmation"}</span></div><h3>{s.name}</h3><p>{[s.county,s.gender_type,s.boarding_type].filter(Boolean).join(" · ")||"School details awaiting confirmation"}</p><div className="school-card-bottom"><span>{(s.pathways??[]).join(" · ")||"Pathways pending"}</span><small>{s.verified?"Details verified":"Details unverified"}</small></div></article>)}</div>
     {!loading&&!filtered.length&&<div className="schools-empty">No schools match these filters. Try a wider search.</div>}
     <p className="directory-note">The directory currently contains {schools.length} school records. A listing does not mean a school has joined ZeroQ or confirmed its details. Contact and school information is being verified.</p>

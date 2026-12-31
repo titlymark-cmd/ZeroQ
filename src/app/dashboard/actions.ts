@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { requireRole } from "@/lib/supabase/require-user";
 import { runRulesVerification } from "@/lib/zeroq/verification";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const ALLOWED_TYPES = new Set(["application/pdf", "image/jpeg", "image/png"]);
@@ -122,18 +123,52 @@ export async function uploadApplicationDocument(formData: FormData) {
   });
   if (uploadError) redirect(`/dashboard?error=${encodeURIComponent(uploadError.message)}`);
 
-  const { error: recordError } = await supabase.from("application_documents").insert({
+  const { data: documentRecord, error: recordError } = await supabase.from("application_documents").insert({
     application_id: applicationId,
     document_type: documentType,
     storage_path: storagePath,
     original_filename: cleanName,
     mime_type: file.type,
     file_size_bytes: file.size,
-  });
+  }).select("id").single();
   if (recordError) {
     await supabase.storage.from("zeroq-documents").remove([storagePath]);
     redirect(`/dashboard?error=${encodeURIComponent(recordError.message)}`);
   }
+  // Mex AI automatic document triage. The original upload is retained if OCR fails.
+  const scanStarted = Date.now();
+  try {
+    const { env } = await getCloudflareContext({ async: true });
+    const ai = (env as unknown as { AI?: { run: (model: string, input: Record<string, unknown>) => Promise<any> } }).AI;
+    if (!ai) throw new Error("Workers AI binding is unavailable");
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    let binary = "";
+    for (let offset = 0; offset < bytes.length; offset += 0x8000) binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+    const response = await ai.run("@cf/meta/llama-3.2-11b-vision-instruct", {
+      messages: [
+        { role: "system", content: "You are Mex AI, a careful school admissions document triage assistant. Extract only visible facts. Never infer missing characters, never declare a document genuine or forged, and return valid JSON only. Handwriting uncertainty must be flagged." },
+        { role: "user", content: [
+          { type: "text", text: "Review this submitted school admission document. Return JSON with document_type, learner_full_name, date_of_birth, registration_reference, guardian_name, handwriting_legibility (legible/partially_legible/illegible/not_applicable), visible_concerns (array of strings), confidence (0-100). Use null for unreadable or absent fields. Flag overwritten or altered-looking areas for human review; do not assert authenticity." },
+          { type: "image_url", image_url: { url: `data:${file.type};base64,${btoa(binary)}` } }
+        ] }
+      ], max_tokens: 900
+    });
+    const raw = response?.response ?? response?.result?.response ?? "";
+    const jsonText = String(raw).match(/\{[\s\S]*\}/)?.[0];
+    if (!jsonText) throw new Error("OCR model returned no structured result");
+    const extracted = JSON.parse(jsonText);
+    const confidence = Number(extracted.confidence);
+    const findings: Array<{code:string;severity:string;detail:string}> = [];
+    if (!extracted.learner_full_name || !extracted.date_of_birth) findings.push({code:"KEY_FIELDS_UNCLEAR",severity:"review",detail:"Learner name or date of birth could not be read confidently."});
+    if (["partially_legible","illegible"].includes(String(extracted.handwriting_legibility))) findings.push({code:"HANDWRITING_REVIEW",severity:"review",detail:"Handwritten entries need human confirmation."});
+    if (Array.isArray(extracted.visible_concerns)) for (const concern of extracted.visible_concerns.slice(0,8)) findings.push({code:"VISIBLE_CONCERN",severity:"review",detail:String(concern).slice(0,300)});
+    if (!Number.isFinite(confidence) || confidence < 85) findings.push({code:"LOW_CONFIDENCE",severity:"review",detail:"OCR confidence is below the review threshold."});
+    await supabase.from("application_documents").update({ocr_status:findings.length?"flagged":"scanned",ocr_confidence:Number.isFinite(confidence)?Math.max(0,Math.min(100,confidence)):null,ocr_findings:findings,ocr_summary:"Mex AI extracted document details; staff must confirm flagged results.",ocr_scanned_at:new Date().toISOString(),ocr_duration_ms:Date.now()-scanStarted}).eq("id",documentRecord.id);
+  } catch (scanError) {
+    console.error("[Mex AI] Automatic scan failed", scanError);
+    await supabase.from("application_documents").update({ocr_status:"failed",ocr_summary:"Automatic OCR unavailable; manual review required.",ocr_scanned_at:new Date().toISOString(),ocr_duration_ms:Date.now()-scanStarted}).eq("id",documentRecord.id);
+  }
+
   if (application.status !== "draft" && application.verification_status === "flagged") {
     try { await runRulesVerification(supabase, applicationId); } catch { /* The school review queue remains available if checks need retrying. */ }
   }

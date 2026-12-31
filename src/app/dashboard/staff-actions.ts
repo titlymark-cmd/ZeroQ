@@ -331,3 +331,31 @@ export async function confirmAdmission(formData: FormData) {
   revalidatePath("/dashboard/staff");
   redirect("/dashboard/staff?success=Admission%20confirmed%20and%20number%20issued");
 }
+
+export async function saveMexAiBranding(formData: FormData) {
+  const { user, profile } = await requireRole(["school_admin","platform_admin"]);
+  const schoolId = String(formData.get("schoolId") ?? "");
+  const agentName = String(formData.get("agentName") ?? "Mex AI").trim();
+  const avatarUrl = String(formData.get("avatarUrl") ?? "").trim();
+  const accentColor = String(formData.get("accentColor") ?? "#B8F135").trim();
+  const greeting = String(formData.get("greeting") ?? "").trim();
+  if (!/^[0-9a-f-]{36}$/i.test(schoolId) || agentName.length < 2 || agentName.length > 32 ||
+      (avatarUrl && (!/^https:\/\//i.test(avatarUrl) || avatarUrl.length > 500)) ||
+      !/^#[0-9a-fA-F]{6}$/.test(accentColor) || greeting.length > 180) {
+    redirect("/dashboard/staff?tab=verification&error=Check%20the%20Mex%20AI%20profile%20fields");
+  }
+  const supabase = await createClient();
+  if (profile.role === "school_admin") {
+    const { data: membership } = await supabase.from("school_staff").select("id")
+      .eq("user_id",user.id).eq("school_id",schoolId).eq("active",true).eq("role","school_admin").maybeSingle();
+    if (!membership) redirect("/dashboard/staff?tab=verification&error=You%20can%20only%20customise%20Mex%20AI%20for%20your%20school");
+  }
+  const { error } = await supabase.from("school_ai_settings").upsert({
+    school_id:schoolId, agent_name:agentName, avatar_url:avatarUrl||null,
+    accent_color:accentColor, greeting:greeting||"I am reviewing admission documents for your school.",
+    updated_by:user.id, updated_at:new Date().toISOString()
+  },{onConflict:"school_id"});
+  if (error) redirect("/dashboard/staff?tab=verification&error=Mex%20AI%20profile%20could%20not%20be%20saved");
+  revalidatePath("/dashboard/staff");
+  redirect("/dashboard/staff?tab=verification&success=Mex%20AI%20profile%20saved");
+}

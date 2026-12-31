@@ -55,8 +55,10 @@ export async function sendSchoolOutreach(messageTemplate: string, confirmed: boo
   if (template.length < 20 || template.length > 1000 || !template.includes("{{school_name}}")) {
     return { ok: false, message: "Message must be 20–1,000 characters and include {{school_name}} for personalisation." };
   }
-  if (!process.env.MOBILESASA_TOKEN || !process.env.MOBILESASA_SENDER_ID) {
-    return { ok: false, message: "MobileSasa is not configured. Add MOBILESASA_TOKEN and MOBILESASA_SENDER_ID to Vercel production environment variables." };
+  const mobileSasaKey = process.env.MOBILESASA_API_KEY ?? process.env.MOBILESASA_TOKEN;
+  const mobileSasaSender = process.env.MOBILESASA_SENDER_ID;
+  if (!mobileSasaKey || !mobileSasaSender) {
+    return { ok: false, message: "MobileSasa is not configured on this Cloudflare deployment. Check the MOBILESASA_API_KEY and MOBILESASA_SENDER_ID secret bindings." };
   }
   const db = adminDb();
   const { data: contacts, error } = await db.from("school_outreach_contacts")
@@ -73,8 +75,8 @@ export async function sendSchoolOutreach(messageTemplate: string, confirmed: boo
     try {
       const response = await fetch("https://api.mobilesasa.com/v1/send/message", {
         method: "POST",
-        headers: { Authorization: `Bearer ${process.env.MOBILESASA_TOKEN}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ senderID: process.env.MOBILESASA_SENDER_ID, phone: contact.phone, message }),
+        headers: { Authorization: `Bearer ${mobileSasaKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ senderID: mobileSasaSender, phone: contact.phone, message }),
         cache: "no-store",
       });
       const body: any = await response.json().catch(() => ({}));

@@ -4,6 +4,9 @@
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-12-31",
   "compatibility_flags": ["nodejs_compat"],
+  "vars": {
+    "MOBILESASA_SENDER_ID": "MOBILESASA"
+  },
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"

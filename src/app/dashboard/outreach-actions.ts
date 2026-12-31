@@ -71,7 +71,7 @@ export async function sendSchoolOutreach(messageTemplate: string, confirmed: boo
   let failed = 0;
   const errors: string[] = [];
   for (const contact of contacts) {
-    const message = template.replace(/{{\s*school_name\s*}}/g, contact.school_name);
+  const message = template.replace(/{{\s*school_name\s*}}/g, contact.school_name);
     try {
       const response = await fetch("https://api.mobilesasa.com/v1/send/message", {
         method: "POST",
@@ -123,7 +123,7 @@ export async function sendSingleTestSms(contactId: string, messageTemplate: stri
     .select("id,school_name,phone,opted_out").eq("id", contactId).maybeSingle();
   if (error || !contact) return { ok: false, message: "The selected contact could not be found." };
   if (contact.opted_out) return { ok: false, message: "This contact has opted out and cannot receive a test SMS." };
-  const message = template.replace(/{{\\s*school_name\\s*}}/g, contact.school_name);
+  const message = template.replace(/{{\s*school_name\s*}}/g, contact.school_name);
   try {
     const response = await fetch("https://api.mobilesasa.com/v1/send/message", {
       method: "POST",

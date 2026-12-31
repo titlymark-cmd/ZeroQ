@@ -61,9 +61,16 @@ export async function sendSchoolOutreach(messageTemplate: string, confirmed: boo
     return { ok: false, message: "MobileSasa is not configured on this Cloudflare deployment. Check the MOBILESASA_API_KEY and MOBILESASA_SENDER_ID secret bindings." };
   }
   const db = adminDb();
+  const { data: recentTests, error: testAuditError } = await db.from("audit_logs")
+    .select("id,metadata").eq("actor_id", user.id).eq("action", "school_outreach_test_sms")
+    .gte("created_at", new Date(Date.now() - 30 * 60 * 1000).toISOString()).limit(20);
+  if (testAuditError) return { ok: false, message: "Could not verify the required test-send audit record. Bulk sending is blocked." };
+  if (!recentTests?.some((entry: any) => entry.metadata?.provider_accepted === true)) {
+    return { ok: false, message: "Send and confirm one successful test SMS first. Bulk outreach remains locked until the test is accepted." };
+  }
   const { data: contacts, error } = await db.from("school_outreach_contacts")
     .select("id,school_name,phone").eq("opted_out", false).neq("sms_status", "accepted")
-    .order("created_at", { ascending: true }).limit(300);
+    .order("created_at", { ascending: true }).limit(20);
   if (error) return { ok: false, message: `Could not load recipients: ${error.message}` };
   if (!contacts?.length) return { ok: false, message: "There are no eligible unsent contacts in the list." };
 
@@ -103,7 +110,7 @@ export async function sendSchoolOutreach(messageTemplate: string, confirmed: boo
     actor_id: user.id, action: "school_outreach_campaign_sent", entity_type: "school_outreach_campaign",
     metadata: { total: contacts.length, accepted, failed },
   });
-  return { ok: true, message: `Provider accepted ${accepted} of ${contacts.length} messages; ${failed} failed. Acceptance is not handset delivery confirmation. ${contacts.length === 300 ? "The batch limit was reached; run again for remaining eligible contacts." : ""}`, errors: errors.slice(0, 8) };
+  return { ok: true, message: `Provider accepted ${accepted} of ${contacts.length} messages; ${failed} failed. Acceptance is not handset delivery confirmation. ${contacts.length === 20 ? "This safe batch reached its 20-recipient limit; review results before sending another batch." : ""}`, errors: errors.slice(0, 8) };
 }
 
 

@@ -31,14 +31,41 @@ export function GuardianConsentFlow({ zeroqId, kjseaReference, onVerified }: {
 
   async function addAndSend() {
     setBusy(true);setError("");setSuccess("");
-    const response=await fetch("/api/guardian/verify-otp",{
-      method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({intakeId,phone:phoneE164,otp,signatureName,declarationVersion:CONSENT_VERSION}),
-    });
-    const result=await response.json().catch(()=>({}));
-    setBusy(false);
-    if(!response.ok||result.verified!==true){setError(result.error||"The code could not be verified. Check it and try again.");return;}
-    setSuccess("Guardian consent verified and recorded.");
+    try {
+      const normalized=toE164(phone);
+      const response=await fetch("/api/guardian/send-otp",{
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({zeroqId,kjseaReference,guardianName:name,guardianRelationship:relationship,guardianPhone:normalized}),
+      });
+      const result=await response.json().catch(()=>({}));
+      if(!response.ok||!result.intakeId) throw new Error(result.error||"Guardian details could not be saved or the SMS could not be sent.");
+      setIntakeId(result.intakeId);
+      setPhoneE164(normalized);
+      setOtpSent(true);
+      setSuccess("A verification code has been sent by Mobile Sasa. Ask the guardian to review the declaration and share the code only if they agree.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not send guardian verification code.");
+    } finally { setBusy(false); }
+  }
+
+  async function verifyAndConsent() {
+    if(!/^\d{6}$/.test(otp)||!accepted||!signatureName.trim()) {
+      setError("Enter the six-digit code and confirm the guardian has accepted the declaration.");
+      return;
+    }
+    setBusy(true);setError("");setSuccess("");
+    try {
+      const response=await fetch("/api/guardian/verify-otp",{
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({intakeId,phone:phoneE164,otp,signatureName,declarationVersion:CONSENT_VERSION}),
+      });
+      const result=await response.json().catch(()=>({}));
+      if(!response.ok||result.verified!==true) throw new Error(result.error||"The code could not be verified. Check it and try again.");
+      setSuccess("Guardian consent verified and recorded.");
+      onVerified();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Guardian verification failed.");
+    } finally { setBusy(false); }
   }
 
   return <section className="public-register-card guardian-verify-card">
@@ -46,7 +73,7 @@ export function GuardianConsentFlow({ zeroqId, kjseaReference, onVerified }: {
     {!otpSent ? <>
       <p className="form-hint">The learner can return to this step later using the ZeroQ ID and KJSEA reference.</p>
       <label>Parent / guardian full name<input required minLength={3} maxLength={160} value={name} onChange={e=>setName(e.target.value)} placeholder="Full name"/></label>
-      <div className="public-form-grid"><label>Relationship<select value={relationship} onChange={e=>setRelationship(e.target.value)}><option>Parent</option><option>Guardian</option><option>Other</option></select></label><label>Guardian mobile<input required type="tel" pattern="(\+254|0)[0-9]{9}" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="0712345678"/></label></div>
+      <div className="public-form-grid"><label>Relationship<select value={relationship} onChange={e=>setRelationship(e.target.value)}><option>Parent</option><option>Guardian</option><option>Other</option></select></label><label>Guardian mobile<input required type="tel" pattern="(\\+254|0)[0-9]{9}" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="0712345678"/></label></div>
       <button type="button" className="button-primary full-button" disabled={busy||!name.trim()||!phone.trim()} onClick={addAndSend}>{busy?"Sending…":"Save guardian and send OTP"} <ArrowRight size={18}/></button>
     </> : <>
       <div className="public-form-success"><b>Guardian declaration</b><span>{DECLARATION}</span></div>

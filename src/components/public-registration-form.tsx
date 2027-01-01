@@ -37,18 +37,39 @@ export function PublicRegistrationForm() {
   const [form, setForm] = useState({ learner_full_name:"", date_of_birth:"", kjsea_reference:"", junior_school:"", county:"", guardian_name:"", guardian_relationship:"Parent", guardian_phone:"", selected_school_id:"", boarding_preference:"Either", career_interests:"" });
 
   useEffect(() => {
-    const supabase = createClient();
-    supabase.from("schools").select("id,name,county,onboarding_status,is_active").eq("is_active",true).eq("verified",true).order("name")
-      .then(({data}) => { setSchools((data ?? []) as School[]); setLoadingSchools(false); });
+    let active = true;
+    async function loadSchools() {
+      try {
+        const supabase = createClient();
+        const { data, error: schoolsError } = await supabase.from("schools")
+          .select("id,name,county,onboarding_status,is_active")
+          .eq("is_active", true).eq("verified", true).order("name");
+        if (!active) return;
+        if (schoolsError) {
+          setError("We couldn't load the school directory. Please refresh and try again. If the problem continues, contact ZeroQ support.");
+          setSchools([]);
+        } else {
+          setSchools((data ?? []) as School[]);
+        }
+      } catch (cause) {
+        console.error("ZeroQ school directory failed:", cause);
+        if (active) setError("ZeroQ could not connect to the registration service. Please refresh and try again.");
+      } finally {
+        if (active) setLoadingSchools(false);
+      }
+    }
+    void loadSchools();
+    return () => { active = false; };
   }, []);
 
   const change = (key: string, value: string) => setForm(current => ({...current,[key]:value}));
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); setSaving(true); setError(""); setMessage("");
-    const supabase = createClient();
     const hasGuardian = guardianMode === "available";
-    const { data, error: insertError } = await supabase.rpc("zeroq_register_learner_v2", {
+    try {
+      const supabase = createClient();
+      const { data, error: insertError } = await supabase.rpc("zeroq_register_learner_v2", {
       p_full_name: form.learner_full_name,
       p_date_of_birth: form.date_of_birth,
       p_kjsea_reference: form.kjsea_reference,
@@ -61,31 +82,42 @@ export function PublicRegistrationForm() {
       p_boarding_preference: form.boarding_preference,
       p_career_interests: form.career_interests.trim() || null,
     });
-    setSaving(false);
-    if (insertError || !data?.id || !data?.zeroq_id) {
-      setError(insertError?.message || "We couldn't save this registration. Please check the details and try again.");
-      return;
+      if (insertError || !data?.id || !data?.zeroq_id) {
+        setError(insertError?.message || "We couldn't save this registration. Please check the details and try again.");
+        return;
+      }
+      setIntakeId(data.id);
+      setZeroqId(data.zeroq_id);
+      setGuardianPhoneE164(hasGuardian ? toE164(form.guardian_phone) : "");
+      setMessage(hasGuardian
+        ? "Learner details saved. The parent or guardian must now verify their number and accept the declaration."
+        : "Learner details saved. A parent or recognised guardian is needed before admission can proceed. Please contact the selected school if you need assistance.");
+    } catch (cause) {
+      console.error("ZeroQ learner registration failed:", cause);
+      setError("Registration couldn't be completed because of a connection or server error. Your details have not been confirmed as saved. Please try again.");
+    } finally {
+      setSaving(false);
     }
-    setIntakeId(data.id);
-    setZeroqId(data.zeroq_id);
-    setGuardianPhoneE164(hasGuardian ? toE164(form.guardian_phone) : "");
-    setMessage(hasGuardian
-      ? "Learner details saved. The parent or guardian must now verify their number and accept the declaration."
-      : "Learner details saved. A parent or recognised guardian is needed before admission can proceed. Please contact the selected school if you need assistance.");
   }
 
   async function sendGuardianCode() {
     if (!guardianPhoneE164) return;
     setSendingCode(true); setError("");
-    const supabase = createClient();
-    const { error: otpError } = await supabase.auth.signInWithOtp({
-      phone: guardianPhoneE164,
-      options: { shouldCreateUser: true, data: { auth_purpose: "guardian_consent" } },
-    });
-    setSendingCode(false);
-    if (otpError) { setError("We saved the learner record, but could not send the guardian code. Check that ZeroQ SMS verification is configured, then try again. " + otpError.message); return; }
-    setOtpSent(true);
-    setMessage("A one-time code has been sent to the guardian's phone. Ask them to review the declaration and share the code only if they agree.");
+    try {
+      const supabase = createClient();
+      const { error: otpError } = await supabase.auth.signInWithOtp({
+        phone: guardianPhoneE164,
+        options: { shouldCreateUser: true, data: { auth_purpose: "guardian_consent" } },
+      });
+      if (otpError) { setError("We saved the learner record, but could not send the guardian code. Please try again. " + otpError.message); return; }
+      setOtpSent(true);
+      setMessage("A one-time code has been sent to the guardian's phone. Ask them to review the declaration and share the code only if they agree.");
+    } catch (cause) {
+      console.error("ZeroQ guardian OTP request failed:", cause);
+      setError("The guardian code could not be sent because of a connection error. Please try again.");
+    } finally {
+      setSendingCode(false);
+    }
   }
 
   async function confirmGuardian() {
@@ -94,23 +126,28 @@ export function PublicRegistrationForm() {
       return;
     }
     setVerifying(true); setError("");
-    const supabase = createClient();
-    const { error: verifyError } = await supabase.auth.verifyOtp({ phone: guardianPhoneE164, token: otp, type: "sms" });
-    if (verifyError) {
+    try {
+      const supabase = createClient();
+      const { error: verifyError } = await supabase.auth.verifyOtp({ phone: guardianPhoneE164, token: otp, type: "sms" });
+      if (verifyError) {
+        setError("That code could not be verified. Check it and try again.");
+        return;
+      }
+      const { error: consentError } = await supabase.rpc("zeroq_confirm_guardian_consent_v2", {
+        p_intake_id: intakeId,
+        p_declaration_version: CONSENT_VERSION,
+        p_signature_name: signatureName,
+      });
+      await supabase.auth.signOut();
+      if (consentError) { setError(consentError.message); return; }
+      setGuardianVerified(true);
+      setMessage("Guardian verified. Their consent has been securely recorded with the learner's school admission record.");
+    } catch (cause) {
+      console.error("ZeroQ guardian consent verification failed:", cause);
+      setError("Guardian verification was interrupted by a connection error. Please try again.");
+    } finally {
       setVerifying(false);
-      setError("That code could not be verified. Check the code and try again.");
-      return;
     }
-    const { error: consentError } = await supabase.rpc("zeroq_confirm_guardian_consent_v2", {
-      p_intake_id: intakeId,
-      p_declaration_version: CONSENT_VERSION,
-      p_signature_name: signatureName,
-    });
-    await supabase.auth.signOut();
-    setVerifying(false);
-    if (consentError) { setError(consentError.message); return; }
-    setGuardianVerified(true);
-    setMessage("Guardian verified. Their consent has been securely recorded with the learner's school admission record.");
   }
 
   return <section className="public-register-layout">

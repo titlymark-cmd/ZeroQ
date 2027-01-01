@@ -150,6 +150,48 @@ export function PublicRegistrationForm() {
     }
   }
 
+  // Once the database returns a ZeroQ ID, switch to a minimal confirmation view.
+  // This unmounts the large registration form and prevents a post-submit form
+  // re-render from taking down the whole page. It also makes repeat submission impossible.
+  if (intakeId && zeroqId) {
+    return (
+      <section className="public-register-layout">
+        <div className="public-register-card" role="status">
+          <div className="form-section-heading"><span>✓</span><b>Registration saved</b></div>
+          <h2>Learner details received.</h2>
+          <p className="form-hint">Keep this ZeroQ ID and the KJSEA assessment reference. Do not submit the same learner again.</p>
+          <strong className="issued-zeroq-id">{zeroqId}</strong>
+          <p>{message}</p>
+          {error && <p className="public-form-error" role="alert">{error}</p>}
+        </div>
+        {guardianMode === "available" && !guardianVerified && (
+          <section className="public-register-card guardian-verify-card">
+            <div className="form-section-heading"><span>04</span><b>Guardian verification</b></div>
+            <div className="form-trust"><ShieldCheck size={18}/>The code goes to {guardianPhoneE164}. It is not sent to the learner's number.</div>
+            <div className="public-form-success"><b>Guardian declaration</b><span>{DECLARATION}</span></div>
+            {!otpSent ? (
+              <button type="button" className="button-primary full-button" onClick={sendGuardianCode} disabled={sendingCode}>
+                {sendingCode ? "Sending code…" : "Send guardian OTP"}
+              </button>
+            ) : (
+              <>
+                <label>Six-digit code<input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={e=>setOtp(e.target.value.replace(/\\D/g,"").slice(0,6))} placeholder="Enter OTP received by guardian"/></label>
+                <label>Parent / guardian electronic signature<input required minLength={3} maxLength={160} value={signatureName} onChange={e=>setSignatureName(e.target.value)} placeholder="Type your full name as entered above"/></label>
+                <label className="public-consent"><input type="checkbox" checked={declarationAccepted} onChange={e=>setDeclarationAccepted(e.target.checked)}/><span>The parent or guardian has reviewed and accepted the declaration above.</span></label>
+                <button type="button" className="button-primary full-button zeroq-uiverse-send zeroq-verify-action" onClick={confirmGuardian} disabled={verifying || !declarationAccepted}>
+                  {verifying ? "Verifying consent…" : "Verify and record guardian consent"}
+                </button>
+                <button type="button" className="button-quiet" onClick={sendGuardianCode} disabled={sendingCode}>Resend code</button>
+              </>
+            )}
+          </section>
+        )}
+        {guardianMode === "later" && <div className="public-register-card public-form-success"><b>Guardian assistance required</b><span>A parent or recognised guardian must complete consent before admission can proceed, unless the school records an authorised exception.</span></div>}
+        {guardianVerified && <div className="public-register-card public-form-success"><b><CheckCircle2 size={16}/> Guardian consent verified and recorded.</b></div>}
+      </section>
+    );
+  }
+
   return <section className="public-register-layout">
     <div className="public-register-intro"><span className="eyebrow">LEARNER REGISTRATION</span><h2>Start your learner <em>journey.</em></h2><p>No student account is required. You can register from a phone, school or cyber café.</p></div>
     <form className="public-register-card" onSubmit={submit}>

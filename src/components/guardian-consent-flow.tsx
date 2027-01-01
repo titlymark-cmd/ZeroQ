@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { ArrowRight, CheckCircle2, ShieldCheck } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
 
 const CONSENT_VERSION = "2026-12-24-v1";
 const DECLARATION = "I confirm that I am this learner's parent or authorised guardian, that the information provided is accurate to the best of my knowledge, and I consent to the selected school processing this admission.";
@@ -32,36 +31,14 @@ export function GuardianConsentFlow({ zeroqId, kjseaReference, onVerified }: {
 
   async function addAndSend() {
     setBusy(true);setError("");setSuccess("");
-    const supabase=createClient();
-    const {data,error:saveError}=await supabase.rpc("zeroq_add_guardian_contact",{
-      p_zeroq_id:zeroqId,p_kjsea_reference:kjseaReference,p_guardian_name:name,
-      p_guardian_relationship:relationship,p_guardian_phone:phone,
+    const response=await fetch("/api/guardian/verify-otp",{
+      method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({intakeId,phone:phoneE164,otp,signatureName,declarationVersion:CONSENT_VERSION}),
     });
-    if(saveError||!data?.id){setBusy(false);setError(saveError?.message||"Could not save guardian details.");return;}
-    setIntakeId(data.id);
-    const normalized=toE164(phone);
-    const {error:otpError}=await supabase.auth.signInWithOtp({phone:normalized,options:{shouldCreateUser:true,data:{auth_purpose:"guardian_consent"}}});
+    const result=await response.json().catch(()=>({}));
     setBusy(false);
-    if(otpError){setError("Guardian details were saved, but the code could not be sent. SMS verification may not be configured yet. "+otpError.message);return;}
-    setPhoneE164(normalized);setOtpSent(true);setSuccess("A code has been sent to the guardian's phone. Ask them to review the declaration and share the code only if they agree.");
-  }
-
-  async function verifyAndConsent() {
-    if(!/^\d{6}$/.test(otp)||!accepted||!signatureName.trim()){setError("Enter the six-digit code and confirm the guardian has accepted the declaration.");return;}
-    setBusy(true);setError("");
-    const supabase=createClient();
-    const {error:verifyError}=await supabase.auth.verifyOtp({phone:phoneE164,token:otp,type:"sms"});
-    if(verifyError){setBusy(false);setError("The code could not be verified. Check it and try again.");return;}
-    const {data,error:consentError}=await supabase.rpc("zeroq_confirm_guardian_consent_v2",{
-      p_intake_id:intakeId,
-      p_declaration_version:CONSENT_VERSION,
-      p_signature_name:signatureName,
-    });
-    await supabase.auth.signOut();
-    setBusy(false);
-    if(consentError||data!==true){setError(consentError?.message||"Guardian consent could not be recorded.");return;}
+    if(!response.ok||result.verified!==true){setError(result.error||"The code could not be verified. Check it and try again.");return;}
     setSuccess("Guardian consent verified and recorded.");
-    onVerified();
   }
 
   return <section className="public-register-card guardian-verify-card">

@@ -1,4 +1,4 @@
-name: ZeroQ CI
+name: ZeroQ Cloudflare Build
 
 on:
   push:
@@ -15,8 +15,8 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22.19.0
       - name: Install dependencies
         run: npm install --no-audit --no-fund
-      - name: Build application
-        run: npm run build
+      - name: Build Cloudflare Worker bundle
+        run: npm run cf:build

@@ -1,1 +1,6 @@
-const nextConfig = { poweredByHeader: false }; export default nextConfig;
+import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
+
+initOpenNextCloudflareForDev();
+
+const nextConfig = { poweredByHeader: false };
+export default nextConfig;

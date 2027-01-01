@@ -35,9 +35,9 @@ export async function sendSchoolInvitation(formData: FormData) {
     redirectInviteError("Check the school, contact details and delivery method. Use a valid Kenyan mobile number.", profile.role === "school_admin" ? "staff" : "access");
   }
 
-  const supabaseUrl = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? process.env.SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY ?? process.env.SUPABASE_SECRET_KEY;
-  const appUrl = "https://zero-q-nova.vercel.app";
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "https://zeroq.titlymark.workers.dev";
   const mobileSasaToken = process.env.MOBILESASA_TOKEN ?? process.env.MOBILESASA_API_KEY;
   const wantsEmail = channel === "both" || channel === "email";
   const wantsSms = channel === "both" || channel === "sms";
@@ -54,9 +54,16 @@ export async function sendSchoolInvitation(formData: FormData) {
   }
 
   const { data: school, error: schoolError } = await admin.from("schools")
-    .select("id,name,is_active").eq("id", schoolId).single();
-  if (schoolError || !school || !school.is_active) {
-    redirectInviteError("Select an active school before sending an invitation.", profile.role === "school_admin" ? "staff" : "access");
+    .select("id,name,is_active").eq("id", schoolId).maybeSingle();
+  if (schoolError) {
+    console.error("[ZeroQ] Invitation school lookup failed:", { code: schoolError.code, message: schoolError.message });
+    redirectInviteError("ZeroQ could not verify this school against its configured database. No invitation was sent. Please contact the platform administrator.", profile.role === "school_admin" ? "staff" : "access");
+  }
+  if (!school) {
+    redirectInviteError("This school could not be found in the invitation service database. No invitation was sent.", profile.role === "school_admin" ? "staff" : "access");
+  }
+  if (!school.is_active) {
+    redirectInviteError("This school is currently inactive. Ask a ZeroQ platform administrator to activate it before inviting staff.", profile.role === "school_admin" ? "staff" : "access");
   }
 
   const { data: invitation, error: insertError } = await admin.from("school_invitations").insert({

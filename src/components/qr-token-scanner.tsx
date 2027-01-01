@@ -32,6 +32,7 @@ export default function QrTokenScanner(){
   const activeRef=useRef(false);
   const busyRef=useRef(false);
   const lastScanRef=useRef(0);
+  const startingRef=useRef(false);
 
   const stopCamera=useCallback(()=>{
     activeRef.current=false;
@@ -45,17 +46,22 @@ export default function QrTokenScanner(){
   useEffect(()=>()=>{activeRef.current=false;if(frameRef.current!==null)cancelAnimationFrame(frameRef.current);streamRef.current?.getTracks().forEach(track=>track.stop());},[]);
 
   const startCamera=async()=>{
+    if(startingRef.current||cameraOpen)return;
+    startingRef.current=true;
     setError("");
     const DetectorClass=(window as DetectorWindow).BarcodeDetector;
-    if(!DetectorClass){setError("This browser does not support native QR scanning. Use Chrome on Android or enter the 10-character code below.");return;}
-    if(!navigator.mediaDevices?.getUserMedia){setError("Camera access requires HTTPS and browser permission. Enter the pass code manually.");return;}
+    if(!DetectorClass){startingRef.current=false;setError("Your current browser does not expose its built-in QR scanner. Open this page in Chrome and allow camera access, or enter the 10-character code below.");return;}
+    if(!navigator.mediaDevices?.getUserMedia){startingRef.current=false;setError("Camera access is unavailable. Open ZeroQ in a secure browser and allow camera permission.");return;}
     try{
       const stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720}}});
       streamRef.current=stream;
-      if(!videoRef.current){stopCamera();return;}
+      // Keep the video element mounted even before the camera opens.
+      // Otherwise the first tap has no video element to attach the stream to.
+      if(!videoRef.current){stream.getTracks().forEach(track=>track.stop());streamRef.current=null;startingRef.current=false;setError("Camera view could not be prepared. Please tap scan again.");return;}
       videoRef.current.srcObject=stream;
       await videoRef.current.play();
       setCameraOpen(true);
+      startingRef.current=false;
       activeRef.current=true;
       const detector=new DetectorClass({formats:["qr_code"]});
       const scan=async()=>{
@@ -75,15 +81,16 @@ export default function QrTokenScanner(){
       };
       frameRef.current=requestAnimationFrame(scan);
     }catch{
-      setError("Camera permission was denied or the camera is busy. Allow camera access, or enter the code manually.");
+      startingRef.current=false;
+      setError("Camera permission was denied or the camera is busy. Allow camera access in your browser settings, then tap scan again.");
       stopCamera();
     }
   };
   return <div className="zeroq-qr-scanner">
     <label className="sr-only" htmlFor="zeroq-admission-token">10-character admission pass code</label>
     <input id="zeroq-admission-token" name="token" value={token} onChange={event=>setToken(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,10))} required minLength={10} maxLength={10} pattern="[A-Za-z0-9]{10}" autoComplete="off" spellCheck={false} placeholder="ENTER OR SCAN PASS CODE"/>
-    <button type="button" onClick={cameraOpen?stopCamera:startCamera} className="zeroq-camera-button">{cameraOpen?<CameraOff size={17}/>:<Camera size={17}/>} {cameraOpen?"Stop camera":"Open camera scanner"} <Zap size={14}/></button>
-    {cameraOpen&&<video ref={videoRef} muted playsInline autoPlay aria-label="Live QR scanner camera preview"/>}
+    <button type="button" onClick={cameraOpen?stopCamera:startCamera} className="zeroq-camera-button" aria-label={cameraOpen?"Stop QR camera scanner":"Open the phone camera and scan a ZeroQ admission QR code"}>{cameraOpen?<CameraOff size={20}/>:<Camera size={20}/>} {cameraOpen?"Stop camera":"Tap to scan QR with phone camera"} <Zap size={16}/></button>
+    <video ref={videoRef} muted playsInline autoPlay aria-label="Live QR scanner camera preview" style={{display:cameraOpen?"block":"none",width:"100%",maxHeight:"320px",objectFit:"cover",borderRadius:"16px",marginTop:"12px",background:"#020806"}}/>
     {token.length===10&&<p className="zeroq-scan-ready"><CheckCircle2 size={15}/> QR captured — ready to verify</p>}
     {error&&<p role="status" className="zeroq-scan-error">{error}</p>}
     <small>Use the QR on the official ZeroQ admission pass. The server validates the pass and school before recording entry.</small>

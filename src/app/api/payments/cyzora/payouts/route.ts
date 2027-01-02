@@ -39,14 +39,32 @@ function validDestination(body: any) {
   return null;
 }
 
+async function requirePlatformAdmin() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { error: NextResponse.json({ error: "Sign in required." }, { status: 401 }) };
+  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
+  if (profile?.role !== "platform_admin") return { error: NextResponse.json({ error: "Platform administrator access required." }, { status: 403 }) };
+  return { user };
+}
+
+export async function GET(request: Request) {
+  const auth = await requirePlatformAdmin();
+  if ("error" in auth) return auth.error;
+  const key = new URL(request.url).searchParams.get("idempotencyKey");
+  if (!key) return NextResponse.json({ error: "idempotencyKey is required." }, { status: 400 });
+  const { data, error } = await createAdminClient().from("cyzora_payouts")
+    .select("*").eq("idempotency_key", key).maybeSingle();
+  if (error) return NextResponse.json({ error: "Could not load payout status." }, { status: 500 });
+  if (!data) return NextResponse.json({ error: "Payout not found." }, { status: 404 });
+  return NextResponse.json({ payout: data });
+}
+
 export async function POST(request: Request) {
   try {
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
-    const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
-    if (profile?.role !== "platform_admin") return NextResponse.json({ error: "Platform administrator access required." }, { status: 403 });
-
+    const auth = await requirePlatformAdmin();
+    if ("error" in auth) return auth.error;
+    const { user } = auth;
     const body = await request.json().catch(() => null);
     const idempotencyKey = request.headers.get("Idempotency-Key") || body?.idempotencyKey;
     if (typeof idempotencyKey !== "string" || !/^[A-Za-z0-9._:-]{8,120}$/.test(idempotencyKey)) {
@@ -65,7 +83,15 @@ export async function POST(request: Request) {
     const { payload: balances } = await cyzoraRequest("/wallets", { method: "GET" });
     const wallet = body.wallet || (balances.api_payout_wallet === "payouts" ? "payouts" : "collections");
     if (!["collections", "payouts"].includes(wallet)) return NextResponse.json({ error: "Unsupported wallet." }, { status: 422 });
-    const destinationName = destination.destinationType === "channel" ? "mobile" : destination.destinationType;
+    let destinationName = destination.destinationType;
+    if (destination.destinationType === "channel") {
+      const { payload: saved } = await cyzoraRequest("/payout-channels", { method: "GET" });
+      const channel = (saved.channels || []).find((item: any) => item.channel_id === destination.payload.channel_id);
+      if (!channel || channel.status !== "verified") {
+        return NextResponse.json({ error: "Saved payout channel must exist and be verified." }, { status: 422 });
+      }
+      destinationName = channel.type;
+    }
     const feeQuery = new URLSearchParams({ amount: String(amount), wallet, destination: destinationName });
     const { payload: preview } = await cyzoraRequest("/payouts/fee-preview?" + feeQuery.toString(), { method: "GET" });
     const confirmedFee = body.confirmedFeeCents;
@@ -103,11 +129,24 @@ export async function POST(request: Request) {
       } else record = data;
     }
 
-    const { payload } = await cyzoraRequest("/payouts", {
-      method: "POST",
-      headers: { "Idempotency-Key": idempotencyKey },
-      body: JSON.stringify({ amount, wallet, ...destination.payload }),
-    });
+    let payload: Record<string, any>;
+    try {
+      const result = await cyzoraRequest("/payouts", {
+        method: "POST",
+        headers: { "Idempotency-Key": idempotencyKey },
+        body: JSON.stringify({ amount, wallet, ...destination.payload }),
+      });
+      payload = result.payload;
+    } catch (error) {
+      const statusCode = typeof (error as any)?.status === "number" ? (error as any).status : 500;
+      const errorCode = typeof (error as any)?.code === "string" ? (error as any).code : null;
+      if (statusCode >= 400 && statusCode < 500 && ![409, 429].includes(statusCode)) {
+        await admin.from("cyzora_payouts").update({
+          status: "failed", failure_code: errorCode, updated_at: new Date().toISOString(),
+        }).eq("id", record.id).eq("status", "pending");
+      }
+      throw error;
+    }
     const status = ["requested", "processing", "paid", "failed"].includes(payload.status) ? payload.status : "processing";
     const holdUntil = typeof payload.hold_until === "string" ? payload.hold_until : null;
     const { data: updated, error: updateError } = await admin.from("cyzora_payouts").update({

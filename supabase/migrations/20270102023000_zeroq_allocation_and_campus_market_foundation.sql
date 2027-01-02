@@ -404,12 +404,31 @@ for all to authenticated
 using (public.is_platform_admin() or public.is_school_staff(school_id, array['school_admin']::public.app_role[]))
 with check (public.is_platform_admin() or public.is_school_staff(school_id, array['school_admin']::public.app_role[]));
 
+create or replace function zeroq_private.marketplace_product_is_visible(p_product_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = pg_catalog, public, zeroq_private
+as $
+  select exists (
+    select 1
+    from public.marketplace_products mp
+    join public.marketplace_product_approvals pa on pa.product_id=mp.id and pa.status='approved'
+    join public.school_vendor_partnerships p on p.id=pa.partnership_id
+      and p.vendor_id=mp.vendor_id and p.status='active'
+    join public.school_marketplace_settings ms on ms.school_id=p.school_id and ms.enabled
+    where mp.id=p_product_id and mp.active
+  );
+$;
+revoke all on function zeroq_private.marketplace_product_is_visible(uuid) from public, anon;
+grant usage on schema zeroq_private to authenticated;
+grant execute on function zeroq_private.marketplace_product_is_visible(uuid) to authenticated;
+
 create policy marketplace_products_approved_read on public.marketplace_products
 for select to authenticated using (
   public.is_platform_admin()
-  or exists (select 1 from public.school_vendor_partnerships p
-    join public.marketplace_product_approvals a on a.partnership_id=p.id
-    where p.vendor_id=marketplace_products.vendor_id and p.status='active' and a.product_id=marketplace_products.id and a.status='approved')
+  or zeroq_private.marketplace_product_is_visible(id)
   or exists (select 1 from public.marketplace_vendors v where v.id=vendor_id and v.owner_user_id=auth.uid())
 );
 create policy marketplace_products_vendor_manage on public.marketplace_products
@@ -433,15 +452,11 @@ with check (
 create policy marketplace_orders_buyer_read on public.marketplace_orders
 for select to authenticated using (
   buyer_user_id=auth.uid() or public.is_platform_admin() or public.is_school_staff(school_id)
-  or exists (select 1 from public.school_vendor_partnerships p join public.marketplace_vendors v on v.id=p.vendor_id
-    where p.id=partnership_id and v.owner_user_id=auth.uid())
 );
 create policy marketplace_order_items_read on public.marketplace_order_items
 for select to authenticated using (exists (
   select 1 from public.marketplace_orders o where o.id=order_id
   and (o.buyer_user_id=auth.uid() or public.is_platform_admin() or public.is_school_staff(o.school_id)
-    or exists (select 1 from public.school_vendor_partnerships p join public.marketplace_vendors v on v.id=p.vendor_id
-      where p.id=o.partnership_id and v.owner_user_id=auth.uid()))
 ));
 create policy marketplace_order_events_read on public.marketplace_order_events
 for select to authenticated using (exists (
@@ -599,7 +614,7 @@ begin
     return jsonb_build_object('state','needs_review','reason','number_range_exhausted');
   end if;
 
-  v_number := v_plan.number_prefix || lpad(v_plan.next_number::text,v_plan.number_padding,'0');
+  v_number := v_plan.number_prefix || case when v_plan.number_padding=0 then v_plan.next_number::text else lpad(v_plan.next_number::text,v_plan.number_padding,'0') end;
 
   insert into public.student_allocations(
     application_id,school_id,admissions_period_id,plan_id,stream_id,dormitory_id,

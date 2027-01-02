@@ -102,9 +102,12 @@ export async function POST(request: Request) {
 
     const orderId = payment.metadata?.marketplace_order_id;
     if (orderId) {
-      const { data: order, error: orderError } = await admin.from("marketplace_orders")
-        .update({ payment_status: "failed", updated_at: new Date().toISOString() })
-        .eq("id", orderId).eq("payment_status", "pending").select("id").maybeSingle();
+      const failedReference = typeof event.reference === "string" ? event.reference : payment.provider_reference;
+      const { data: order, error: orderError } = failedReference
+        ? await admin.from("marketplace_orders")
+            .update({ payment_status: "failed", updated_at: new Date().toISOString() })
+            .eq("id", orderId).eq("payment_reference", failedReference).eq("payment_status", "pending").select("id").maybeSingle()
+        : { data: null, error: null };
       if (orderError) return NextResponse.json({ error: "Could not update order payment status." }, { status: 500 });
       if (order) {
         const { error: eventError } = await admin.from("marketplace_order_events").insert({

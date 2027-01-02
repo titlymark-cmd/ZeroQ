@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
-type Payment = { id: string; status: string; amount: number; currency: string; receipt_number: string | null; provider_reference: string | null; verified_at: string | null; created_at: string } | null;
+type Payment = { id: string; status: string; amount: number; currency: string; receipt_number: string | null; provider_reference: string | null; payment_method: string | null; verified_at: string | null; created_at: string } | null;
 
 export function AdmissionFeePayment({ applicationId, defaultPhone }: { applicationId: string; defaultPhone: string }) {
   const router = useRouter();
@@ -29,8 +29,8 @@ export function AdmissionFeePayment({ applicationId, defaultPhone }: { applicati
     return () => { active = false; window.clearInterval(timer); };
   }, [applicationId]);
 
-  async function startPayment(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setBusy(true); setMessage("");
+  async function requestStkPrompt() {
+    setBusy(true); setMessage("");
     try {
       const response = await fetch("/api/payments/cyzora/charge", {
         method: "POST", headers: { "Content-Type": "application/json" },
@@ -42,7 +42,13 @@ export function AdmissionFeePayment({ applicationId, defaultPhone }: { applicati
       await refresh();
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Payment could not be started.");
+      await refresh();
     } finally { setBusy(false); }
+  }
+
+  async function startPayment(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    await requestStkPrompt();
   }
 
   async function startHostedCheckout() {
@@ -95,7 +101,7 @@ export function AdmissionFeePayment({ applicationId, defaultPhone }: { applicati
       <button type="button" onClick={startHostedCheckout} disabled={busy || payment?.status === "pending"} className="w-full rounded-lg border border-white/15 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Continue to secure Cyzora checkout</button>
     </div>}
     {message && <p role="status" className="mt-2 text-xs text-white/70">{message}</p>}
-    {payment?.status === "pending" && <div className="mt-2 flex flex-wrap items-center gap-3"><p className="text-xs text-amber-200">Waiting for Cyzora’s confirmation. Do not pay again while this attempt is pending.</p>{payment.provider_reference && <button type="button" onClick={verifyPayment} disabled={busy} className="text-xs font-semibold text-lime-200 underline disabled:opacity-50">Check payment</button>}</div>}
+    {payment?.status === "pending" && <div className="mt-2 flex flex-wrap items-center gap-3"><p className="text-xs text-amber-200">Waiting for Cyzora’s confirmation. Do not create a new payment attempt.</p>{payment.provider_reference ? <button type="button" onClick={verifyPayment} disabled={busy} className="text-xs font-semibold text-lime-200 underline disabled:opacity-50">Check payment</button> : <button type="button" onClick={payment.payment_method === "hosted_checkout" ? startHostedCheckout : requestStkPrompt} disabled={busy} className="text-xs font-semibold text-lime-200 underline disabled:opacity-50">Retry same request safely</button>}</div>}
     {payment?.status === "failed" && <p className="mt-2 text-xs text-white/55">The last attempt failed. You can start another payment.</p>}
   </div>;
 }

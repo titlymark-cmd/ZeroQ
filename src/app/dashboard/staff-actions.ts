@@ -309,14 +309,21 @@ export async function confirmAdmission(formData: FormData) {
   }
   const admissionNumber = app.reserved_admission_number || app.application_number;
   if (!admissionNumber) redirect("/dashboard/staff?error=No%20reserved%20admission%20reference%20exists");
+  const { data: schoolCriteria } = await supabase.from("zeroq_verification_criteria")
+    .select("required_document_types").eq("school_id", app.school_id).eq("active", true).maybeSingle();
+  const { data: defaultCriteria } = await supabase.from("zeroq_verification_criteria")
+    .select("required_document_types").is("school_id", null).eq("active", true).maybeSingle();
+  const requiredDocuments: string[] = schoolCriteria?.required_document_types ?? defaultCriteria?.required_document_types ?? [
+    "Official Grade 10 Admission Letter", "KJSEA Results Slip", "Birth Certificate", "Learner Passport Photo",
+  ];
   const { data: submittedDocuments } = await supabase.from("application_documents")
-    .select("id").eq("application_id", applicationId);
-  if (!submittedDocuments?.length) redirect("/dashboard/staff?error=At%20least%20one%20document%20must%20be%20reviewed%20before%20admission");
-  const { error: docsError } = await supabase.from("application_documents").update({
-    status: "verified", reviewed_by: user.id, reviewed_at: new Date().toISOString(),
-    review_note: "Confirmed by school officer",
-  }).eq("application_id", applicationId);
-  if (docsError) redirect("/dashboard/staff?error=" + encodeURIComponent(docsError.message));
+    .select("id,document_type,status").eq("application_id", applicationId);
+  const normalize = (value: string) => value.toLowerCase().replaceAll("_", " ").replaceAll("&", "and").replace(/[^a-z0-9]+/g, " ").trim();
+  const missingRequired = requiredDocuments.filter(required =>
+    !(submittedDocuments ?? []).some(doc => normalize(doc.document_type) === normalize(required) && doc.status === "verified"));
+  if (missingRequired.length) redirect("/dashboard/staff?error=" + encodeURIComponent("Required documents still need verification: " + missingRequired.join(", ")));
+  const unreviewed = (submittedDocuments ?? []).filter(doc => doc.status !== "verified");
+  if (unreviewed.length) redirect("/dashboard/staff?error=Review%20or%20reject%20every%20uploaded%20document%20before%20confirming%20admission");
   const { error } = await supabase.from("applications").update({
     status: "accepted", verification_status: "school_confirmed",
     admission_number: admissionNumber, stream_name: streamName,

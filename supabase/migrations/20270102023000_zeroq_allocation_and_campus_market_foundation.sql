@@ -176,6 +176,39 @@ create trigger guard_locked_allocation_plan
 before update on public.school_allocation_plans
 for each row execute function zeroq_private.guard_locked_allocation_plan();
 
+
+-- Do not let administrators shrink a stream or dorm below its current occupancy.
+create or replace function zeroq_private.guard_allocation_capacity()
+returns trigger
+language plpgsql
+set search_path = pg_catalog, public
+as $
+declare
+  v_occupied bigint;
+begin
+  if new.capacity < old.capacity then
+    if tg_table_name = 'school_streams' then
+      select count(*) into v_occupied from public.student_allocations
+      where stream_id=old.id and status in ('allocated','amended');
+    else
+      select count(*) into v_occupied from public.student_allocations
+      where dormitory_id=old.id and status in ('allocated','amended');
+    end if;
+    if new.capacity < v_occupied then
+      raise exception 'Capacity cannot be lower than current occupancy (%).', v_occupied
+        using errcode = '23514';
+    end if;
+  end if;
+  return new;
+end;
+$;
+drop trigger if exists guard_school_stream_capacity on public.school_streams;
+create trigger guard_school_stream_capacity before update of capacity on public.school_streams
+for each row execute function zeroq_private.guard_allocation_capacity();
+drop trigger if exists guard_school_dormitory_capacity on public.school_dormitories;
+create trigger guard_school_dormitory_capacity before update of capacity on public.school_dormitories
+for each row execute function zeroq_private.guard_allocation_capacity();
+
 -- -----------------------------
 -- School Campus Market
 -- -----------------------------
@@ -219,7 +252,8 @@ create table if not exists public.school_vendor_partnerships (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   unique (school_id, vendor_id),
-  check (school_share_bps + zeroq_share_bps = commission_bps)
+  check (school_share_bps + zeroq_share_bps = commission_bps),
+  check (status <> 'active' or one_time_fee_status in ('paid','waived'))
 );
 
 create table if not exists public.marketplace_products (
@@ -472,17 +506,22 @@ for select to authenticated using (
 -- Do not expose financial writes, order creation or token redemption directly through client grants.
 revoke all on public.allocation_jobs, public.allocation_audit_events, public.marketplace_order_events,
   public.marketplace_ledger_entries from anon, authenticated;
-grant select, insert, update, delete on public.school_allocation_plans, public.school_streams,
-  public.school_dormitories, public.marketplace_products
-to authenticated;
+grant select, insert, delete on public.school_allocation_plans to authenticated;
+grant update (school_id, admissions_period_id, version, number_prefix, number_start,
+  number_end, number_padding, sequence_scope, boarding_required, status, approved_by,
+  approved_at, updated_at) on public.school_allocation_plans to authenticated;
+grant select, insert, update, delete on public.school_streams, public.school_dormitories,
+  public.marketplace_products to authenticated;
 grant select, update on public.student_allocations to authenticated;
 revoke update on public.marketplace_vendors from authenticated;
 grant select on public.marketplace_vendors to authenticated;
 grant update (business_name, contact_email, contact_phone, updated_at)
   on public.marketplace_vendors to authenticated;
 grant select, insert, update, delete on public.school_marketplace_settings,
-  public.school_vendor_partnerships, public.marketplace_product_approvals
-to authenticated;
+  public.marketplace_product_approvals to authenticated;
+grant select, insert, delete on public.school_vendor_partnerships to authenticated;
+grant update (status, agreement_version, approved_by, approved_at, updated_at)
+  on public.school_vendor_partnerships to authenticated;
 grant select on public.marketplace_orders, public.marketplace_order_items to authenticated;
 
 -- Vendor onboarding, allocation commits, checkout, payment callbacks, collection-token

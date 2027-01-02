@@ -64,6 +64,7 @@ export function AdmissionFeePayment({ applicationId, defaultPhone }: { applicati
       window.location.assign(result.checkoutUrl);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Hosted checkout could not be started.");
+      await refresh();
       setBusy(false);
     }
   }

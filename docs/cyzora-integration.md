@@ -9,7 +9,7 @@ Status: implementation on feature branch; not yet deployed or tested against Cyz
 3. The server calls Cyzora `POST /api/v1/charges` with amount `20000` (KES cents), an idempotency key derived from the payment transaction ID, and transaction metadata.
 4. The parent approves the M-Pesa prompt.
 5. Cyzora posts to `POST /api/payments/cyzora/webhook`. The handler validates the HMAC-SHA256 signature against the raw request body before parsing JSON, checks KES amount and status, then records the verified payment.
-6. A successful KSh 200 payment accrues KSh 20 (10%) to the admitting school in `school_admission_settlements`. This replaces the former 20% school share. Settlement is accrued for reconciliation; this code does not automatically pay the school.
+6. A successful KSh 200 payment accrues KSh 20 (10%) to the admitting school only once the application is also accepted. A database trigger handles either order of events (payment first or acceptance first) and prevents duplicate settlement entries. This replaces the former 20% school share. Settlement is accrued for reconciliation; this code does not automatically pay the school.
 7. The parent dashboard polls `GET /api/payments/cyzora/status` and displays the verified status/receipt. Browser redirects or client-side success callbacks are not treated as proof of payment.
 
 ## Server environment
@@ -48,7 +48,7 @@ Expected checks:
 - One request creates one payment transaction and one STK prompt; retries reuse the same Cyzora idempotency key.
 - A forged or invalid webhook signature returns HTTP 401.
 - A valid test success with the wrong amount/currency is rejected.
-- A verified KSh 200 success creates one KSh 20 school settlement row.
+- A verified KSh 200 success plus an accepted application creates one KSh 20 school settlement row.
 - Duplicate success webhooks do not create duplicate school settlement entries.
 - Failed/expired events never create an admission settlement.
 - A parent cannot initiate or read another parent's application payment.

@@ -3,6 +3,8 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://zeroq.titlymark.workers.dev").replace(/\/+$/, "");
+
 function safeNextPath(value: FormDataEntryValue | null, fallback = "/dashboard") {
   const path = typeof value === "string" ? value : "";
   return path.startsWith("/") && !path.startsWith("//") ? path : fallback;
@@ -26,7 +28,7 @@ export async function signUp(formData: FormData) {
     password,
     options: {
       data: { full_name: fullName, phone, account_type: accountType === "school" ? "school_staff_applicant" : "guardian" },
-      emailRedirectTo: `${(process.env.NEXT_PUBLIC_SITE_URL || "https://zero-q-nova-elimu-pro.vercel.app").replace(/\/+$/, "")}/auth/callback?next=/dashboard`,
+      emailRedirectTo: `${SITE_URL}/auth/callback?next=/dashboard`,
     },
   });
 
@@ -65,9 +67,8 @@ export async function requestPasswordReset(formData: FormData) {
   if (!email) redirect("/forgot-password?sent=1");
 
   const supabase = await createClient();
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://zero-q-nova-elimu-pro.vercel.app";
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${siteUrl}/auth/callback?next=/reset-password/update`,
+    redirectTo: `${SITE_URL}/auth/callback?next=/reset-password/update`,
   });
   if (error) {
     console.error("ZeroQ password recovery request failed:", error.message);

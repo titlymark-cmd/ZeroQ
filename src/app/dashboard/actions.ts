@@ -8,6 +8,7 @@ import { runRulesVerification } from "@/lib/zeroq/verification";
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const ALLOWED_TYPES = new Set(["application/pdf", "image/jpeg", "image/png"]);
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://zeroq.titlymark.workers.dev").replace(/\/+$/, "");
 
 export async function addLearner(formData: FormData) {
   const { user } = await requireRole(["parent"]);
@@ -159,7 +160,7 @@ export async function submitApplication(formData: FormData) {
             from: process.env.RESEND_FROM_EMAIL,
             to: [school.contact_email],
             subject: `ZeroQ review required · ${application.application_number ?? "New application"}`,
-            html: `<div style="font-family:Arial,sans-serif;color:#17251c"><h2>ZeroQ document review</h2><p>A submitted application needs a school officer's attention.</p><p><b>School:</b> ${String(school.name ?? "Your school").replace(/[&<>"]/g,"")}</p><p><b>Reference:</b> ${String(application.application_number ?? applicationId).replace(/[&<>"]/g,"")}</p><p><a href="https://zero-q-nova-elimu-pro.vercel.app/dashboard/staff">Open the secure ZeroQ review queue</a></p><p>Documents remain inside ZeroQ and are not attached to this email.</p></div>`,
+            html: `<div style="font-family:Arial,sans-serif;color:#17251c"><h2>ZeroQ document review</h2><p>A submitted application needs a school officer's attention.</p><p><b>School:</b> ${String(school.name ?? "Your school").replace(/[&<>"]/g,"")}</p><p><b>Reference:</b> ${String(application.application_number ?? applicationId).replace(/[&<>"]/g,"")}</p><p><a href="${SITE_URL}/dashboard/staff">Open the secure ZeroQ review queue</a></p><p>Documents remain inside ZeroQ and are not attached to this email.</p></div>`,
           }),
         }).catch(() => null);
       }

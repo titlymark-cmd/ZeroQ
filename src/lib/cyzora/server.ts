@@ -44,15 +44,26 @@ export function kesToCents(value: number | string) {
 }
 
 export async function cyzoraRequest(path: string, init: RequestInit = {}) {
-  const response = await fetch(cyzoraBaseUrl() + path, {
-    ...init,
-    headers: {
-      "X-API-Key": cyzoraSecret(),
-      "Content-Type": "application/json",
-      ...(init.headers || {}),
-    },
-    cache: "no-store",
-  });
+  const headers = {
+    "X-API-Key": cyzoraSecret(),
+    "Content-Type": "application/json",
+    ...(init.headers || {}),
+  };
+  let response: Response | null = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    response = await fetch(cyzoraBaseUrl() + path, {
+      ...init,
+      headers,
+      cache: "no-store",
+    });
+    if (response.ok || ![409, 429, 503].includes(response.status) || attempt === 1) break;
+    const retryAfter = Number(response.headers.get("Retry-After"));
+    const delayMs = Number.isFinite(retryAfter) && retryAfter > 0
+      ? Math.min(retryAfter * 1000, 5000)
+      : attempt === 0 && response.status === 409 ? 800 : 1200;
+    await new Promise(resolve => setTimeout(resolve, delayMs));
+  }
+  if (!response) throw new TypeError("Cyzora did not return a response.");
   const payload = await response.json().catch(() => ({})) as CyzoraJson;
   if (!response.ok) throw new CyzoraApiError(response.status, payload);
   return { response, payload };

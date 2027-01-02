@@ -37,3 +37,12 @@ The active workflow covers learner registration, guardian consent and MobileSasa
 - Configure storage lifecycle, backup, retention and access logs.
 - Add rate limits and abuse monitoring to public endpoints.
 - Test parent, school admin, teacher and gate officer accounts separately with test learner data before importing real learner records.
+
+
+## Migration history reconciliation warning (2027-01-02)
+
+The live database currently reports 60 applied migration records. The repository currently contains 44 migration files after adding the bootstrap-allowlist RLS hardening migration. The two histories are not yet aligned: 27 applied database versions have no file with the same timestamp in this repository, and 11 repository migration versions are not recorded as applied in the database.
+
+Several entries appear to represent renamed or re-timestamped migrations (for example, the guardian-consent and rules-verification sequences). Do not run `supabase db push`, replay unmatched files, reset the database, or mark migrations as applied merely to silence the mismatch. First recover the original SQL for database-only versions and compare it with the repository's replacement files and the live schema. Only then create a deliberate reconciliation migration or restore the missing historical files.
+
+The migration `20270102001851_enable_rls_on_platform_admin_bootstrap_allowlist.sql` is already applied to the live database and is now included in this repository branch.

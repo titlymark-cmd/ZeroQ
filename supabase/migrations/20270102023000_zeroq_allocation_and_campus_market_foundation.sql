@@ -366,6 +366,63 @@ create table if not exists public.school_admission_settlements (
 );
 create index if not exists school_admission_settlements_school_created
   on public.school_admission_settlements(school_id, created_at desc);
+
+-- Accrue the school's KSh 20 only when both conditions are true:
+-- the KSh 200 admission payment is verified and the application is accepted.
+-- This works whichever event happens second and is idempotent per payment.
+create or replace function zeroq_private.sync_school_admission_settlement()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public, zeroq_private
+as $
+declare
+  v_application_id uuid;
+  v_row record;
+begin
+  v_application_id := coalesce(
+    (to_jsonb(new)->>'application_id')::uuid,
+    (to_jsonb(new)->>'id')::uuid
+  );
+  if v_application_id is null then return new; end if;
+
+  for v_row in
+    select pt.id as payment_transaction_id, a.id as application_id,
+           a.school_id, pt.amount
+    from public.payment_transactions pt
+    join public.applications a on a.id = pt.application_id
+    where pt.application_id = v_application_id
+      and pt.provider = 'cyzora'
+      and pt.status = 'succeeded'
+      and pt.currency = 'KES'
+      and pt.amount = 200
+      and a.status = 'accepted'
+  loop
+    insert into public.school_admission_settlements (
+      payment_transaction_id, application_id, school_id,
+      gross_admission_fee, school_share_rate_bps, school_share_amount, status
+    ) values (
+      v_row.payment_transaction_id, v_row.application_id, v_row.school_id,
+      200, 1000, 20, 'accrued'
+    )
+    on conflict (payment_transaction_id) do nothing;
+  end loop;
+  return new;
+end;
+$;
+revoke all on function zeroq_private.sync_school_admission_settlement() from public, anon, authenticated;
+
+drop trigger if exists zeroq_payment_admission_settlement on public.payment_transactions;
+create trigger zeroq_payment_admission_settlement
+after insert or update of status on public.payment_transactions
+for each row execute function zeroq_private.sync_school_admission_settlement();
+
+drop trigger if exists zeroq_application_admission_settlement on public.applications;
+create trigger zeroq_application_admission_settlement
+after update of status on public.applications
+for each row when (new.status = 'accepted')
+execute function zeroq_private.sync_school_admission_settlement();
+
 alter table public.school_admission_settlements enable row level security;
 create policy school_admin_reads_admission_settlements
   on public.school_admission_settlements for select to authenticated

@@ -60,6 +60,9 @@ export async function POST(request: Request) {
       purpose: applicationId ? "admission_fee" : "marketplace_order",
     });
     if (alreadyPaid) return NextResponse.json({ paymentId: payment.id, status: "succeeded", alreadyPaid: true });
+    if (Number(payment.amount) !== amountKes) {
+      return NextResponse.json({ error: "The amount changed while a payment is pending. Contact support before retrying.", code: "payment_amount_changed" }, { status: 409 });
+    }
     if (payment.provider_reference) return NextResponse.json({ paymentId: payment.id, reference: payment.provider_reference, status: payment.status, alreadyStarted: true });
 
     const admin = createAdminClient();

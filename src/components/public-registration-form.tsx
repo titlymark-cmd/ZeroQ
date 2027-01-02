@@ -135,8 +135,8 @@ export function PublicRegistrationForm() {
   }
 
   async function confirmGuardian() {
-    if (!intakeId || !otpSent || !declarationAccepted || !/^\d{6}$/.test(otp)) {
-      setError("Enter the six-digit code, type the guardian full name, and confirm acceptance of the declaration.");
+    if (!intakeId || !otpSent || !declarationAccepted || signatureName.trim().length < 3 || !/^\d{6}$/.test(otp)) {
+      setError("Enter the six-digit code, type the guardian full name as registered, and confirm acceptance of the declaration.");
       return;
     }
     setVerifying(true); setError("");
@@ -192,7 +192,7 @@ export function PublicRegistrationForm() {
               </button>
             ) : (
               <>
-                <label>Six-digit code<input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={e=>setOtp(e.target.value.replace(/\\D/g,"").slice(0,6))} placeholder="Enter OTP received by guardian"/></label>
+                <label>Six-digit code<input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={e=>setOtp(e.target.value.replace(/\D/g,"").slice(0,6))} placeholder="Enter OTP received by guardian"/></label>
                 <label>Parent / guardian electronic signature<input required minLength={3} maxLength={160} value={signatureName} onChange={e=>setSignatureName(e.target.value)} placeholder="Type your full name as entered above"/></label>
                 <label className="public-consent"><input type="checkbox" checked={declarationAccepted} onChange={e=>setDeclarationAccepted(e.target.checked)}/><span>The parent or guardian has reviewed and accepted the declaration above.</span></label>
                 <button type="button" className="button-primary full-button zeroq-uiverse-send zeroq-verify-action" onClick={confirmGuardian} disabled={verifying || !declarationAccepted}>

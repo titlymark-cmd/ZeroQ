@@ -110,6 +110,7 @@ export async function POST(request: Request) {
       provider_reference: payload.reference,
       metadata: {
         ...((payment.metadata || {}) as Record<string, string>),
+        payment_method: "hosted_checkout",
         checkout_url: payload.checkout_url,
       },
     }).eq("id", payment.id).eq("status", "pending");

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { signOut } from "@/app/auth/actions";
 import { AdmissionPassButton } from "@/app/dashboard/pass-button";
+import { AdmissionFeePayment } from "@/app/dashboard/admission-payment";
 import { SearchableSchoolSelect } from "@/components/searchable-school-select";
 import { addLearner, createDraftApplication, uploadApplicationDocument, submitApplication, bookReportingSlot, cancelReportingSlot } from "@/app/dashboard/actions";
 import { requireUser } from "@/lib/supabase/require-user";
@@ -117,7 +118,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           </div>
           <div className="parent-fee-progress"><i style={{width:paidTotal>0?"100%":"0%"}}/></div>
           <div className="parent-fee-caption">{paidTotal>0?"Payments recorded":"No confirmed payments yet"} <span>Balance requires school invoice</span></div>
-          <button type="button" disabled className="parent-pay-button" title="Payment will be enabled when the school publishes its fee schedule">▦ &nbsp; Pay Balance</button>
+          {featuredApplication ? <AdmissionFeePayment applicationId={featuredApplication.id} defaultPhone={featuredLearner?.guardian_phone ?? profile.phone ?? ""}/> : <p className="parent-card-empty">Create an application to receive its admission payment reference.</p>}
         </article>
       </section>
 

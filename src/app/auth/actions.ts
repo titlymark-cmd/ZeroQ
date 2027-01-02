@@ -28,7 +28,7 @@ export async function signUp(formData: FormData) {
     password,
     options: {
       data: { full_name: fullName, phone, account_type: accountType === "school" ? "school_staff_applicant" : "guardian" },
-            emailRedirectTo: \`${SITE_URL}/auth/callback?next=/dashboard\`,
+      emailRedirectTo: `${SITE_URL}/auth/callback?next=/dashboard`,
     },
   });
 

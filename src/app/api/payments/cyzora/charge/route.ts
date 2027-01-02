@@ -50,7 +50,7 @@ export async function POST(request: Request) {
     }
 
     const { data: existing } = await admin.from("payment_transactions")
-      .select("id,provider_reference,status,amount")
+      .select("id,provider_reference,provider_charge_id,idempotency_key,status,amount")
       .eq("application_id", applicationId).eq("payer_id", user.id)
       .eq("provider", "cyzora").eq("status", "pending")
       .order("created_at", { ascending: false }).limit(1).maybeSingle();
@@ -60,7 +60,9 @@ export async function POST(request: Request) {
       const { data, error } = await admin.from("payment_transactions").insert({
         application_id: applicationId, payer_id: user.id, provider: "cyzora",
         amount: ADMISSION_FEE_KES, currency: "KES", status: "pending",
-      }).select("id,provider_reference,status,amount").single();
+        idempotency_key: "zeroq-admission-" + crypto.randomUUID(),
+        metadata: { application_id: applicationId, payment_purpose: "admission_fee" },
+      }).select("id,provider_reference,provider_charge_id,idempotency_key,status,amount").single();
       if (error || !data) return NextResponse.json({ error: "Could not create the payment record. Please retry." }, { status: 500 });
       payment = data;
     }
@@ -73,7 +75,7 @@ export async function POST(request: Request) {
       method: "POST",
       headers: {
         "X-API-Key": secret,
-        "Idempotency-Key": "zeroq-admission-" + payment.id,
+        "Idempotency-Key": payment.idempotency_key || "zeroq-admission-" + payment.id,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
@@ -103,7 +105,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Cyzora returned an unexpected charge response." }, { status: 502 });
     }
     const { error: updateError } = await admin.from("payment_transactions")
-      .update({ provider_reference: providerReference })
+      .update({
+        provider_reference: providerReference,
+        provider_charge_id: typeof charge.id === "string" ? charge.id : null,
+      })
       .eq("id", payment.id).eq("status", "pending");
     if (updateError) return NextResponse.json({ error: "Payment started but its reference could not be saved. Contact support before retrying." }, { status: 500 });
 

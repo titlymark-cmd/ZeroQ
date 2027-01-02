@@ -45,6 +45,23 @@ export function AdmissionFeePayment({ applicationId, defaultPhone }: { applicati
     } finally { setBusy(false); }
   }
 
+  async function startHostedCheckout() {
+    setBusy(true); setMessage("");
+    try {
+      const response = await fetch("/api/payments/cyzora/checkout", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ applicationId, phone }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Could not initialise hosted checkout.");
+      if (!result.checkoutUrl) throw new Error("A checkout session already exists. Refresh payment status before trying again.");
+      window.location.assign(result.checkoutUrl);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Hosted checkout could not be started.");
+      setBusy(false);
+    }
+  }
+
   const paid = payment?.status === "succeeded";
   useEffect(() => { if (paid) router.refresh(); }, [paid, router]);
   return <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.03] p-4">
@@ -53,10 +70,13 @@ export function AdmissionFeePayment({ applicationId, defaultPhone }: { applicati
       <span className={"rounded-full px-3 py-1 text-xs " + (paid ? "bg-lime-300/15 text-lime-200" : "bg-white/10 text-white/70")}>{paid ? "Paid" : payment?.status === "pending" ? "Pending" : payment?.status === "failed" ? "Failed" : "Unpaid"}</span>
     </div>
     {payment?.receipt_number && <p className="mt-2 text-xs text-lime-200">M-Pesa receipt: {payment.receipt_number}</p>}
-    {!paid && <form onSubmit={startPayment} className="mt-3 flex flex-col gap-2 sm:flex-row">
-      <input aria-label="M-Pesa phone number" value={phone} onChange={event => setPhone(event.target.value)} placeholder="07XXXXXXXX" required className="min-w-0 flex-1 rounded-lg border border-white/15 bg-black/20 px-3 py-2 text-sm text-white"/>
-      <button disabled={busy || payment?.status === "pending"} className="rounded-lg bg-[#39D353] px-4 py-2 text-sm font-semibold text-[#04130d] disabled:opacity-50">{busy ? "Starting…" : payment?.status === "pending" ? "Awaiting payment" : "Pay KSh 200"}</button>
-    </form>}
+    {!paid && <div className="mt-3 space-y-2">
+      <form onSubmit={startPayment} className="flex flex-col gap-2 sm:flex-row">
+        <input aria-label="M-Pesa phone number" value={phone} onChange={event => setPhone(event.target.value)} placeholder="07XXXXXXXX" required className="min-w-0 flex-1 rounded-lg border border-white/15 bg-black/20 px-3 py-2 text-sm text-white"/>
+        <button disabled={busy || payment?.status === "pending"} className="rounded-lg bg-[#39D353] px-4 py-2 text-sm font-semibold text-[#04130d] disabled:opacity-50">{busy ? "Starting…" : payment?.status === "pending" ? "Awaiting payment" : "Send M-Pesa prompt"}</button>
+      </form>
+      <button type="button" onClick={startHostedCheckout} disabled={busy || payment?.status === "pending"} className="w-full rounded-lg border border-white/15 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Continue to secure Cyzora checkout</button>
+    </div>}
     {message && <p role="status" className="mt-2 text-xs text-white/70">{message}</p>}
     {payment?.status === "pending" && <p className="mt-2 text-xs text-amber-200">Waiting for Cyzora’s signed payment confirmation. Do not pay again while this prompt is pending.</p>}
     {payment?.status === "failed" && <p className="mt-2 text-xs text-white/55">The last attempt failed. You can start another payment.</p>}

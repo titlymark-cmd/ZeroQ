@@ -470,3 +470,193 @@ grant select on public.marketplace_orders, public.marketplace_order_items to aut
 -- Vendor onboarding, allocation commits, checkout, payment callbacks, collection-token
 -- redemption and ledger writes are server-only operations and use the service role.
 -- No anon access or broad sequence privileges are granted.
+
+
+-- Atomic, idempotent allocator. Called only by a trusted server after a valid gate scan.
+create or replace function zeroq_private.allocate_student_after_gate(
+  p_application_id uuid,
+  p_plan_id uuid,
+  p_gate_scan_id uuid,
+  p_idempotency_key text,
+  p_requires_dorm boolean default false
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog, public, zeroq_private
+as $$
+declare
+  v_app public.applications%rowtype;
+  v_plan public.school_allocation_plans%rowtype;
+  v_learner public.learners%rowtype;
+  v_stream public.school_streams%rowtype;
+  v_dorm public.school_dormitories%rowtype;
+  v_existing public.student_allocations%rowtype;
+  v_job public.allocation_jobs%rowtype;
+  v_number text;
+  v_dorm_id uuid;
+begin
+  if p_application_id is null or p_plan_id is null or p_gate_scan_id is null
+     or length(coalesce(p_idempotency_key,'')) < 16 or length(p_idempotency_key) > 180 then
+    raise exception 'Invalid allocation request' using errcode = '22023';
+  end if;
+
+  select * into v_app from public.applications where id=p_application_id for update;
+  if not found or v_app.status <> 'accepted' then
+    raise exception 'Only accepted applications can be allocated' using errcode = '23514';
+  end if;
+
+  select * into v_plan from public.school_allocation_plans where id=p_plan_id for update;
+  if not found or v_plan.school_id <> v_app.school_id
+     or v_plan.admissions_period_id <> v_app.admissions_period_id
+     or v_plan.status <> 'active' then
+    raise exception 'No active allocation plan matches this application' using errcode = '23514';
+  end if;
+
+  if not exists (
+    select 1
+    from public.gate_scan_logs g
+    join public.admission_passes ap on ap.id=g.pass_id
+    where g.id=p_gate_scan_id
+      and g.school_id=v_app.school_id
+      and g.outcome='valid'
+      and ap.application_id=v_app.id
+      and ap.status='active'
+      and (ap.expires_at is null or ap.expires_at > now())
+  ) then
+    raise exception 'A valid, unexpired QR gate scan is required' using errcode = '42501';
+  end if;
+
+  select * into v_existing from public.student_allocations
+  where application_id=v_app.id and admissions_period_id=v_app.admissions_period_id;
+  if found then
+    return jsonb_build_object(
+      'state','completed','allocation_id',v_existing.id,
+      'admission_number',v_existing.admission_number,
+      'stream_id',v_existing.stream_id,'dormitory_id',v_existing.dormitory_id,
+      'idempotent',true
+    );
+  end if;
+
+  insert into public.allocation_jobs(application_id,plan_id,gate_scan_id,idempotency_key,state)
+  values (v_app.id,v_plan.id,p_gate_scan_id,p_idempotency_key,'processing')
+  on conflict (application_id,plan_id) do update
+    set gate_scan_id=coalesce(public.allocation_jobs.gate_scan_id,excluded.gate_scan_id)
+  returning * into v_job;
+
+  if v_job.state='completed' and v_job.result_allocation_id is not null then
+    select * into v_existing from public.student_allocations where id=v_job.result_allocation_id;
+    return jsonb_build_object('state','completed','allocation_id',v_existing.id,
+      'admission_number',v_existing.admission_number,'stream_id',v_existing.stream_id,
+      'dormitory_id',v_existing.dormitory_id,'idempotent',true);
+  end if;
+
+  select * into v_learner from public.learners where id=v_app.learner_id;
+  if not found then raise exception 'Learner record not found' using errcode = '23503'; end if;
+
+  -- Lock a candidate stream row before counting occupancy so concurrent allocations
+  -- to the same stream cannot exceed its configured capacity.
+  select s.* into v_stream
+  from public.school_streams s
+  where s.plan_id=v_plan.id and s.school_id=v_plan.school_id and s.active
+    and (select count(*) from public.student_allocations a
+         where a.stream_id=s.id and a.status in ('allocated','amended')) < s.capacity
+  order by s.priority, s.name
+  limit 1
+  for update;
+
+  if not found then
+    update public.allocation_jobs set state='needs_review',
+      failure_reason='No active stream has remaining capacity',processed_at=now()
+    where id=v_job.id;
+    return jsonb_build_object('state','needs_review','reason','stream_capacity');
+  end if;
+
+  if p_requires_dorm or v_plan.boarding_required then
+    select d.* into v_dorm
+    from public.school_dormitories d
+    where d.plan_id=v_plan.id and d.school_id=v_plan.school_id and d.active
+      and (d.gender_eligibility='any' or d.gender_eligibility=v_learner.gender)
+      and (select count(*) from public.student_allocations a
+           where a.dormitory_id=d.id and a.status in ('allocated','amended')) < d.capacity
+    order by d.priority, d.name
+    limit 1
+    for update;
+
+    if not found then
+      update public.allocation_jobs set state='needs_review',
+        failure_reason='No eligible dormitory has remaining capacity',processed_at=now()
+      where id=v_job.id;
+      return jsonb_build_object('state','needs_review','reason','dormitory_capacity');
+    end if;
+    v_dorm_id := v_dorm.id;
+  end if;
+
+  if v_plan.next_number > v_plan.number_end then
+    update public.allocation_jobs set state='needs_review',
+      failure_reason='Admission number range exhausted',processed_at=now()
+    where id=v_job.id;
+    return jsonb_build_object('state','needs_review','reason','number_range_exhausted');
+  end if;
+
+  v_number := v_plan.number_prefix || lpad(v_plan.next_number::text,v_plan.number_padding,'0');
+
+  insert into public.student_allocations(
+    application_id,school_id,admissions_period_id,plan_id,stream_id,dormitory_id,
+    admission_number,status,assigned_at
+  ) values (
+    v_app.id,v_app.school_id,v_app.admissions_period_id,v_plan.id,v_stream.id,v_dorm_id,
+    v_number,'allocated',now()
+  ) returning * into v_existing;
+
+  update public.school_allocation_plans
+  set next_number=next_number+1,
+      status=case when next_number=number_end then 'locked' else status end
+  where id=v_plan.id;
+
+  update public.applications
+  set admission_number=v_number,stream_name=v_stream.name,updated_at=now()
+  where id=v_app.id;
+
+  update public.allocation_jobs
+  set state='completed',result_allocation_id=v_existing.id,processed_at=now(),failure_reason=null
+  where id=v_job.id;
+
+  insert into public.allocation_audit_events(
+    school_id,plan_id,allocation_id,event_type,after_state
+  ) values (
+    v_app.school_id,v_plan.id,v_existing.id,'automatic_allocation',
+    jsonb_build_object('admission_number',v_number,'stream',v_stream.name,'dormitory',v_dorm.name)
+  );
+
+  return jsonb_build_object(
+    'state','completed','allocation_id',v_existing.id,'admission_number',v_number,
+    'stream_id',v_stream.id,'stream_name',v_stream.name,
+    'dormitory_id',v_dorm_id,'dormitory_name',v_dorm.name,'idempotent',false
+  );
+end;
+$$;
+
+revoke all on function zeroq_private.allocate_student_after_gate(uuid,uuid,uuid,text,boolean)
+  from public, anon, authenticated;
+grant usage on schema zeroq_private to service_role;
+grant execute on function zeroq_private.allocate_student_after_gate(uuid,uuid,uuid,text,boolean)
+  to service_role;
+
+-- The ledger and settlement values are calculated from eligible net goods only.
+alter table public.marketplace_orders
+  add constraint marketplace_order_commission_formula check (
+    commission_amount = case
+      when settlement_eligible_at is not null
+      then round((goods_subtotal - refunded_goods_amount) * 0.05, 2)
+      else 0
+    end
+  ),
+  add constraint marketplace_order_equal_commission_split check (
+    school_commission_amount = round(commission_amount * 0.5, 2)
+    and zeroq_commission_amount = round(commission_amount * 0.5, 2)
+    and school_commission_amount + zeroq_commission_amount = commission_amount
+  ),
+  add constraint marketplace_order_vendor_payable_formula check (
+    vendor_payable_amount = goods_subtotal - refunded_goods_amount - commission_amount
+  );

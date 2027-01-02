@@ -120,17 +120,27 @@ export async function POST(request: Request) {
   if (eventName === "payout.paid" || eventName === "payout.failed") {
     const payoutId = event.payout_id;
     if (typeof payoutId !== "string") return NextResponse.json({ error: "Payout ID is required." }, { status: 400 });
+    const { data: existingPayout, error: readError } = await admin.from("cyzora_payouts")
+      .select("id,amount_cents,status").eq("provider_payout_id", payoutId).maybeSingle();
+    if (readError) return NextResponse.json({ error: "Could not read payout record." }, { status: 500 });
+    if (!existingPayout) return NextResponse.json({ error: "Payout record was not found." }, { status: 404 });
+    if (Number(event.amount) !== Number(existingPayout.amount_cents)) {
+      return NextResponse.json({ error: "Payout webhook amount does not match the local payout." }, { status: 409 });
+    }
+    if (Number.isSafeInteger(event.fee) && Number.isSafeInteger(event.total) &&
+        event.total !== Number(event.amount) + Number(event.fee)) {
+      return NextResponse.json({ error: "Payout webhook total does not match amount plus fee." }, { status: 409 });
+    }
     const nextStatus = eventName === "payout.paid" ? "paid" : "failed";
-    const { data: payout, error } = await admin.from("cyzora_payouts").update({
+    const { error: updateError } = await admin.from("cyzora_payouts").update({
       status: nextStatus,
       failure_code: eventName === "payout.failed" && typeof event.code === "string" ? event.code : null,
       provider_transaction_id: typeof event.transaction_id === "string" ? event.transaction_id : null,
       fee_cents: Number.isSafeInteger(event.fee) ? event.fee : undefined,
       total_cents: Number.isSafeInteger(event.total) ? event.total : undefined,
       updated_at: new Date().toISOString(),
-    }).eq("provider_payout_id", payoutId).neq("status", "paid").select("id").maybeSingle();
-    if (error) return NextResponse.json({ error: "Could not update payout status." }, { status: 500 });
-    if (!payout) return NextResponse.json({ error: "Payout record was not found." }, { status: 404 });
+    }).eq("id", existingPayout.id).neq("status", "paid");
+    if (updateError) return NextResponse.json({ error: "Could not update payout status." }, { status: 500 });
     return NextResponse.json({ received: true, status: nextStatus });
   }
 

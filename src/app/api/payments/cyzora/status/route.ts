@@ -10,17 +10,24 @@ export async function GET(request: Request) {
     if (!user) return NextResponse.json({ error: "Sign in to view payment status." }, { status: 401 });
     const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
     if (profile?.role !== "parent") return NextResponse.json({ error: "Not authorised." }, { status: 403 });
-    const applicationId = new URL(request.url).searchParams.get("applicationId") || "";
-    if (!/^[0-9a-f-]{36}$/i.test(applicationId)) return NextResponse.json({ error: "Invalid application." }, { status: 400 });
+    const url = new URL(request.url);
+    const applicationId = url.searchParams.get("applicationId") || "";
+    const orderId = url.searchParams.get("orderId") || "";
+    if (!!applicationId === !!orderId) return NextResponse.json({ error: "Provide one applicationId or orderId." }, { status: 400 });
     const fields = "id,status,amount,currency,receipt_number,verified_at,created_at";
-    const { data: paid, error: paidError } = await supabase.from("payment_transactions")
-      .select(fields).eq("application_id", applicationId).eq("payer_id", user.id)
-      .eq("status", "succeeded").order("verified_at", { ascending: false }).limit(1).maybeSingle();
-    if (paidError) return NextResponse.json({ error: "Could not load payment status." }, { status: 500 });
-    if (paid) return NextResponse.json({ payment: paid });
-    const { data, error } = await supabase.from("payment_transactions")
-      .select(fields).eq("application_id", applicationId).eq("payer_id", user.id).eq("provider", "cyzora")
-      .order("created_at", { ascending: false }).limit(1).maybeSingle();
+    let query = supabase.from("payment_transactions").select(fields).eq("payer_id", user.id).eq("provider", "cyzora");
+    if (applicationId) {
+      const { data: app } = await supabase.from("applications").select("id,learner_id").eq("id", applicationId).maybeSingle();
+      if (!app) return NextResponse.json({ error: "Application not found." }, { status: 404 });
+      const { data: learner } = await supabase.from("learners").select("id").eq("id", app.learner_id).eq("parent_id", user.id).maybeSingle();
+      if (!learner) return NextResponse.json({ error: "Not authorised." }, { status: 403 });
+      query = query.eq("application_id", applicationId);
+    } else {
+      const { data: order } = await supabase.from("marketplace_orders").select("id").eq("id", orderId).eq("buyer_user_id", user.id).maybeSingle();
+      if (!order) return NextResponse.json({ error: "Order not found." }, { status: 404 });
+      query = query.eq("metadata->>marketplace_order_id", orderId);
+    }
+    const { data, error } = await query.order("created_at", { ascending: false }).limit(1).maybeSingle();
     if (error) return NextResponse.json({ error: "Could not load payment status." }, { status: 500 });
     return NextResponse.json({ payment: data ?? null });
   } catch {

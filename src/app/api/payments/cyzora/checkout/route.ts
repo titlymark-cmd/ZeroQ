@@ -55,9 +55,13 @@ export async function POST(request: Request) {
     });
     if (alreadyPaid) return NextResponse.json({ error: "This payment has already succeeded.", code: "already_paid" }, { status: 409 });
     if (payment.provider_reference) {
-      const { data: order } = orderId ? await createAdminClient().from("marketplace_orders").select("id").eq("id", orderId).maybeSingle() : { data: null };
-      const { data: currentOrder } = orderId ? await createAdminClient().from("marketplace_orders").select("payment_reference").eq("id", orderId).maybeSingle() : { data: null };
-      return NextResponse.json({ reference: payment.provider_reference, status: payment.status, checkoutUrl: null, alreadyStarted: true, ...(order ? { order: order.id } : {}), currentOrder });
+      return NextResponse.json({
+        paymentId: payment.id,
+        reference: payment.provider_reference,
+        status: payment.status,
+        checkoutUrl: payment.metadata?.checkout_url ?? null,
+        alreadyStarted: true,
+      });
     }
 
     const siteUrl = zeroqSiteUrl();

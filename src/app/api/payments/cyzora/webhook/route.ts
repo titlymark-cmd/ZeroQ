@@ -44,12 +44,14 @@ export async function POST(request: Request) {
 
   const admin = createAdminClient();
   const { data: payment, error: readError } = await admin.from("payment_transactions")
-    .select("id,application_id,amount,currency,status").eq("id", paymentId).maybeSingle();
+    .select("id,application_id,amount,currency,status,metadata").eq("id", paymentId).maybeSingle();
   if (readError || !payment) return NextResponse.json({ error: "Payment transaction not found." }, { status: 404 });
 
   if (eventName === "charge.succeeded") {
     if (event?.account_ref !== "ZEROQ-ADM-" + payment.id ||
-        event?.metadata?.application_id !== payment.application_id) {
+        event?.metadata?.application_id !== payment.application_id ||
+        payment?.metadata?.application_id !== payment.application_id ||
+        payment?.metadata?.payment_purpose !== "admission_fee") {
       return NextResponse.json({ error: "Payment reference does not match this admission." }, { status: 409 });
     }
     const expectedCents = Math.round(Number(payment.amount) * 100);
@@ -65,6 +67,7 @@ export async function POST(request: Request) {
       (typeof event.charge_id === "string" ? event.charge_id : null);
     const { error: updateError } = await admin.from("payment_transactions").update({
       status: "succeeded", provider_reference: providerReference,
+      provider_charge_id: typeof event.charge_id === "string" ? event.charge_id : null,
       receipt_number: typeof event.mpesa_receipt === "string" ? event.mpesa_receipt : null,
       verified_at: new Date().toISOString(),
     }).eq("id", payment.id).neq("status", "succeeded");

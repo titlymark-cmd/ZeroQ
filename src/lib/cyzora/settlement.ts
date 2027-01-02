@@ -32,18 +32,20 @@ export async function applyVerifiedCyzoraCharge(payment: PaymentRow, event: Reco
   const orderId = payment.metadata?.marketplace_order_id;
   if (orderId) {
     const { data: order, error: orderReadError } = await admin.from("marketplace_orders")
-      .select("id,order_number,goods_subtotal,delivery_amount,tax_amount,payment_status")
+      .select("id,order_number,goods_subtotal,delivery_amount,tax_amount,payment_status,status")
       .eq("id", orderId).maybeSingle();
     if (orderReadError || !order) throw new Error("Marketplace order for this payment was not found.");
     const expectedCents = Math.round((Number(order.goods_subtotal) + Number(order.delivery_amount) + Number(order.tax_amount)) * 100);
     if (expectedCents !== amountCents) throw new Error("Marketplace order total does not match the verified payment.");
     if (order.payment_status !== "paid") {
+      const requiresReview = order.status === "cancelled" || order.status === "disputed";
+      const nextOrderStatus = requiresReview ? "disputed" : order.status === "pending_payment" ? "paid" : order.status;
       const { data: updated, error: orderError } = await admin.from("marketplace_orders")
         .update({
           payment_provider: "cyzora",
           payment_reference: providerReference,
           payment_status: "paid",
-          status: "paid",
+          status: nextOrderStatus,
           updated_at: new Date().toISOString(),
         })
         .eq("id", order.id).eq("payment_status", "pending")
@@ -53,7 +55,7 @@ export async function applyVerifiedCyzoraCharge(payment: PaymentRow, event: Reco
         const { error: eventError } = await admin.from("marketplace_order_events").insert({
           order_id: order.id,
           event_type: "payment_succeeded",
-          metadata: { provider: "cyzora", reference: providerReference, amount_cents: amountCents },
+          metadata: { provider: "cyzora", reference: providerReference, amount_cents: amountCents, requires_review: order.status === "cancelled" || order.status === "disputed" },
         });
         if (eventError) throw eventError;
       }

@@ -13,23 +13,23 @@ function constantTimeEqual(a: string, b: string) {
   for (let i = 0; i < a.length; i++) mismatch |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return mismatch === 0;
 }
-async function verifySignature(rawBody: string, signature: string, secret: string) {
+async function verifySignature(rawBody: ArrayBuffer, signature: string, secret: string) {
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const digest = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(rawBody));
+  const digest = await crypto.subtle.sign("HMAC", key, rawBody);
   return constantTimeEqual(toHex(digest), signature.trim().toLowerCase());
 }
 
 export async function POST(request: Request) {
   const secret = process.env.CYZORA_WEBHOOK_SECRET;
   if (!secret) return NextResponse.json({ error: "Webhook is not configured." }, { status: 503 });
-  const rawBody = await request.text();
+  const rawBody = await request.arrayBuffer();
   const signature = request.headers.get("X-Cyzora-Signature") || "";
   if (!signature || !(await verifySignature(rawBody, signature, secret))) {
     return NextResponse.json({ error: "Invalid webhook signature." }, { status: 401 });
   }
 
   let event: any;
-  try { event = JSON.parse(rawBody); }
+  try { event = JSON.parse(new TextDecoder().decode(rawBody)); }
   catch { return NextResponse.json({ error: "Invalid JSON." }, { status: 400 }); }
 
   const eventName = typeof event?.event === "string" ? event.event : "";

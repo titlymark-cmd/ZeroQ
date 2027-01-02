@@ -48,7 +48,7 @@ export async function applyVerifiedCyzoraCharge(payment: PaymentRow, event: Reco
           status: nextOrderStatus,
           updated_at: new Date().toISOString(),
         })
-        .eq("id", order.id).eq("payment_status", "pending")
+        .eq("id", order.id).in("payment_status", ["pending", "failed"])
         .select("id").maybeSingle();
       if (orderError) throw orderError;
       if (updated) {
@@ -99,7 +99,7 @@ export async function verifyCyzoraPayment(reference: string) {
     if (orderId) {
       await admin.from("marketplace_orders").update({
         payment_status: "failed", updated_at: new Date().toISOString(),
-      }).eq("id", orderId).eq("payment_status", "pending");
+      }).eq("id", orderId).eq("payment_reference", reference).eq("payment_status", "pending");
     }
   }
   return { status: verified.status, paymentId: payment.id, provider: "cyzora" };

@@ -86,8 +86,12 @@ export async function POST(request: Request) {
     const { data: payment, error } = await admin.from("payment_transactions")
       .select("id,metadata,status,provider_reference").eq("id", paymentId).eq("provider", "cyzora").maybeSingle();
     if (error || !payment) return NextResponse.json({ error: "ZeroQ payment transaction was not found." }, { status: 404 });
+    const expectedAccountRef = payment.metadata?.payment_purpose === "admission_fee"
+      ? "ZEROQ-ADM-" + payment.id
+      : "ZEROQ-ORD-" + payment.id;
     if (payment.metadata?.payment_purpose !== event.metadata?.payment_purpose ||
-        (event.reference && payment.provider_reference && event.reference !== payment.provider_reference)) {
+        (event.reference && payment.provider_reference && event.reference !== payment.provider_reference) ||
+        (event.account_ref && event.account_ref !== expectedAccountRef)) {
       return NextResponse.json({ error: "Failed-payment event does not match the local payment." }, { status: 409 });
     }
     if (payment.status === "succeeded") return NextResponse.json({ received: true, alreadyPaid: true });

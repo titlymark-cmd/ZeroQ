@@ -66,6 +66,13 @@ export async function POST(request: Request) {
     if (payment.provider_reference) return NextResponse.json({ paymentId: payment.id, reference: payment.provider_reference, status: payment.status, alreadyStarted: true });
 
     const admin = createAdminClient();
+    if (orderId) {
+      const { error: resetOrderError } = await admin.from("marketplace_orders").update({
+        payment_provider: "cyzora", payment_reference: null, payment_status: "pending",
+        updated_at: new Date().toISOString(),
+      }).eq("id", orderId).eq("status", "pending_payment").in("payment_status", ["pending", "failed"]);
+      if (resetOrderError) throw resetOrderError;
+    }
     const idempotencyKey = payment.idempotency_key || "zeroq-payment-" + payment.id;
     const { error: metadataError } = await admin.from("payment_transactions").update({
       metadata: { ...(payment.metadata || {}), payment_method: "stk" },
@@ -106,6 +113,13 @@ export async function POST(request: Request) {
       provider_charge_id: typeof charge.id === "string" ? charge.id : null,
     }).eq("id", payment.id).eq("status", "pending");
     if (updateError) throw updateError;
+    if (orderId) {
+      const { error: orderReferenceError } = await admin.from("marketplace_orders").update({
+        payment_provider: "cyzora", payment_reference: charge.reference, payment_status: "pending",
+        updated_at: new Date().toISOString(),
+      }).eq("id", orderId).eq("status", "pending_payment").eq("payment_status", "pending");
+      if (orderReferenceError) throw orderReferenceError;
+    }
     return NextResponse.json({
       paymentId: payment.id,
       reference: charge.reference,

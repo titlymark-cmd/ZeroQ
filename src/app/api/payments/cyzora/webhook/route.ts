@@ -84,7 +84,7 @@ export async function POST(request: Request) {
     const paymentId = event.metadata?.payment_transaction_id;
     if (typeof paymentId !== "string") return NextResponse.json({ error: "Payment transaction metadata is required." }, { status: 400 });
     const { data: payment, error } = await admin.from("payment_transactions")
-      .select("id,metadata,status").eq("id", paymentId).eq("provider", "cyzora").maybeSingle();
+      .select("id,metadata,status,provider_reference").eq("id", paymentId).eq("provider", "cyzora").maybeSingle();
     if (error || !payment) return NextResponse.json({ error: "ZeroQ payment transaction was not found." }, { status: 404 });
     if (payment.metadata?.payment_purpose !== event.metadata?.payment_purpose ||
         (event.reference && payment.provider_reference && event.reference !== payment.provider_reference)) {

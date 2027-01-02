@@ -64,21 +64,32 @@ export async function POST(request: Request) {
 
     const admin = createAdminClient();
     const idempotencyKey = payment.idempotency_key || "zeroq-payment-" + payment.id;
-    const { payload } = await cyzoraRequest("/charges", {
-      method: "POST",
-      headers: { "Idempotency-Key": idempotencyKey },
-      body: JSON.stringify({
-        amount,
-        phone,
-        network,
-        account_ref: applicationId ? "ZEROQ-ADM-" + payment.id : "ZEROQ-ORD-" + payment.id,
-        metadata: {
-          payment_transaction_id: payment.id,
-          payment_purpose: applicationId ? "admission_fee" : "marketplace_order",
-          ...(applicationId ? { application_id: applicationId } : { marketplace_order_id: orderId }),
-        },
-      }),
-    });
+    let payload: Record<string, any>;
+    try {
+      const result = await cyzoraRequest("/charges", {
+        method: "POST",
+        headers: { "Idempotency-Key": idempotencyKey },
+        body: JSON.stringify({
+          amount,
+          phone,
+          network,
+          account_ref: applicationId ? "ZEROQ-ADM-" + payment.id : "ZEROQ-ORD-" + payment.id,
+          metadata: {
+            payment_transaction_id: payment.id,
+            payment_purpose: applicationId ? "admission_fee" : "marketplace_order",
+            ...(applicationId ? { application_id: applicationId } : { marketplace_order_id: orderId }),
+          },
+        }),
+      });
+      payload = result.payload;
+    } catch (error) {
+      const statusCode = typeof (error as any)?.status === "number" ? (error as any).status : 500;
+      if (statusCode >= 400 && statusCode < 500 && ![409, 429].includes(statusCode)) {
+        await admin.from("payment_transactions").update({ status: "failed" })
+          .eq("id", payment.id).eq("status", "pending");
+      }
+      throw error;
+    }
     const charge = payload.charge ?? payload;
     if (typeof charge.reference !== "string" || !["pending", "succeeded"].includes(charge.status)) {
       return NextResponse.json({ error: "Cyzora returned an unexpected charge response.", code: "invalid_provider_response" }, { status: 502 });

@@ -348,6 +348,12 @@ create table if not exists public.marketplace_ledger_entries (
 );
 
 
+-- Keep the provider charge, idempotency key and purpose metadata auditable.
+alter table public.payment_transactions
+  add column if not exists provider_charge_id text,
+  add column if not exists idempotency_key text,
+  add column if not exists metadata jsonb not null default '{}'::jsonb;
+
 -- Admission partnership settlement: 10% of the KSh 200 admission fee (KSh 20)
 -- is accrued to the school after a verified successful payment. This replaces
 -- the former 20% share. Entries are unique per payment and are not paid out here.

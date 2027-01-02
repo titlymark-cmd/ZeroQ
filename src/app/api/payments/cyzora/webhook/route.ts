@@ -48,6 +48,10 @@ export async function POST(request: Request) {
   if (readError || !payment) return NextResponse.json({ error: "Payment transaction not found." }, { status: 404 });
 
   if (eventName === "charge.succeeded") {
+    if (event?.account_ref !== "ZEROQ-ADM-" + payment.id ||
+        event?.metadata?.application_id !== payment.application_id) {
+      return NextResponse.json({ error: "Payment reference does not match this admission." }, { status: 409 });
+    }
     const expectedCents = Math.round(Number(payment.amount) * 100);
     if (event.status !== "succeeded" || Number(event.amount) !== expectedCents || event.currency !== "KES") {
       return NextResponse.json({ error: "Payment amount, currency or status mismatch." }, { status: 409 });

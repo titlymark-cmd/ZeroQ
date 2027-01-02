@@ -68,13 +68,12 @@ A vendor partnership is school-specific. One vendor may partner with several sch
 
 ### 3.2 Proposed commercial model
 
-Confirmed commercial rule: the **vendor pays KSh 1,000 once per school partnership** as a vendor onboarding/listing fee. It is not charged to the student and is not a recurring student subscription.
+Confirmed commercial rules:
+- The vendor pays **KSh 1,000 once per school partnership**, and the full fee belongs to the school.
+- ZeroQ retains the **full 5% marketplace commission** on the net eligible merchandise subtotal (exclude delivery charges, taxes and refunded/cancelled items).
+- ZeroQ allocates **10% of each successfully paid KSh 200 admission fee (KSh 20)** to the admitting school as its admission partnership settlement. This replaces the former 20% school share.
 
-For each successfully completed order, charge a **5% marketplace commission** on the net merchandise subtotal (exclude delivery charges, taxes and refunded/cancelled items). Proposed split:
-- **3% of merchandise subtotal to the school** (60% of the 5% commission) for partnership, promotion and on-campus coordination.
-- **2% to ZeroQ** (40% of the 5% commission) for platform, payment, support and order infrastructure.
-
-Example: KSh 5,000 eligible goods subtotal → KSh 250 total commission; school earns KSh 125; ZeroQ earns KSh 125; vendor receives KSh 4,750 before any separately agreed payment-provider charges. Show the breakdown before vendor acceptance and on each settlement statement.
+Example: KSh 5,000 eligible goods subtotal → KSh 250 commission to ZeroQ; vendor receives KSh 4,750 before provider fees. School separately receives the one-time KSh 1,000 vendor partnership fee and KSh 20 per successfully paid admission. Show the rules in vendor/school agreements and statements.
 
 The KSh 1,000 fee is separate from per-order commission. Refunds/reversals reverse the related commission proportionally. Do not charge commission on an order until delivery/collection is confirmed and the return/dispute window defined in the vendor agreement has passed. Hold funds in a payment-provider-supported settlement process; do not claim escrow unless the provider contract legally and technically supports it.
 
@@ -105,7 +104,7 @@ Schools can disable categories, approve individual SKUs, set brand/specification
 ### 3.5 Commercial safeguards
 
 - Vendor identity and payout verification before activation.
-- Signed school-vendor terms: one-time fee, 5% commission and 3%/2% split, pricing, quality, returns, delivery, stock accuracy, data protection and suspension rights.
+- Signed school-vendor terms: one-time fee, full 5% ZeroQ commission and 10% school admission settlement, pricing, quality, returns, delivery, stock accuracy, data protection and suspension rights.
 - No direct vendor marketing to learners using school records.
 - No vendor access to admissions documents, guardian details or unrelated student data.
 - Product moderation and school approval required before publication.
@@ -127,7 +126,7 @@ Names are provisional and must be reconciled with existing schemas/migrations be
 ### Marketplace
 - `school_marketplace_settings`: school, enabled, category restrictions, agreement/version and settings.
 - `marketplace_vendors`: vendor profile, legal/business identity, verification state, payout reference (never store raw payout secrets).
-- `school_vendor_partnerships`: school, vendor, one-time fee state/receipt, agreement version, commission rate (default 5%), school share (2.5%), ZeroQ share (2.5%), status.
+- `school_vendor_partnerships`: school, vendor, one-time fee state/receipt, agreement version, commission rate (default 5%), school share (0%), ZeroQ share (5%), status.
 - `marketplace_categories`, `marketplace_products`, `marketplace_product_approvals`: catalogue, stock, images, pricing and school approval.
 - `marketplace_orders`, `marketplace_order_items`, `marketplace_order_events`: buyer/payer, school, vendor, totals, provider reference, signed collection token hash, fulfilment and returns.
 - `marketplace_settlements`, `marketplace_ledger_entries`: gross, refund, commission, school payable, ZeroQ payable, vendor payable, settlement state and reconciliation.
@@ -158,8 +157,8 @@ All marketplace tables require RLS. Vendor users can only manage their own partn
 - A duplicate payment callback creates one order/payment effect only.
 - A cancelled/refunded order does not earn commission; partial refunds reverse commission proportionally.
 - A collection QR is signed, expires, is single-use and only valid for the correct order/school.
-- A KSh 5,000 eligible order calculates KSh 125 school share, KSh 125 ZeroQ share and KSh 4,750 vendor balance before provider fees.
+- A KSh 5,000 eligible order calculates KSh 250 ZeroQ commission and KSh 4,750 vendor balance before provider fees; school admission settlement is KSh 20 from each successful KSh 200 admission payment.
 
-## 7. Open commercial decision
+## 7. Confirmed commercial decisions
 
-Confirm whether the KSh 1,000 one-time partnership fee is paid **by each vendor to each school** (the assumption used above), or by the school to ZeroQ. The product and ledger differ materially depending on this.
+The vendor pays KSh 1,000 once to each participating school. ZeroQ retains the full 5% Campus Market commission. The school receives 10% (KSh 20) of each successfully paid KSh 200 admission fee, replacing the former 20% share. These rules must be reflected in immutable settlement records and reversals.

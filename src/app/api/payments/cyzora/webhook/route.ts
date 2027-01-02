@@ -70,11 +70,7 @@ export async function POST(request: Request) {
     }).eq("id", payment.id).neq("status", "succeeded");
     if (updateError) return NextResponse.json({ error: "Could not record payment." }, { status: 500 });
 
-    const { error: settlementError } = await admin.from("school_admission_settlements").upsert({
-      payment_transaction_id: payment.id, application_id: application.id, school_id: application.school_id,
-      gross_admission_fee: 200, school_share_rate_bps: 1000, school_share_amount: 20, status: "accrued",
-    }, { onConflict: "payment_transaction_id", ignoreDuplicates: true });
-    if (settlementError) return NextResponse.json({ error: "Payment verified; school settlement posting will retry." }, { status: 500 });
+    // The database trigger accrues KSh 20 only when the application is also accepted.
     return NextResponse.json({ received: true, paid: true });
   }
 

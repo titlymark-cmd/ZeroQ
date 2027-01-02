@@ -86,6 +86,10 @@ export async function POST(request: Request) {
     const { data: payment, error } = await admin.from("payment_transactions")
       .select("id,metadata,status").eq("id", paymentId).eq("provider", "cyzora").maybeSingle();
     if (error || !payment) return NextResponse.json({ error: "ZeroQ payment transaction was not found." }, { status: 404 });
+    if (payment.metadata?.payment_purpose !== event.metadata?.payment_purpose ||
+        (event.reference && payment.provider_reference && event.reference !== payment.provider_reference)) {
+      return NextResponse.json({ error: "Failed-payment event does not match the local payment." }, { status: 409 });
+    }
     if (payment.status === "succeeded") return NextResponse.json({ received: true, alreadyPaid: true });
 
     const { error: paymentError } = await admin.from("payment_transactions").update({ status: "failed" })
@@ -120,7 +124,7 @@ export async function POST(request: Request) {
       fee_cents: Number.isSafeInteger(event.fee) ? event.fee : undefined,
       total_cents: Number.isSafeInteger(event.total) ? event.total : undefined,
       updated_at: new Date().toISOString(),
-    }).eq("provider_payout_id", payoutId).select("id").maybeSingle();
+    }).eq("provider_payout_id", payoutId).neq("status", "paid").select("id").maybeSingle();
     if (error) return NextResponse.json({ error: "Could not update payout status." }, { status: 500 });
     if (!payout) return NextResponse.json({ error: "Payout record was not found." }, { status: 404 });
     return NextResponse.json({ received: true, status: nextStatus });

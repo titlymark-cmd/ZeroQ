@@ -14,7 +14,7 @@ export async function GET(request: Request) {
     const applicationId = url.searchParams.get("applicationId") || "";
     const orderId = url.searchParams.get("orderId") || "";
     if (!!applicationId === !!orderId) return NextResponse.json({ error: "Provide one applicationId or orderId." }, { status: 400 });
-    const fields = "id,status,amount,currency,receipt_number,verified_at,created_at";
+    const fields = "id,status,amount,currency,receipt_number,provider_reference,verified_at,created_at";
     let query = supabase.from("payment_transactions").select(fields).eq("payer_id", user.id).eq("provider", "cyzora");
     if (applicationId) {
       const { data: app } = await supabase.from("applications").select("id,learner_id").eq("id", applicationId).maybeSingle();

@@ -823,3 +823,41 @@ grant all privileges on public.school_allocation_plans, public.school_streams,
   public.marketplace_order_events, public.marketplace_ledger_entries
 to service_role;
 grant usage, select on all sequences in schema public to service_role;
+
+
+-- Cyzora payment and payout idempotency/audit support.
+create unique index if not exists payment_transactions_cyzora_idempotency
+  on public.payment_transactions(idempotency_key)
+  where provider = 'cyzora' and idempotency_key is not null;
+
+create unique index if not exists payment_transactions_pending_marketplace_order
+  on public.payment_transactions((metadata->>'marketplace_order_id'))
+  where provider = 'cyzora'
+    and status = 'pending'
+    and metadata ? 'marketplace_order_id';
+
+create table if not exists public.cyzora_payouts (
+  id uuid primary key default gen_random_uuid(),
+  created_by uuid not null references public.profiles(id) on delete restrict,
+  idempotency_key text not null unique,
+  provider_payout_id text unique,
+  amount_cents bigint not null check (amount_cents >= 3000 and amount_cents % 100 = 0),
+  fee_cents bigint check (fee_cents is null or fee_cents >= 0),
+  total_cents bigint check (total_cents is null or total_cents >= amount_cents),
+  wallet text not null check (wallet in ('collections','payouts')),
+  destination_type text not null check (destination_type in ('mobile','till','paybill','bank','channel')),
+  destination_hint text,
+  status text not null default 'pending' check (status in ('pending','requested','processing','paid','failed')),
+  failure_code text,
+  provider_transaction_id text,
+  hold_until timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.cyzora_payouts enable row level security;
+create policy platform_admin_reads_cyzora_payouts
+  on public.cyzora_payouts for select to authenticated
+  using (public.is_platform_admin());
+revoke all on public.cyzora_payouts from anon, authenticated;
+grant select on public.cyzora_payouts to authenticated;
+grant all on public.cyzora_payouts to service_role;

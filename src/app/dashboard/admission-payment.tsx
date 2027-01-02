@@ -1,0 +1,61 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+type Payment = { id: string; status: string; amount: number; currency: string; receipt_number: string | null; verified_at: string | null; created_at: string } | null;
+
+export function AdmissionFeePayment({ applicationId, defaultPhone }: { applicationId: string; defaultPhone: string }) {
+  const [phone, setPhone] = useState(defaultPhone);
+  const [payment, setPayment] = useState<Payment>(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+
+  async function refresh() {
+    const response = await fetch("/api/payments/cyzora/status?applicationId=" + encodeURIComponent(applicationId), { cache: "no-store" });
+    const result = await response.json();
+    if (response.ok) setPayment(result.payment);
+  }
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      const response = await fetch("/api/payments/cyzora/status?applicationId=" + encodeURIComponent(applicationId), { cache: "no-store" });
+      const result = await response.json();
+      if (active && response.ok) setPayment(result.payment);
+    };
+    void load();
+    const timer = window.setInterval(() => { if (active) void load(); }, 4000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [applicationId]);
+
+  async function startPayment(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setBusy(true); setMessage("");
+    try {
+      const response = await fetch("/api/payments/cyzora/charge", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ applicationId, phone }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Could not start payment.");
+      setMessage(result.message || "Payment is pending. Check your phone for the M-Pesa prompt.");
+      await refresh();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Payment could not be started.");
+    } finally { setBusy(false); }
+  }
+
+  const paid = payment?.status === "succeeded";
+  return <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.03] p-4">
+    <div className="flex items-center justify-between gap-3">
+      <div><p className="text-sm font-semibold text-white">Admission processing fee</p><p className="text-xs text-white/55">KSh 200 · M-Pesa via Cyzora</p></div>
+      <span className={"rounded-full px-3 py-1 text-xs " + (paid ? "bg-lime-300/15 text-lime-200" : "bg-white/10 text-white/70")}>{paid ? "Paid" : payment?.status === "pending" ? "Pending" : payment?.status === "failed" ? "Failed" : "Unpaid"}</span>
+    </div>
+    {payment?.receipt_number && <p className="mt-2 text-xs text-lime-200">M-Pesa receipt: {payment.receipt_number}</p>}
+    {!paid && <form onSubmit={startPayment} className="mt-3 flex flex-col gap-2 sm:flex-row">
+      <input aria-label="M-Pesa phone number" value={phone} onChange={event => setPhone(event.target.value)} placeholder="07XXXXXXXX" required className="min-w-0 flex-1 rounded-lg border border-white/15 bg-black/20 px-3 py-2 text-sm text-white"/>
+      <button disabled={busy || payment?.status === "pending"} className="rounded-lg bg-[#39D353] px-4 py-2 text-sm font-semibold text-[#04130d] disabled:opacity-50">{busy ? "Starting…" : payment?.status === "pending" ? "Awaiting payment" : "Pay KSh 200"}</button>
+    </form>}
+    {message && <p role="status" className="mt-2 text-xs text-white/70">{message}</p>}
+    {payment?.status === "pending" && <p className="mt-2 text-xs text-amber-200">Waiting for Cyzora’s signed payment confirmation. Do not pay again while this prompt is pending.</p>}
+    {payment?.status === "failed" && <p className="mt-2 text-xs text-white/55">The last attempt failed. You can start another payment.</p>}
+  </div>;
+}

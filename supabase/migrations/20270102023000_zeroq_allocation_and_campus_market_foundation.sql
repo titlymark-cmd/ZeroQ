@@ -456,7 +456,7 @@ for select to authenticated using (
 create policy marketplace_order_items_read on public.marketplace_order_items
 for select to authenticated using (exists (
   select 1 from public.marketplace_orders o where o.id=order_id
-  and (o.buyer_user_id=auth.uid() or public.is_platform_admin() or public.is_school_staff(o.school_id)
+  and (o.buyer_user_id=auth.uid() or public.is_platform_admin() or public.is_school_staff(o.school_id))
 ));
 create policy marketplace_order_events_read on public.marketplace_order_events
 for select to authenticated using (exists (

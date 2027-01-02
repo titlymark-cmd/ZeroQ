@@ -1,6 +1,6 @@
 # Cyzora Pay integration
 
-Status: implemented on this feature branch; not yet deployed or verified against Cyzora sandbox.
+Status: implemented on this feature branch; latest Cloudflare build passed, but not yet deployed or verified against Cyzora sandbox. The production Worker still needs `CYZORA_SECRET_KEY` and `CYZORA_WEBHOOK_SECRET` configured before payment tests can pass.
 
 ## What is implemented
 
@@ -131,6 +131,12 @@ Use a test key only. Cyzora test mode does not move real money.
 5. Submit the exact returned fee in `confirmedFeeCents`, set `confirmFee: true`, and use a unique `Idempotency-Key` header.
 6. Confirm the payout record updates from processing/requested to paid or failed through the signed payout webhook.
 7. Repeat with the same idempotency key and same request; confirm it does not send a second payout. Reusing that key with different details must return 409.
+
+## Related release rules
+
+- The admission settlement share is 10% of KSh 200 (KSh 20), accrued only after a verified successful payment and accepted application.
+- Campus Market's total commission is 5% of eligible net goods subtotal. The school/ZeroQ split must be explicitly set on each partnership; there is no automatic default split.
+- The KSh 1,000 vendor partnership fee beneficiary and settlement flow remain to be explicitly agreed and implemented.
 
 ## Not implemented in this scope
 

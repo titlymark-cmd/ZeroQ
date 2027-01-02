@@ -14,7 +14,7 @@ export async function GET(request: Request) {
     const applicationId = url.searchParams.get("applicationId") || "";
     const orderId = url.searchParams.get("orderId") || "";
     if (!!applicationId === !!orderId) return NextResponse.json({ error: "Provide one applicationId or orderId." }, { status: 400 });
-    const fields = "id,status,amount,currency,receipt_number,provider_reference,verified_at,created_at";
+    const fields = "id,status,amount,currency,receipt_number,provider_reference,verified_at,created_at,metadata";
     let cyzoraQuery = supabase.from("payment_transactions").select(fields)
       .eq("payer_id", user.id).eq("provider", "cyzora");
     let paidQuery = supabase.from("payment_transactions").select(fields)
@@ -34,10 +34,10 @@ export async function GET(request: Request) {
     }
     const { data: paid, error: paidError } = await paidQuery.order("created_at", { ascending: false }).limit(1).maybeSingle();
     if (paidError) return NextResponse.json({ error: "Could not load payment status." }, { status: 500 });
-    if (paid) return NextResponse.json({ payment: paid });
+    if (paid) return NextResponse.json({ payment: { ...paid, payment_method: paid.metadata?.payment_method ?? null, metadata: undefined } });
     const { data, error } = await cyzoraQuery.order("created_at", { ascending: false }).limit(1).maybeSingle();
     if (error) return NextResponse.json({ error: "Could not load payment status." }, { status: 500 });
-    return NextResponse.json({ payment: data ?? null });
+    return NextResponse.json({ payment: data ? { ...data, payment_method: data.metadata?.payment_method ?? null, metadata: undefined } : null });
   } catch {
     return NextResponse.json({ error: "Not authorised." }, { status: 401 });
   }

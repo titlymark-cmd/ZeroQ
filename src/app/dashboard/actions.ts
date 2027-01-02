@@ -8,7 +8,7 @@ import { runRulesVerification } from "@/lib/zeroq/verification";
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const ALLOWED_TYPES = new Set(["application/pdf", "image/jpeg", "image/png"]);
-const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://zeroq.titlymark.workers.dev").replace(/\\/+$/, "");
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://zeroq.titlymark.workers.dev").replace(/\/+$/, "");
 
 export async function addLearner(formData: FormData) {
   const { user } = await requireRole(["parent"]);

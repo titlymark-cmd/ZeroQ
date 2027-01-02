@@ -54,6 +54,9 @@ export async function POST(request: Request) {
       purpose: applicationId ? "admission_fee" : "marketplace_order",
     });
     if (alreadyPaid) return NextResponse.json({ error: "This payment has already succeeded.", code: "already_paid" }, { status: 409 });
+    if (Number(payment.amount) !== amountKes) {
+      return NextResponse.json({ error: "The amount changed while a payment is pending. Contact support before retrying.", code: "payment_amount_changed" }, { status: 409 });
+    }
     if (payment.provider_reference) {
       return NextResponse.json({
         paymentId: payment.id,
@@ -96,6 +99,10 @@ export async function POST(request: Request) {
     }
     if (typeof payload.reference !== "string" || typeof payload.checkout_url !== "string") {
       return NextResponse.json({ error: "Cyzora returned an unexpected checkout response.", code: "invalid_provider_response" }, { status: 502 });
+    }
+    const checkoutUrl = new URL(payload.checkout_url);
+    if (checkoutUrl.protocol !== "https:" || checkoutUrl.hostname !== "checkout.cyzora.co.ke") {
+      return NextResponse.json({ error: "Cyzora returned an untrusted checkout URL.", code: "invalid_checkout_url" }, { status: 502 });
     }
 
     const admin = createAdminClient();

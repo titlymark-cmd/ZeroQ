@@ -68,6 +68,11 @@ export async function POST(request: Request) {
     }
 
     const siteUrl = zeroqSiteUrl();
+    const admin = createAdminClient();
+    const { error: methodError } = await admin.from("payment_transactions").update({
+      metadata: { ...(payment.metadata || {}), payment_method: "hosted_checkout" },
+    }).eq("id", payment.id).eq("status", "pending");
+    if (methodError) throw methodError;
     let payload: Record<string, any>;
     try {
       const result = await cyzoraRequest("/transactions/initialize", {
@@ -105,7 +110,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Cyzora returned an untrusted checkout URL.", code: "invalid_checkout_url" }, { status: 502 });
     }
 
-    const admin = createAdminClient();
     const { error: paymentError } = await admin.from("payment_transactions").update({
       provider_reference: payload.reference,
       metadata: {

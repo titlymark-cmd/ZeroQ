@@ -65,24 +65,35 @@ export async function POST(request: Request) {
     }
 
     const siteUrl = zeroqSiteUrl();
-    const { payload } = await cyzoraRequest("/transactions/initialize", {
-      method: "POST",
-      headers: { "Idempotency-Key": payment.idempotency_key || "zeroq-checkout-" + payment.id },
-      body: JSON.stringify({
-        amount,
-        account_ref: applicationId ? "ZEROQ-ADM-" + payment.id : "ZEROQ-ORD-" + payment.id,
-        description: applicationId ? "ZeroQ admission processing fee" : "ZeroQ Campus Market order",
-        callback_url: siteUrl + "/api/payments/cyzora/callback",
-        cancel_url: siteUrl + "/dashboard?payment=cancelled",
-        ...(phone ? { customer_phone: phone } : {}),
-        metadata: {
-          payment_transaction_id: payment.id,
-          payment_purpose: applicationId ? "admission_fee" : "marketplace_order",
-          ...(applicationId ? { application_id: applicationId } : { marketplace_order_id: orderId }),
-        },
-        expires_in: 1800,
-      }),
-    });
+    let payload: Record<string, any>;
+    try {
+      const result = await cyzoraRequest("/transactions/initialize", {
+        method: "POST",
+        headers: { "Idempotency-Key": payment.idempotency_key || "zeroq-checkout-" + payment.id },
+        body: JSON.stringify({
+          amount,
+          account_ref: applicationId ? "ZEROQ-ADM-" + payment.id : "ZEROQ-ORD-" + payment.id,
+          description: applicationId ? "ZeroQ admission processing fee" : "ZeroQ Campus Market order",
+          callback_url: siteUrl + "/api/payments/cyzora/callback",
+          cancel_url: siteUrl + "/dashboard?payment=cancelled",
+          ...(phone ? { customer_phone: phone } : {}),
+          metadata: {
+            payment_transaction_id: payment.id,
+            payment_purpose: applicationId ? "admission_fee" : "marketplace_order",
+            ...(applicationId ? { application_id: applicationId } : { marketplace_order_id: orderId }),
+          },
+          expires_in: 1800,
+        }),
+      });
+      payload = result.payload;
+    } catch (error) {
+      const statusCode = typeof (error as any)?.status === "number" ? (error as any).status : 500;
+      if (statusCode >= 400 && statusCode < 500 && ![409, 429].includes(statusCode)) {
+        await createAdminClient().from("payment_transactions").update({ status: "failed" })
+          .eq("id", payment.id).eq("status", "pending");
+      }
+      throw error;
+    }
     if (typeof payload.reference !== "string" || typeof payload.checkout_url !== "string") {
       return NextResponse.json({ error: "Cyzora returned an unexpected checkout response.", code: "invalid_provider_response" }, { status: 502 });
     }

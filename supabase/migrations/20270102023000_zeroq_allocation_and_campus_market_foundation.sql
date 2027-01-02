@@ -840,6 +840,7 @@ create table if not exists public.cyzora_payouts (
   id uuid primary key default gen_random_uuid(),
   created_by uuid not null references public.profiles(id) on delete restrict,
   idempotency_key text not null unique,
+  request_fingerprint text not null,
   provider_payout_id text unique,
   amount_cents bigint not null check (amount_cents >= 3000 and amount_cents % 100 = 0),
   fee_cents bigint check (fee_cents is null or fee_cents >= 0),

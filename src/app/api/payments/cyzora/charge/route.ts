@@ -67,6 +67,10 @@ export async function POST(request: Request) {
 
     const admin = createAdminClient();
     const idempotencyKey = payment.idempotency_key || "zeroq-payment-" + payment.id;
+    const { error: metadataError } = await admin.from("payment_transactions").update({
+      metadata: { ...(payment.metadata || {}), payment_method: "stk" },
+    }).eq("id", payment.id).eq("status", "pending");
+    if (metadataError) throw metadataError;
     let payload: Record<string, any>;
     try {
       const result = await cyzoraRequest("/charges", {

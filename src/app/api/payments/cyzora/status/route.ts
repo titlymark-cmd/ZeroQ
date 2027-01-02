@@ -1,15 +1,17 @@
 import { NextResponse } from "next/server";
-import { requireRole } from "@/lib/supabase/require-user";
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   try {
-    const { user } = await requireRole(["parent"]);
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return NextResponse.json({ error: "Sign in to view payment status." }, { status: 401 });
+    const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
+    if (profile?.role !== "parent") return NextResponse.json({ error: "Not authorised." }, { status: 403 });
     const applicationId = new URL(request.url).searchParams.get("applicationId") || "";
     if (!/^[0-9a-f-]{36}$/i.test(applicationId)) return NextResponse.json({ error: "Invalid application." }, { status: 400 });
-    const supabase = await createClient();
     const fields = "id,status,amount,currency,receipt_number,verified_at,created_at";
     const { data: paid, error: paidError } = await supabase.from("payment_transactions")
       .select(fields).eq("application_id", applicationId).eq("payer_id", user.id)

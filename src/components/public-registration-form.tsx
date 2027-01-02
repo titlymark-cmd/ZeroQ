@@ -101,15 +101,29 @@ export function PublicRegistrationForm() {
   }
 
   async function sendGuardianCode() {
-    if (!guardianPhoneE164) return;
+    if (!guardianPhoneE164 || !zeroqId || !form.kjsea_reference.trim()) {
+      setError("The learner registration details are incomplete. Please contact ZeroQ support and keep your ZeroQ ID.");
+      return;
+    }
     setSendingCode(true); setError("");
     try {
-      const supabase = createClient();
-      const { error: otpError } = await supabase.auth.signInWithOtp({
-        phone: guardianPhoneE164,
-        options: { shouldCreateUser: true, data: { auth_purpose: "guardian_consent" } },
+      const response = await fetch("/api/guardian/send-otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          zeroqId,
+          kjseaReference: form.kjsea_reference.trim(),
+          guardianName: form.guardian_name.trim(),
+          guardianRelationship: form.guardian_relationship,
+          guardianPhone: guardianPhoneE164,
+        }),
       });
-      if (otpError) { setError("We saved the learner record, but could not send the guardian code. Please try again. " + otpError.message); return; }
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || result.sent !== true || !result.intakeId) {
+        setError(result.error || "The guardian code could not be sent. Please try again.");
+        return;
+      }
+      setIntakeId(result.intakeId);
       setOtpSent(true);
       setMessage("A one-time code has been sent to the guardian's phone. Ask them to review the declaration and share the code only if they agree.");
     } catch (cause) {
@@ -127,19 +141,22 @@ export function PublicRegistrationForm() {
     }
     setVerifying(true); setError("");
     try {
-      const supabase = createClient();
-      const { error: verifyError } = await supabase.auth.verifyOtp({ phone: guardianPhoneE164, token: otp, type: "sms" });
-      if (verifyError) {
-        setError("That code could not be verified. Check it and try again.");
+      const response = await fetch("/api/guardian/verify-otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          intakeId,
+          phone: guardianPhoneE164,
+          otp,
+          signatureName: signatureName.trim(),
+          declarationVersion: CONSENT_VERSION,
+        }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || result.verified !== true) {
+        setError(result.error || "That code could not be verified. Check it and try again.");
         return;
       }
-      const { error: consentError } = await supabase.rpc("zeroq_confirm_guardian_consent_v2", {
-        p_intake_id: intakeId,
-        p_declaration_version: CONSENT_VERSION,
-        p_signature_name: signatureName,
-      });
-      await supabase.auth.signOut();
-      if (consentError) { setError(consentError.message); return; }
       setGuardianVerified(true);
       setMessage("Guardian verified. Their consent has been securely recorded with the learner's school admission record.");
     } catch (cause) {

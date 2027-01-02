@@ -15,7 +15,7 @@ function validDestination(body: any) {
   if (typeof body.channel_id === "string" && body.channel_id.trim()) {
     return { destinationType: "channel", payload: { channel_id: body.channel_id.trim() }, hint: "saved-channel" };
   }
-  const type = body.destination_type;
+  const type = body.destination_type || (typeof body.phone === "string" ? "mobile" : undefined);
   if (type === "mobile" && typeof body.phone === "string" && /^(?:254[17]\d{8}|0[17]\d{8})$/.test(body.phone.replace(/[\s()+-]/g, ""))) {
     const digits = body.phone.replace(/[\s()+-]/g, "");
     return { destinationType: type, payload: { destination_type: type, phone: digits }, hint: "••••" + digits.slice(-4) };

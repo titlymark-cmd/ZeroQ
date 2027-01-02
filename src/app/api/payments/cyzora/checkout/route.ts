@@ -69,6 +69,13 @@ export async function POST(request: Request) {
 
     const siteUrl = zeroqSiteUrl();
     const admin = createAdminClient();
+    if (orderId) {
+      const { error: resetOrderError } = await admin.from("marketplace_orders").update({
+        payment_provider: "cyzora", payment_reference: null, payment_status: "pending",
+        updated_at: new Date().toISOString(),
+      }).eq("id", orderId).eq("status", "pending_payment").in("payment_status", ["pending", "failed"]);
+      if (resetOrderError) throw resetOrderError;
+    }
     const { error: methodError } = await admin.from("payment_transactions").update({
       metadata: { ...(payment.metadata || {}), payment_method: "hosted_checkout" },
     }).eq("id", payment.id).eq("status", "pending");

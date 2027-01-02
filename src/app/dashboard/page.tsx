@@ -9,7 +9,7 @@ import { requireUser } from "@/lib/supabase/require-user";
 import { createClient } from "@/lib/supabase/server";
 import "./parent-reference.css";
 
-type Search = { error?: string; success?: string; application?: string; passwordUpdated?: string; track?: string };
+type Search = { error?: string; success?: string; application?: string; passwordUpdated?: string; track?: string; payment?: string };
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<Search> }) {
   const [{ user, profile }, params, supabase] = await Promise.all([requireUser(), searchParams, createClient()]);
@@ -87,6 +87,10 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       {params.error && <p role="alert" className="my-4 rounded-xl border border-red-400/20 bg-red-400/10 p-3 text-sm text-red-200">{params.error}</p>}
       {params.success && <p role="status" className="my-4 rounded-xl border border-lime-300/20 bg-lime-300/10 p-3 text-sm text-lime-100">{params.success}</p>}
       {params.passwordUpdated && <p className="my-4 rounded-xl bg-lime-300/10 p-3 text-sm text-lime-100">Your password has been updated.</p>}
+      {params.payment === "verified" && <p role="status" className="my-4 rounded-xl border border-lime-300/20 bg-lime-300/10 p-3 text-sm text-lime-100">Cyzora verified your payment. Your admission or order status is refreshing.</p>}
+      {params.payment === "pending" && <p role="status" className="my-4 rounded-xl border border-amber-300/20 bg-amber-300/10 p-3 text-sm text-amber-100">Your payment is still pending. Do not pay again while Cyzora is processing it.</p>}
+      {params.payment === "failed" && <p role="alert" className="my-4 rounded-xl border border-red-300/20 bg-red-300/10 p-3 text-sm text-red-100">Cyzora could not complete that payment. You can retry from the payment panel.</p>}
+      {params.payment === "verification_pending" && <p role="status" className="my-4 rounded-xl border border-amber-300/20 bg-amber-300/10 p-3 text-sm text-amber-100">We could not verify the checkout yet. Your payment remains pending while we await Cyzora.</p>}
 
       <section className="parent-dashboard-stack" aria-label="Admission overview">
         <article className="parent-dashboard-card parent-progress-card">

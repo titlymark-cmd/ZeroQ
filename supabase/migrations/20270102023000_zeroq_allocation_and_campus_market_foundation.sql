@@ -182,7 +182,7 @@ create or replace function zeroq_private.guard_allocation_capacity()
 returns trigger
 language plpgsql
 set search_path = pg_catalog, public
-as $
+as $$
 declare
   v_occupied bigint;
 begin
@@ -201,7 +201,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 drop trigger if exists guard_school_stream_capacity on public.school_streams;
 create trigger guard_school_stream_capacity before update of capacity on public.school_streams
 for each row execute function zeroq_private.guard_allocation_capacity();
@@ -381,7 +381,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = pg_catalog, public, zeroq_private
-as $
+as $$
 declare
   v_application_id uuid;
   v_row record;
@@ -415,7 +415,7 @@ begin
   end loop;
   return new;
 end;
-$;
+$$;
 revoke all on function zeroq_private.sync_school_admission_settlement() from public, anon, authenticated;
 
 drop trigger if exists zeroq_payment_admission_settlement on public.payment_transactions;
@@ -539,7 +539,7 @@ language sql
 stable
 security definer
 set search_path = pg_catalog, public, zeroq_private
-as $
+as $$
   select exists (
     select 1
     from public.marketplace_products mp
@@ -549,7 +549,7 @@ as $
     join public.school_marketplace_settings ms on ms.school_id=p.school_id and ms.enabled
     where mp.id=p_product_id and mp.active
   );
-$;
+$$;
 revoke all on function zeroq_private.marketplace_product_is_visible(uuid) from public, anon;
 grant usage on schema zeroq_private to authenticated;
 grant execute on function zeroq_private.marketplace_product_is_visible(uuid) to authenticated;

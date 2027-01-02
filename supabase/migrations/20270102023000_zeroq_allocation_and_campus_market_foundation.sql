@@ -741,10 +741,9 @@ alter table public.marketplace_orders
       else 0
     end
   ),
-  add constraint marketplace_order_equal_commission_split check (
-    school_commission_amount = round(commission_amount * 0.5, 2)
-    and zeroq_commission_amount = round(commission_amount * 0.5, 2)
-    and school_commission_amount + zeroq_commission_amount = commission_amount
+  add constraint marketplace_order_zeroq_full_commission_split check (
+    school_commission_amount = 0
+    and zeroq_commission_amount = commission_amount
   ),
   add constraint marketplace_order_vendor_payable_formula check (
     vendor_payable_amount = goods_subtotal - refunded_goods_amount - commission_amount

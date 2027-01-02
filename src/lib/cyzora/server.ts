@@ -62,8 +62,11 @@ export function cyzoraErrorResponse(error: unknown) {
   if (error instanceof CyzoraApiError) {
     return {
       status: error.status,
-      body: { error: error.message, ...(error.code ? { code: error.code } : {}) },
+      body: { error: error.message, code: error.code || "cyzora_error" },
     };
+  }
+  if (error instanceof TypeError) {
+    return { status: 503, body: { error: "Cyzora is temporarily unavailable. Retry with the same idempotency key.", code: "provider_unavailable" } };
   }
   return {
     status: 500,

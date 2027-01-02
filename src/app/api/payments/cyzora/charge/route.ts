@@ -38,6 +38,15 @@ export async function POST(request: Request) {
     const baseUrl = (process.env.CYZORA_API_BASE_URL || "https://api.cyzora.co.ke/api/v1").replace(/\\/$/, "");
     const admin = createAdminClient();
 
+    const { data: alreadyPaid } = await admin.from("payment_transactions")
+      .select("id,provider_reference,status,amount,receipt_number")
+      .eq("application_id", applicationId).eq("payer_id", user.id)
+      .eq("status", "succeeded")
+      .order("verified_at", { ascending: false }).limit(1).maybeSingle();
+    if (alreadyPaid) {
+      return NextResponse.json({ paymentId: alreadyPaid.id, status: "succeeded", receiptNumber: alreadyPaid.receipt_number, alreadyPaid: true });
+    }
+
     const { data: existing } = await admin.from("payment_transactions")
       .select("id,provider_reference,status,amount")
       .eq("application_id", applicationId).eq("payer_id", user.id)

@@ -66,7 +66,7 @@ export async function POST(request: Request) {
     if ("error" in auth) return auth.error;
     const { user } = auth;
     const body = await request.json().catch(() => null);
-    const idempotencyKey = request.headers.get("Idempotency-Key") || body?.idempotencyKey;
+    const idempotencyKey = request.headers.get("Idempotency-Key");
     if (typeof idempotencyKey !== "string" || !/^[A-Za-z0-9._:-]{8,120}$/.test(idempotencyKey)) {
       return NextResponse.json({ error: "Send a stable Idempotency-Key for this payout." }, { status: 400 });
     }

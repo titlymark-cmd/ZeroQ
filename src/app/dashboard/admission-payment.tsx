@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 
 type Payment = { id: string; status: string; amount: number; currency: string; receipt_number: string | null; verified_at: string | null; created_at: string } | null;
 
 export function AdmissionFeePayment({ applicationId, defaultPhone }: { applicationId: string; defaultPhone: string }) {
+  const router = useRouter();
   const [phone, setPhone] = useState(defaultPhone);
   const [payment, setPayment] = useState<Payment>(null);
   const [busy, setBusy] = useState(false);
@@ -27,7 +29,7 @@ export function AdmissionFeePayment({ applicationId, defaultPhone }: { applicati
     return () => { active = false; window.clearInterval(timer); };
   }, [applicationId]);
 
-  async function startPayment(event: React.FormEvent<HTMLFormElement>) {
+  async function startPayment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setMessage("");
     try {
       const response = await fetch("/api/payments/cyzora/charge", {
@@ -44,6 +46,7 @@ export function AdmissionFeePayment({ applicationId, defaultPhone }: { applicati
   }
 
   const paid = payment?.status === "succeeded";
+  useEffect(() => { if (paid) router.refresh(); }, [paid, router]);
   return <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.03] p-4">
     <div className="flex items-center justify-between gap-3">
       <div><p className="text-sm font-semibold text-white">Admission processing fee</p><p className="text-xs text-white/55">KSh 200 · M-Pesa via Cyzora</p></div>

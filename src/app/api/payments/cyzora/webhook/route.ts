@@ -38,8 +38,8 @@ export async function POST(request: Request) {
 
   const eventName = typeof event.event === "string" ? event.event : "";
   const headerEvent = request.headers.get("X-Cyzora-Event");
-  if (headerEvent && headerEvent !== eventName) {
-    return NextResponse.json({ error: "Webhook event header does not match its body." }, { status: 400 });
+  if (!headerEvent || headerEvent !== eventName) {
+    return NextResponse.json({ error: "Webhook event header is missing or does not match its body." }, { status: 400 });
   }
   if (eventName === "webhook.test") return NextResponse.json({ received: true, test: true });
   const admin = createAdminClient();

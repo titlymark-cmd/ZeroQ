@@ -9,7 +9,7 @@ export async function createOrReusePayment(input: {
 }) {
   const admin = createAdminClient();
   let paidQuery = admin.from("payment_transactions").select("id,status,provider_reference,receipt_number,amount,idempotency_key,provider_charge_id,metadata")
-    .eq("payer_id", input.payerId).eq("provider", "cyzora").eq("status", "succeeded");
+    .eq("payer_id", input.payerId).eq("status", "succeeded");
   let pendingQuery = admin.from("payment_transactions").select("id,status,provider_reference,receipt_number,amount,idempotency_key,provider_charge_id,metadata")
     .eq("payer_id", input.payerId).eq("provider", "cyzora").eq("status", "pending");
 

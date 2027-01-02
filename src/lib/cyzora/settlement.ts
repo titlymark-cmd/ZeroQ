@@ -84,6 +84,12 @@ export async function verifyCyzoraPayment(reference: string) {
   } else if (verified.status === "failed" || verified.status === "expired") {
     await admin.from("payment_transactions").update({ status: "failed" })
       .eq("id", payment.id).eq("status", "pending");
+    const orderId = payment.metadata?.marketplace_order_id;
+    if (orderId) {
+      await admin.from("marketplace_orders").update({
+        payment_status: "failed", updated_at: new Date().toISOString(),
+      }).eq("id", orderId).eq("payment_status", "pending");
+    }
   }
   return { status: verified.status, paymentId: payment.id, provider: "cyzora" };
 }

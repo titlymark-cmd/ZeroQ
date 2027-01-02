@@ -458,13 +458,15 @@ for select to authenticated using (
 revoke all on public.allocation_jobs, public.allocation_audit_events, public.marketplace_order_events,
   public.marketplace_ledger_entries from anon, authenticated;
 grant select, insert, update, delete on public.school_allocation_plans, public.school_streams,
-  public.school_dormitories, public.student_allocations, public.marketplace_vendors,
-  public.school_marketplace_settings, public.school_vendor_partnerships, public.marketplace_products,
-  public.marketplace_product_approvals, public.marketplace_orders, public.marketplace_order_items
+  public.school_dormitories, public.marketplace_products
 to authenticated;
-grant select on public.school_allocation_plans, public.school_streams, public.school_dormitories,
-  public.student_allocations, public.school_marketplace_settings, public.school_vendor_partnerships,
-  public.marketplace_products, public.marketplace_product_approvals, public.marketplace_orders,
-  public.marketplace_order_items to anon;
+grant select, update on public.student_allocations to authenticated;
+grant select, update on public.marketplace_vendors to authenticated;
+grant select, insert, update, delete on public.school_marketplace_settings,
+  public.school_vendor_partnerships, public.marketplace_product_approvals
+to authenticated;
+grant select on public.marketplace_orders, public.marketplace_order_items to authenticated;
 
-grant usage, select on all sequences in schema public to authenticated;
+-- Vendor onboarding, allocation commits, checkout, payment callbacks, collection-token
+-- redemption and ledger writes are server-only operations and use the service role.
+-- No anon access or broad sequence privileges are granted.

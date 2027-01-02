@@ -258,7 +258,7 @@ create table if not exists public.marketplace_orders (
   buyer_user_id uuid not null references public.profiles(id) on delete restrict,
   learner_id uuid references public.learners(id) on delete restrict,
   goods_subtotal numeric(12,2) not null check (goods_subtotal >= 0),
-  delivery_amount numeric(12,2) not null default 0 check (delivery_amount = 0),
+  delivery_amount numeric(12,2) not null default 0 check (delivery_amount >= 0),
   tax_amount numeric(12,2) not null default 0 check (tax_amount >= 0),
   refunded_goods_amount numeric(12,2) not null default 0 check (refunded_goods_amount between 0 and goods_subtotal),
   commission_amount numeric(12,2) not null default 0 check (commission_amount >= 0),
@@ -476,7 +476,10 @@ grant select, insert, update, delete on public.school_allocation_plans, public.s
   public.school_dormitories, public.marketplace_products
 to authenticated;
 grant select, update on public.student_allocations to authenticated;
-grant select, update on public.marketplace_vendors to authenticated;
+revoke update on public.marketplace_vendors from authenticated;
+grant select on public.marketplace_vendors to authenticated;
+grant update (business_name, contact_email, contact_phone, updated_at)
+  on public.marketplace_vendors to authenticated;
 grant select, insert, update, delete on public.school_marketplace_settings,
   public.school_vendor_partnerships, public.marketplace_product_approvals
 to authenticated;
@@ -675,3 +678,15 @@ alter table public.marketplace_orders
   add constraint marketplace_order_vendor_payable_formula check (
     vendor_payable_amount = goods_subtotal - refunded_goods_amount - commission_amount
   );
+
+-- Service-side workers and server actions use the service role explicitly; no client
+-- role receives direct writes to payment, fulfilment or allocation job ledgers.
+grant all privileges on public.school_allocation_plans, public.school_streams,
+  public.school_dormitories, public.student_allocations, public.allocation_jobs,
+  public.allocation_audit_events, public.marketplace_vendors,
+  public.school_marketplace_settings, public.school_vendor_partnerships,
+  public.marketplace_products, public.marketplace_product_approvals,
+  public.marketplace_orders, public.marketplace_order_items,
+  public.marketplace_order_events, public.marketplace_ledger_entries
+to service_role;
+grant usage, select on all sequences in schema public to service_role;

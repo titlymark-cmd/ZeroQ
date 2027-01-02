@@ -29,7 +29,7 @@ Parent-facing API:
 
 ### 3. Verification and status
 
-- `POST /api/payments/cyzora/verify` with `{ "reference": "..." }` calls Cyzora's verify endpoint from the server.
+- `POST /api/payments/cyzora/verify` with `{ "reference": "..." }` calls `GET /charges/{id}` for STK transactions and `GET /transactions/verify/{reference}` for hosted checkout sessions.
 - Parents can verify/read only their own payment; platform admins can verify any local payment.
 - `GET /api/payments/cyzora/status?applicationId=...` or `?orderId=...` reads the parent's own local payment state.
 
@@ -41,6 +41,7 @@ Platform-admin-only server endpoints:
 - `GET /api/payments/cyzora/payouts/fee-preview?amount=3000&wallet=collections&destination=mobile` — retrieves the current fee from Cyzora. Amount is cents.
 - `POST /api/payments/cyzora/payouts` — sends a payout. Requires an `Idempotency-Key` header, `amount` in cents (minimum 3000 and a multiple of 100), destination details, `confirmFee: true` and `confirmedFeeCents` from the latest preview.
 - `GET /api/payments/cyzora/payouts?idempotencyKey=...` — reads the local payout state.
+- `GET /api/payments/cyzora/payout-banks` — returns Cyzora's current bank codes for bank payout forms.
 
 Supported destinations are mobile, till, paybill, bank and an already saved channel ID. The endpoint never stores full phone numbers, bank account numbers or paybill account references in the local payout audit table; it stores a masked destination hint and a request fingerprint. A live payout still requires the business to be verified, and direct destinations may require the account owner to enable API payouts in Cyzora settings. The endpoint is restricted to platform admins because a secret key can move money.
 
@@ -48,7 +49,7 @@ Supported destinations are mobile, till, paybill, bank and an already saved chan
 
 - URL: `POST /api/payments/cyzora/webhook`
 - Verifies `X-Cyzora-Signature` using HMAC-SHA256 over the exact raw request bytes before parsing JSON; comparison is constant-time.
-- Checks `X-Cyzora-Event` against the JSON `event` field when the header is present.
+- Requires `X-Cyzora-Event` and checks it matches the JSON `event` field.
 - `charge.succeeded`: verifies the local payment metadata, account reference, KES currency and exact amount, then idempotently marks the payment paid. For Campus Market, it updates the order payment state and appends a payment event. For admission fees, the migration's database trigger accrues the KSh 20 school share only after the application is accepted.
 - `charge.failed`: a `retryable: true` event leaves the checkout pending; otherwise the local payment/order is marked failed.
 - `charge.expired`: marks an unpaid checkout as failed locally.

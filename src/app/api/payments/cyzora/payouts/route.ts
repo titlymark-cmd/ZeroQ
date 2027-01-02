@@ -84,6 +84,11 @@ export async function POST(request: Request) {
     const wallet = body.wallet || (balances.api_payout_wallet === "payouts" ? "payouts" : "collections");
     if (!["collections", "payouts"].includes(wallet)) return NextResponse.json({ error: "Unsupported wallet." }, { status: 422 });
     let destinationName = destination.destinationType;
+    if (destination.destinationType === "bank") {
+      const { payload: bankDirectory } = await cyzoraRequest("/payout-banks", { method: "GET" });
+      const bankExists = (bankDirectory.banks || []).some((bank: any) => bank.code === destination.payload.bank_code);
+      if (!bankExists) return NextResponse.json({ error: "Choose a bank code returned by Cyzora's payout-banks directory." }, { status: 422 });
+    }
     if (destination.destinationType === "channel") {
       const { payload: saved } = await cyzoraRequest("/payout-channels", { method: "GET" });
       const channel = (saved.channels || []).find((item: any) => item.channel_id === destination.payload.channel_id);

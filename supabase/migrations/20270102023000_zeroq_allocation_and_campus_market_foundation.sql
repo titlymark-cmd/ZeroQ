@@ -244,8 +244,8 @@ create table if not exists public.school_vendor_partnerships (
   one_time_fee_status text not null default 'unpaid' check (one_time_fee_status in ('unpaid','pending','paid','refunded','waived')),
   one_time_fee_provider_reference text unique,
   commission_bps integer not null default 500 check (commission_bps = 500),
-  school_share_bps integer not null default 0 check (school_share_bps = 0),
-  zeroq_share_bps integer not null default 500 check (zeroq_share_bps = 500),
+  school_share_bps integer not null check (school_share_bps between 0 and 500),
+  zeroq_share_bps integer not null check (zeroq_share_bps between 0 and 500),
   agreement_version text not null default '1.0',
   approved_by uuid references public.profiles(id) on delete set null,
   approved_at timestamptz,
@@ -432,7 +432,7 @@ execute function zeroq_private.sync_school_admission_settlement();
 alter table public.school_admission_settlements enable row level security;
 create policy school_admin_reads_admission_settlements
   on public.school_admission_settlements for select to authenticated
-  using (public.is_platform_admin() or public.is_school_staff(school_id, array['school_admin']::public.app_role[]));
+  using (zeroq_private.is_platform_admin() or zeroq_private.is_school_staff(school_id, array['school_admin']::public.app_role[]));
 revoke all on public.school_admission_settlements from anon, authenticated;
 grant select on public.school_admission_settlements to authenticated;
 grant all on public.school_admission_settlements to service_role;
@@ -472,66 +472,66 @@ alter table public.marketplace_ledger_entries enable row level security;
 -- Allocation: school admins manage configuration; parents may read their own allocation only.
 create policy allocation_plans_school_admin_all on public.school_allocation_plans
 for all to authenticated
-using (public.is_platform_admin() or public.is_school_staff(school_id, array['school_admin']::public.app_role[]))
-with check (public.is_platform_admin() or public.is_school_staff(school_id, array['school_admin']::public.app_role[]));
+using (zeroq_private.is_platform_admin() or zeroq_private.is_school_staff(school_id, array['school_admin']::public.app_role[]))
+with check (zeroq_private.is_platform_admin() or zeroq_private.is_school_staff(school_id, array['school_admin']::public.app_role[]));
 
 create policy allocation_streams_school_admin_all on public.school_streams
 for all to authenticated
-using (public.is_platform_admin() or public.is_school_staff(school_id, array['school_admin']::public.app_role[]))
-with check (public.is_platform_admin() or public.is_school_staff(school_id, array['school_admin']::public.app_role[]));
+using (zeroq_private.is_platform_admin() or zeroq_private.is_school_staff(school_id, array['school_admin']::public.app_role[]))
+with check (zeroq_private.is_platform_admin() or zeroq_private.is_school_staff(school_id, array['school_admin']::public.app_role[]));
 
 create policy allocation_dorms_school_admin_all on public.school_dormitories
 for all to authenticated
-using (public.is_platform_admin() or public.is_school_staff(school_id, array['school_admin']::public.app_role[]))
-with check (public.is_platform_admin() or public.is_school_staff(school_id, array['school_admin']::public.app_role[]));
+using (zeroq_private.is_platform_admin() or zeroq_private.is_school_staff(school_id, array['school_admin']::public.app_role[]))
+with check (zeroq_private.is_platform_admin() or zeroq_private.is_school_staff(school_id, array['school_admin']::public.app_role[]));
 
 create policy allocation_records_school_or_parent_read on public.student_allocations
 for select to authenticated
 using (
-  public.is_platform_admin()
-  or public.is_school_staff(school_id)
+  zeroq_private.is_platform_admin()
+  or zeroq_private.is_school_staff(school_id)
   or exists (select 1 from public.applications a join public.learners l on l.id=a.learner_id
     where a.id=application_id and l.parent_id=auth.uid())
 );
 create policy allocation_records_school_admin_update on public.student_allocations
 for update to authenticated
-using (public.is_platform_admin() or public.is_school_staff(school_id, array['school_admin']::public.app_role[]))
-with check (public.is_platform_admin() or public.is_school_staff(school_id, array['school_admin']::public.app_role[]));
+using (zeroq_private.is_platform_admin() or zeroq_private.is_school_staff(school_id, array['school_admin']::public.app_role[]))
+with check (zeroq_private.is_platform_admin() or zeroq_private.is_school_staff(school_id, array['school_admin']::public.app_role[]));
 
 create policy allocation_jobs_school_admin_read on public.allocation_jobs
 for select to authenticated
-using (public.is_platform_admin() or exists (
+using (zeroq_private.is_platform_admin() or exists (
   select 1 from public.school_allocation_plans p where p.id=plan_id
-  and public.is_school_staff(p.school_id, array['school_admin']::public.app_role[])
+  and zeroq_private.is_school_staff(p.school_id, array['school_admin']::public.app_role[])
 ));
 create policy allocation_audit_school_admin_read on public.allocation_audit_events
 for select to authenticated
-using (public.is_platform_admin() or public.is_school_staff(school_id, array['school_admin']::public.app_role[]));
+using (zeroq_private.is_platform_admin() or zeroq_private.is_school_staff(school_id, array['school_admin']::public.app_role[]));
 
 -- Marketplace: vendors see their own profile; school staff see partnership/catalogue metadata.
 create policy marketplace_vendor_owner_read on public.marketplace_vendors
-for select to authenticated using (owner_user_id=auth.uid() or public.is_platform_admin());
+for select to authenticated using (owner_user_id=auth.uid() or zeroq_private.is_platform_admin());
 create policy marketplace_vendor_owner_update on public.marketplace_vendors
-for update to authenticated using (owner_user_id=auth.uid() or public.is_platform_admin())
-with check (owner_user_id=auth.uid() or public.is_platform_admin());
+for update to authenticated using (owner_user_id=auth.uid() or zeroq_private.is_platform_admin())
+with check (owner_user_id=auth.uid() or zeroq_private.is_platform_admin());
 
 create policy marketplace_settings_read on public.school_marketplace_settings
-for select to authenticated using (enabled or public.is_platform_admin() or public.is_school_staff(school_id));
+for select to authenticated using (enabled or zeroq_private.is_platform_admin() or zeroq_private.is_school_staff(school_id));
 create policy marketplace_settings_school_admin_manage on public.school_marketplace_settings
 for all to authenticated
-using (public.is_platform_admin() or public.is_school_staff(school_id, array['school_admin']::public.app_role[]))
-with check (public.is_platform_admin() or public.is_school_staff(school_id, array['school_admin']::public.app_role[]));
+using (zeroq_private.is_platform_admin() or zeroq_private.is_school_staff(school_id, array['school_admin']::public.app_role[]))
+with check (zeroq_private.is_platform_admin() or zeroq_private.is_school_staff(school_id, array['school_admin']::public.app_role[]));
 
 create policy marketplace_partnership_read on public.school_vendor_partnerships
 for select to authenticated using (
-  public.is_platform_admin()
-  or public.is_school_staff(school_id)
+  zeroq_private.is_platform_admin()
+  or zeroq_private.is_school_staff(school_id)
   or exists (select 1 from public.marketplace_vendors v where v.id=vendor_id and v.owner_user_id=auth.uid())
 );
 create policy marketplace_partnership_school_admin_manage on public.school_vendor_partnerships
 for all to authenticated
-using (public.is_platform_admin() or public.is_school_staff(school_id, array['school_admin']::public.app_role[]))
-with check (public.is_platform_admin() or public.is_school_staff(school_id, array['school_admin']::public.app_role[]));
+using (zeroq_private.is_platform_admin() or zeroq_private.is_school_staff(school_id, array['school_admin']::public.app_role[]))
+with check (zeroq_private.is_platform_admin() or zeroq_private.is_school_staff(school_id, array['school_admin']::public.app_role[]));
 
 create or replace function zeroq_private.marketplace_product_is_visible(p_product_id uuid)
 returns boolean
@@ -556,46 +556,46 @@ grant execute on function zeroq_private.marketplace_product_is_visible(uuid) to 
 
 create policy marketplace_products_approved_read on public.marketplace_products
 for select to authenticated using (
-  public.is_platform_admin()
+  zeroq_private.is_platform_admin()
   or zeroq_private.marketplace_product_is_visible(id)
   or exists (select 1 from public.marketplace_vendors v where v.id=vendor_id and v.owner_user_id=auth.uid())
 );
 create policy marketplace_products_vendor_manage on public.marketplace_products
 for all to authenticated
-using (exists (select 1 from public.marketplace_vendors v where v.id=vendor_id and v.owner_user_id=auth.uid()) or public.is_platform_admin())
-with check (exists (select 1 from public.marketplace_vendors v where v.id=vendor_id and v.owner_user_id=auth.uid()) or public.is_platform_admin());
+using (exists (select 1 from public.marketplace_vendors v where v.id=vendor_id and v.owner_user_id=auth.uid()) or zeroq_private.is_platform_admin())
+with check (exists (select 1 from public.marketplace_vendors v where v.id=vendor_id and v.owner_user_id=auth.uid()) or zeroq_private.is_platform_admin());
 
 create policy marketplace_approvals_school_manage on public.marketplace_product_approvals
 for all to authenticated
 using (
-  public.is_platform_admin()
+  zeroq_private.is_platform_admin()
   or exists (select 1 from public.school_vendor_partnerships p where p.id=partnership_id
-    and public.is_school_staff(p.school_id, array['school_admin']::public.app_role[]))
+    and zeroq_private.is_school_staff(p.school_id, array['school_admin']::public.app_role[]))
 )
 with check (
-  public.is_platform_admin()
+  zeroq_private.is_platform_admin()
   or exists (select 1 from public.school_vendor_partnerships p where p.id=partnership_id
-    and public.is_school_staff(p.school_id, array['school_admin']::public.app_role[]))
+    and zeroq_private.is_school_staff(p.school_id, array['school_admin']::public.app_role[]))
 );
 
 create policy marketplace_orders_buyer_read on public.marketplace_orders
 for select to authenticated using (
-  buyer_user_id=auth.uid() or public.is_platform_admin() or public.is_school_staff(school_id)
+  buyer_user_id=auth.uid() or zeroq_private.is_platform_admin() or zeroq_private.is_school_staff(school_id)
 );
 create policy marketplace_order_items_read on public.marketplace_order_items
 for select to authenticated using (exists (
   select 1 from public.marketplace_orders o where o.id=order_id
-  and (o.buyer_user_id=auth.uid() or public.is_platform_admin() or public.is_school_staff(o.school_id))
+  and (o.buyer_user_id=auth.uid() or zeroq_private.is_platform_admin() or zeroq_private.is_school_staff(o.school_id))
 ));
 create policy marketplace_order_events_read on public.marketplace_order_events
 for select to authenticated using (exists (
   select 1 from public.marketplace_orders o where o.id=order_id
-  and (o.buyer_user_id=auth.uid() or public.is_platform_admin() or public.is_school_staff(o.school_id))
+  and (o.buyer_user_id=auth.uid() or zeroq_private.is_platform_admin() or zeroq_private.is_school_staff(o.school_id))
 ));
 create policy marketplace_ledger_school_platform_read on public.marketplace_ledger_entries
 for select to authenticated using (
-  public.is_platform_admin()
-  or exists (select 1 from public.marketplace_orders o where o.id=order_id and public.is_school_staff(o.school_id, array['school_admin']::public.app_role[]))
+  zeroq_private.is_platform_admin()
+  or exists (select 1 from public.marketplace_orders o where o.id=order_id and zeroq_private.is_school_staff(o.school_id, array['school_admin']::public.app_role[]))
 );
 
 -- Do not expose financial writes, order creation or token redemption directly through client grants.
@@ -804,9 +804,8 @@ alter table public.marketplace_orders
       else 0
     end
   ),
-  add constraint marketplace_order_zeroq_full_commission_split check (
-    school_commission_amount = 0
-    and zeroq_commission_amount = commission_amount
+  add constraint marketplace_order_commission_split check (
+    school_commission_amount + zeroq_commission_amount = commission_amount
   ),
   add constraint marketplace_order_vendor_payable_formula check (
     vendor_payable_amount = goods_subtotal - refunded_goods_amount - commission_amount
@@ -858,7 +857,7 @@ create table if not exists public.cyzora_payouts (
 alter table public.cyzora_payouts enable row level security;
 create policy platform_admin_reads_cyzora_payouts
   on public.cyzora_payouts for select to authenticated
-  using (public.is_platform_admin());
+  using (zeroq_private.is_platform_admin());
 revoke all on public.cyzora_payouts from anon, authenticated;
 grant select on public.cyzora_payouts to authenticated;
 grant all on public.cyzora_payouts to service_role;

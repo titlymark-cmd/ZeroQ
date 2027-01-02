@@ -13,7 +13,7 @@ Parent-facing API:
 - Optional `network`: `mpesa`, `airtel` or `tkash`; defaults to `mpesa`.
 - The server validates parent ownership and amount, creates/reuses a local payment row and calls Cyzora `POST /charges`.
 - Cyzora amount is integer cents. KSh 200 is sent as `20000`.
-- Each local payment has a stable `Idempotency-Key`; a retry reuses it. A 409, 429 or 503 leaves the local attempt pending for safe retry; a non-retryable 4xx marks the attempt failed so a new attempt can be created.
+- Each local payment has a stable `Idempotency-Key`; a retry reuses it. A 409, 429 or 503 is retried once with the same idempotency key (honouring a numeric `Retry-After` header when supplied). If it remains pending, the dashboard offers a safe retry of the same local attempt; a non-retryable 4xx marks the attempt failed so a new attempt can be created.
 
 ### 2. Hosted checkout
 

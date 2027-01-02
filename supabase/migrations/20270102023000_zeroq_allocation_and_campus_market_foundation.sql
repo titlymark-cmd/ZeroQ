@@ -244,8 +244,8 @@ create table if not exists public.school_vendor_partnerships (
   one_time_fee_status text not null default 'unpaid' check (one_time_fee_status in ('unpaid','pending','paid','refunded','waived')),
   one_time_fee_provider_reference text unique,
   commission_bps integer not null default 500 check (commission_bps = 500),
-  school_share_bps integer not null default 250 check (school_share_bps = 250),
-  zeroq_share_bps integer not null default 250 check (zeroq_share_bps = 250),
+  school_share_bps integer not null default 0 check (school_share_bps = 0),
+  zeroq_share_bps integer not null default 500 check (zeroq_share_bps = 500),
   agreement_version text not null default '1.0',
   approved_by uuid references public.profiles(id) on delete set null,
   approved_at timestamptz,
@@ -346,6 +346,38 @@ create table if not exists public.marketplace_ledger_entries (
   provider_reference text,
   created_at timestamptz not null default now()
 );
+
+
+-- Admission partnership settlement: 10% of the KSh 200 admission fee (KSh 20)
+-- is accrued to the school after a verified successful payment. This replaces
+-- the former 20% share. Entries are unique per payment and are not paid out here.
+create table if not exists public.school_admission_settlements (
+  id uuid primary key default gen_random_uuid(),
+  payment_transaction_id uuid not null unique references public.payment_transactions(id) on delete restrict,
+  application_id uuid not null references public.applications(id) on delete restrict,
+  school_id uuid not null references public.schools(id) on delete restrict,
+  gross_admission_fee numeric(12,2) not null check (gross_admission_fee = 200),
+  school_share_rate_bps integer not null default 1000 check (school_share_rate_bps = 1000),
+  school_share_amount numeric(12,2) not null check (school_share_amount = 20),
+  status text not null default 'accrued' check (status in ('accrued','paid','reversed')),
+  created_at timestamptz not null default now(),
+  paid_at timestamptz,
+  reversed_at timestamptz
+);
+create index if not exists school_admission_settlements_school_created
+  on public.school_admission_settlements(school_id, created_at desc);
+alter table public.school_admission_settlements enable row level security;
+create policy school_admin_reads_admission_settlements
+  on public.school_admission_settlements for select to authenticated
+  using (public.is_platform_admin() or public.is_school_staff(school_id, array['school_admin']::public.app_role[]));
+revoke all on public.school_admission_settlements from anon, authenticated;
+grant select on public.school_admission_settlements to authenticated;
+grant all on public.school_admission_settlements to service_role;
+
+-- Permit only one outstanding Cyzora admission-fee payment per application.
+create unique index if not exists payment_transactions_one_pending_admission
+  on public.payment_transactions(application_id)
+  where provider = 'cyzora' and status = 'pending' and application_id is not null;
 
 -- Prevent accidental modification of the financial event ledger.
 create or replace function zeroq_private.reject_marketplace_ledger_mutation()

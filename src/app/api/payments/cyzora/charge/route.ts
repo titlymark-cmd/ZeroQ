@@ -1,120 +1,101 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { createOrReusePayment } from "@/lib/cyzora/payments";
+import { cyzoraRequest, cyzoraErrorResponse, kesToCents, normaliseKenyanPhone } from "@/lib/cyzora/server";
 
-export const runtime = "edge";
 export const dynamic = "force-dynamic";
-const ADMISSION_FEE_KES = 200;
 
-function normalisePhone(value: string) {
-  const digits = value.replace(/[\\s()+-]/g, "");
-  if (/^0[17]\\d{8}$/.test(digits)) return "254" + digits.slice(1);
-  if (/^254[17]\\d{8}$/.test(digits)) return digits;
-  return null;
+async function resolveParent(request: Request) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { error: NextResponse.json({ error: "Sign in to pay." }, { status: 401 }) };
+  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
+  if (profile?.role !== "parent") return { error: NextResponse.json({ error: "Only a parent account can pay." }, { status: 403 }) };
+  return { supabase, user };
 }
 
 export async function POST(request: Request) {
   try {
-    const sessionClient = await createClient();
-    const { data: { user } } = await sessionClient.auth.getUser();
-    if (!user) return NextResponse.json({ error: "Sign in to pay the admission fee." }, { status: 401 });
-    const { data: profile } = await sessionClient.from("profiles").select("role").eq("id", user.id).maybeSingle();
-    if (profile?.role !== "parent") return NextResponse.json({ error: "Only a parent account can pay this fee." }, { status: 403 });
+    const auth = await resolveParent(request);
+    if ("error" in auth) return auth.error;
     const body = await request.json().catch(() => null);
     const applicationId = typeof body?.applicationId === "string" ? body.applicationId : "";
-    const phone = typeof body?.phone === "string" ? normalisePhone(body.phone) : null;
-    if (!/^[0-9a-f-]{36}$/i.test(applicationId) || !phone) {
-      return NextResponse.json({ error: "Enter a valid application and Kenyan mobile number." }, { status: 400 });
+    const orderId = typeof body?.orderId === "string" ? body.orderId : "";
+    const phone = typeof body?.phone === "string" ? normaliseKenyanPhone(body.phone) : null;
+    const network = ["mpesa", "airtel", "tkash"].includes(body?.network) ? body.network : "mpesa";
+    if (!!applicationId === !!orderId || !phone) {
+      return NextResponse.json({ error: "Provide one valid applicationId or orderId and a Kenyan mobile number.", code: "invalid_payment_request" }, { status: 400 });
     }
 
-    const { data: application, error: applicationError } = await sessionClient
-      .from("applications").select("id,school_id,status,learners!inner(parent_id)")
-      .eq("id", applicationId).eq("learners.parent_id", user.id).maybeSingle();
-    if (applicationError || !application) return NextResponse.json({ error: "Application not found for this parent." }, { status: 404 });
-    if (["rejected", "withdrawn", "cancelled"].includes(application.status)) {
-      return NextResponse.json({ error: "This application is not eligible for an admission-fee payment." }, { status: 409 });
+    let amountKes = 200;
+    let paymentTarget: { applicationId?: string; orderId?: string };
+    if (applicationId) {
+      const { data: application } = await auth.supabase.from("applications")
+        .select("id,school_id,status,learner_id").eq("id", applicationId).maybeSingle();
+      if (!application) return NextResponse.json({ error: "Application not found." }, { status: 404 });
+      const { data: learner } = await auth.supabase.from("learners")
+        .select("id").eq("id", application.learner_id).eq("parent_id", auth.user.id).maybeSingle();
+      if (!learner) return NextResponse.json({ error: "Application does not belong to this parent." }, { status: 403 });
+      if (["rejected", "withdrawn", "cancelled"].includes(application.status)) {
+        return NextResponse.json({ error: "This application is not eligible for payment." }, { status: 409 });
+      }
+      paymentTarget = { applicationId };
+    } else {
+      const { data: order } = await auth.supabase.from("marketplace_orders")
+        .select("id,buyer_user_id,goods_subtotal,delivery_amount,tax_amount,payment_status,status")
+        .eq("id", orderId).eq("buyer_user_id", auth.user.id).maybeSingle();
+      if (!order) return NextResponse.json({ error: "Marketplace order not found for this parent." }, { status: 404 });
+      if (order.payment_status === "paid" || !["pending_payment"].includes(order.status)) {
+        return NextResponse.json({ error: "This order cannot accept another payment." }, { status: 409 });
+      }
+      amountKes = Number(order.goods_subtotal) + Number(order.delivery_amount) + Number(order.tax_amount);
+      paymentTarget = { orderId };
     }
 
-    const secret = process.env.CYZORA_SECRET_KEY;
-    if (!secret) return NextResponse.json({ error: "Cyzora is not configured on the server." }, { status: 503 });
-    const baseUrl = (process.env.CYZORA_API_BASE_URL || "https://api.cyzora.co.ke/api/v1").replace(/\\/$/, "");
+    const amount = kesToCents(amountKes);
+    if (!amount) return NextResponse.json({ error: "The payment total must be a positive whole-shilling amount." }, { status: 422 });
+    const { payment, alreadyPaid } = await createOrReusePayment({
+      payerId: auth.user.id, amountKes, ...paymentTarget,
+      purpose: applicationId ? "admission_fee" : "marketplace_order",
+    });
+    if (alreadyPaid) return NextResponse.json({ paymentId: payment.id, status: "succeeded", alreadyPaid: true });
+    if (payment.provider_reference) return NextResponse.json({ paymentId: payment.id, reference: payment.provider_reference, status: payment.status, alreadyStarted: true });
+
     const admin = createAdminClient();
-
-    const { data: alreadyPaid } = await admin.from("payment_transactions")
-      .select("id,provider_reference,status,amount,receipt_number")
-      .eq("application_id", applicationId).eq("payer_id", user.id)
-      .eq("status", "succeeded")
-      .order("verified_at", { ascending: false }).limit(1).maybeSingle();
-    if (alreadyPaid) {
-      return NextResponse.json({ paymentId: alreadyPaid.id, status: "succeeded", receiptNumber: alreadyPaid.receipt_number, alreadyPaid: true });
-    }
-
-    const { data: existing } = await admin.from("payment_transactions")
-      .select("id,provider_reference,provider_charge_id,idempotency_key,status,amount")
-      .eq("application_id", applicationId).eq("payer_id", user.id)
-      .eq("provider", "cyzora").eq("status", "pending")
-      .order("created_at", { ascending: false }).limit(1).maybeSingle();
-
-    let payment = existing;
-    if (!payment) {
-      const { data, error } = await admin.from("payment_transactions").insert({
-        application_id: applicationId, payer_id: user.id, provider: "cyzora",
-        amount: ADMISSION_FEE_KES, currency: "KES", status: "pending",
-        idempotency_key: "zeroq-admission-" + crypto.randomUUID(),
-        metadata: { application_id: applicationId, payment_purpose: "admission_fee" },
-      }).select("id,provider_reference,provider_charge_id,idempotency_key,status,amount").single();
-      if (error || !data) return NextResponse.json({ error: "Could not create the payment record. Please retry." }, { status: 500 });
-      payment = data;
-    }
-
-    if (payment.provider_reference) {
-      return NextResponse.json({ paymentId: payment.id, status: payment.status, alreadyStarted: true });
-    }
-
-    const response = await fetch(baseUrl + "/charges", {
+    const idempotencyKey = payment.idempotency_key || "zeroq-payment-" + payment.id;
+    const { payload } = await cyzoraRequest("/charges", {
       method: "POST",
-      headers: {
-        "X-API-Key": secret,
-        "Idempotency-Key": payment.idempotency_key || "zeroq-admission-" + payment.id,
-        "Content-Type": "application/json",
-      },
+      headers: { "Idempotency-Key": idempotencyKey },
       body: JSON.stringify({
-        amount: ADMISSION_FEE_KES * 100,
+        amount,
         phone,
-        network: "mpesa",
-        account_ref: "ZEROQ-ADM-" + payment.id,
+        network,
+        account_ref: applicationId ? "ZEROQ-ADM-" + payment.id : "ZEROQ-ORD-" + payment.id,
         metadata: {
           payment_transaction_id: payment.id,
-          application_id: applicationId,
-          payment_purpose: "admission_fee",
+          payment_purpose: applicationId ? "admission_fee" : "marketplace_order",
+          ...(applicationId ? { application_id: applicationId } : { marketplace_order_id: orderId }),
         },
       }),
-      cache: "no-store",
     });
-    const payload = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      if (response.status >= 400 && response.status < 500 && response.status !== 409 && response.status !== 429) {
-        await admin.from("payment_transactions").update({ status: "failed" }).eq("id", payment.id).eq("status", "pending");
-      }
-      return NextResponse.json({ error: payload?.error || "Cyzora could not start the M-Pesa prompt.", code: payload?.code }, { status: response.status >= 400 && response.status < 600 ? response.status : 502 });
+    const charge = payload.charge ?? payload;
+    if (typeof charge.reference !== "string" || !["pending", "succeeded"].includes(charge.status)) {
+      return NextResponse.json({ error: "Cyzora returned an unexpected charge response.", code: "invalid_provider_response" }, { status: 502 });
     }
-
-    const charge = payload?.charge ?? payload;
-    const providerReference = typeof charge?.reference === "string" ? charge.reference : null;
-    if (!providerReference || !["pending", "succeeded"].includes(charge?.status)) {
-      return NextResponse.json({ error: "Cyzora returned an unexpected charge response." }, { status: 502 });
-    }
-    const { error: updateError } = await admin.from("payment_transactions")
-      .update({
-        provider_reference: providerReference,
-        provider_charge_id: typeof charge.id === "string" ? charge.id : null,
-      })
-      .eq("id", payment.id).eq("status", "pending");
-    if (updateError) return NextResponse.json({ error: "Payment started but its reference could not be saved. Contact support before retrying." }, { status: 500 });
-
-    return NextResponse.json({ paymentId: payment.id, status: charge.status, providerReference, message: "M-Pesa prompt initiated. Confirm the payment on your phone." });
+    const { error: updateError } = await admin.from("payment_transactions").update({
+      provider_reference: charge.reference,
+      provider_charge_id: typeof charge.id === "string" ? charge.id : null,
+    }).eq("id", payment.id).eq("status", "pending");
+    if (updateError) throw updateError;
+    return NextResponse.json({
+      paymentId: payment.id,
+      reference: charge.reference,
+      status: charge.status,
+      message: "M-Pesa prompt initiated. Confirm the payment on your phone.",
+    });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Could not start the payment.";
-    return NextResponse.json({ error: message }, { status: 400 });
+    const result = cyzoraErrorResponse(error);
+    return NextResponse.json(result.body, { status: result.status });
   }
 }

@@ -71,9 +71,9 @@ A vendor partnership is school-specific. One vendor may partner with several sch
 Confirmed commercial rules:
 - The vendor pays **KSh 1,000 once per school partnership**, and the full fee belongs to the school.
 - ZeroQ retains the **full 5% marketplace commission** on the net eligible merchandise subtotal (exclude delivery charges, taxes and refunded/cancelled items).
-- ZeroQ allocates **10% of each successfully paid KSh 200 admission fee (KSh 20)** to the admitting school as its admission partnership settlement. This replaces the former 20% school share.
+- ZeroQ allocates **10% of each KSh 200 admission fee (KSh 20)** to the school only after the payment is verified and the application is accepted. This replaces the former 20% school share.
 
-Example: KSh 5,000 eligible goods subtotal → KSh 250 commission to ZeroQ; vendor receives KSh 4,750 before provider fees. School separately receives the one-time KSh 1,000 vendor partnership fee and KSh 20 per successfully paid admission. Show the rules in vendor/school agreements and statements.
+Example: KSh 5,000 eligible goods subtotal → KSh 250 commission to ZeroQ; vendor receives KSh 4,750 before provider fees. School separately receives the one-time KSh 1,000 vendor partnership fee and KSh 20 per accepted admission with a verified KSh 200 payment. Show the rules in vendor/school agreements and statements.
 
 The KSh 1,000 fee is separate from per-order commission. Refunds/reversals reverse the related commission proportionally. Do not charge commission on an order until delivery/collection is confirmed and the return/dispute window defined in the vendor agreement has passed. Hold funds in a payment-provider-supported settlement process; do not claim escrow unless the provider contract legally and technically supports it.
 
@@ -161,4 +161,4 @@ All marketplace tables require RLS. Vendor users can only manage their own partn
 
 ## 7. Confirmed commercial decisions
 
-The vendor pays KSh 1,000 once to each participating school. ZeroQ retains the full 5% Campus Market commission. The school receives 10% (KSh 20) of each successfully paid KSh 200 admission fee, replacing the former 20% share. These rules must be reflected in immutable settlement records and reversals.
+The vendor pays KSh 1,000 once to each participating school. ZeroQ retains the full 5% Campus Market commission. The school receives 10% (KSh 20) of each accepted admission with a verified KSh 200 payment, replacing the former 20% share. These rules must be reflected in immutable settlement records and reversals.

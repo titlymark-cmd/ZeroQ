@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { requireRole } from "@/lib/supabase/require-user";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -16,7 +15,11 @@ function normalisePhone(value: string) {
 
 export async function POST(request: Request) {
   try {
-    const { user } = await requireRole(["parent"]);
+    const sessionClient = await createClient();
+    const { data: { user } } = await sessionClient.auth.getUser();
+    if (!user) return NextResponse.json({ error: "Sign in to pay the admission fee." }, { status: 401 });
+    const { data: profile } = await sessionClient.from("profiles").select("role").eq("id", user.id).maybeSingle();
+    if (profile?.role !== "parent") return NextResponse.json({ error: "Only a parent account can pay this fee." }, { status: 403 });
     const body = await request.json().catch(() => null);
     const applicationId = typeof body?.applicationId === "string" ? body.applicationId : "";
     const phone = typeof body?.phone === "string" ? normalisePhone(body.phone) : null;
@@ -24,7 +27,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Enter a valid application and Kenyan mobile number." }, { status: 400 });
     }
 
-    const sessionClient = await createClient();
     const { data: application, error: applicationError } = await sessionClient
       .from("applications").select("id,school_id,status,learners!inner(parent_id)")
       .eq("id", applicationId).eq("learners.parent_id", user.id).maybeSingle();

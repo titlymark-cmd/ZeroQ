@@ -68,14 +68,23 @@ export async function applyVerifiedCyzoraCharge(payment: PaymentRow, event: Reco
 export async function verifyCyzoraPayment(reference: string) {
   const admin = createAdminClient();
   const { data: payment, error } = await admin.from("payment_transactions")
-    .select("id,application_id,payer_id,amount,currency,status,metadata")
+    .select("id,application_id,payer_id,amount,currency,status,metadata,provider_charge_id")
     .eq("provider", "cyzora").eq("provider_reference", reference).maybeSingle();
   if (error || !payment) throw new Error("No local ZeroQ payment matches this Cyzora reference.");
 
-  const { payload } = await cyzoraRequest("/transactions/verify/" + encodeURIComponent(reference), { method: "GET" });
-  const verified = payload.transaction ?? payload;
+  const isStk = payment.metadata?.payment_method === "stk";
+  if (isStk && !payment.provider_charge_id) {
+    throw new Error("Cyzora has not returned a charge ID yet. Wait for its signed webhook before verifying again.");
+  }
+  const endpoint = isStk
+    ? "/charges/" + encodeURIComponent(payment.provider_charge_id)
+    : "/transactions/verify/" + encodeURIComponent(reference);
+  const { payload } = await cyzoraRequest(endpoint, { method: "GET" });
+  const verified = payload.charge ?? payload.transaction ?? payload;
   if (verified.status === "succeeded") {
     if (verified.reference && verified.reference !== reference) throw new Error("Cyzora verification reference mismatch.");
+    const expectedAccountRef = payment.metadata?.payment_purpose === "admission_fee" ? "ZEROQ-ADM-" + payment.id : "ZEROQ-ORD-" + payment.id;
+    if (verified.account_ref && verified.account_ref !== expectedAccountRef) throw new Error("Cyzora verification account reference mismatch.");
     await applyVerifiedCyzoraCharge(payment as PaymentRow, {
       ...verified,
       status: "succeeded",
